@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import { Loader2 } from 'lucide-react';
 
 export default function Home() {
-  const [activeFlow, setActiveFlow] = useState<'ready' | 'sos' | 'analysis' | 'loading'>('ready');
+  const [activeFlow, setActiveFlow] = useState<'ready' | 'sos' | 'analysis'>('ready');
   const [dataItems, setDataItems] = useState<DataItem[]>([]);
   const [isOnline, setIsOnline] = useState(true);
   const [isFeedExpanded, setIsFeedExpanded] = useState(false);
@@ -24,12 +24,9 @@ export default function Home() {
     content: 'STATUS: <span class="text-accent font-semibold">Ready</span>. Press <span class="text-destructive font-semibold">SOS SCAN</span> for immediate analysis or <span class="text-primary font-semibold">SURVIVAL ANALYSIS</span> for manual data collection.<br/>LAST TRANSMISSION: <span class="text-accent font-semibold">None. SYSTEM NOMINAL.</span>',
   });
 
-  // Add initial hint message to the feed
   useEffect(() => {
-    if (dataItems.length === 0) {
-      setDataItems([getInitialHint()]);
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    setDataItems([getInitialHint()]);
+  }, []);
 
   const addDataItem = useCallback((item: Omit<DataItem, 'id'>) => {
     setDataItems(prevItems => {
@@ -37,14 +34,23 @@ export default function Home() {
         id: `data-${Date.now()}-${Math.random()}`,
         ...item
       };
-      // Add new item to the top of the list
-      const filteredPrevItems = prevItems.filter(i => i.type !== 'hint');
-      return [newItem, ...filteredPrevItems];
+      // Keep initial hint at the bottom
+      const initialHint = prevItems.find(i => i.id.startsWith('hint-'));
+      const otherItems = prevItems.filter(i => !i.id.startsWith('hint-'));
+      
+      const newItems = [newItem, ...otherItems];
+      if (initialHint) {
+        return [...newItems, initialHint];
+      }
+      return newItems;
     });
   }, []);
   
   const handleFlowStart = (flow: 'sos' | 'analysis') => {
     setActiveFlow(flow);
+    if (flow === 'analysis' && !isFeedExpanded) {
+      setIsFeedExpanded(true);
+    }
   };
   
   const resetFlow = useCallback(() => {
@@ -57,46 +63,58 @@ export default function Home() {
     resetFlow();
   }, [resetFlow])
 
-  const renderActiveFlow = () => {
-    switch (activeFlow) {
-      case 'sos':
-        return (
-          <SosFlow
-            onComplete={resetFlow}
-            addDataItem={addDataItem}
-            isOnline={isOnline}
-            setLoading={setIsLoading}
-          />
-        );
-      case 'analysis':
-        return (
-          <AnalysisFlow
-            dataItems={dataItems.filter(i => ['photo', 'video', 'text', 'voice', 'result'].includes(i.type))}
-            addDataItem={addDataItem}
-            isOnline={isOnline}
-            setLoading={setIsLoading}
-            isLoading={isLoading}
+  const renderMainContent = () => {
+    if (isLoading) {
+      return (
+         <div className="w-full h-full flex flex-col items-center justify-center bg-black/50 rounded-lg hud-border border-primary/50 animate-in fade-in p-4">
+           <div className="flex flex-col items-center justify-center h-full text-center text-primary">
+             <Loader2 className="h-16 w-16 animate-spin text-glow-primary" />
+             <p className="mt-4 font-headline text-2xl">PROCESSING...</p>
+             <p className="text-muted-foreground">The AI is analyzing collected data.</p>
+             <p className="mt-2 text-sm text-foreground/50">Using model: {isOnline ? 'GEMINI' : 'GEMMA'}</p>
+           </div>
+         </div>
+       );
+    }
+    
+    if (activeFlow === 'sos') {
+      return (
+        <SosFlow
+          onComplete={resetFlow}
+          addDataItem={addDataItem}
+          isOnline={isOnline}
+          setLoading={setIsLoading}
+        />
+      );
+    }
+
+    if (activeFlow === 'analysis') {
+      return (
+        <AnalysisFlow
+          dataItems={dataItems.filter(i => ['photo', 'video', 'text', 'voice', 'result'].includes(i.type))}
+          addDataItem={addDataItem}
+          isOnline={isOnline}
+          setLoading={setIsLoading}
+          isLoading={isLoading}
+        />
+      );
+    }
+    
+    // In 'ready' state, we show the command module if the feed isn't expanded.
+    // The command module itself will handle the collapsed state.
+    if (activeFlow === 'ready' && !isFeedExpanded) {
+       return (
+          <CommandModule
             isFeedExpanded={isFeedExpanded}
             onSosClick={() => handleFlowStart('sos')}
             onAnalysisClick={() => handleFlowStart('analysis')}
+            onReadyClick={resetFlow}
+            activeFlow={activeFlow}
           />
-        );
-       case 'loading':
-         return (
-           <div className="w-full h-full flex flex-col items-center justify-center bg-black/50 rounded-lg hud-border border-primary/50 animate-in fade-in p-4">
-             <div className="flex flex-col items-center justify-center h-full text-center text-primary">
-               <Loader2 className="h-16 w-16 animate-spin text-glow-primary" />
-               <p className="mt-4 font-headline text-2xl">GENERATING REPORT...</p>
-               <p className="text-muted-foreground">The AI is processing collected data.</p>
-               <p className="mt-2 text-sm text-foreground/50">Using model: {isOnline ? 'GEMINI' : 'GEMMA'}</p>
-             </div>
-           </div>
-         );
-      case 'ready':
-      default:
-        // When ready, we show the command module. The layout CSS handles the sizing.
-        return null;
+       )
     }
+
+    return null;
   };
 
 
@@ -118,30 +136,30 @@ export default function Home() {
 
         <div className={cn(
             "flex flex-col transition-all duration-500 min-h-0",
-             activeFlow === 'ready' && !isFeedExpanded ? "flex-1" : "flex-shrink-0",
-             activeFlow !== 'ready' && "flex-1"
+            activeFlow === 'ready' && !isFeedExpanded ? "flex-1" : "flex-1",
+            activeFlow !== 'ready' && isFeedExpanded ? "flex-1" : "flex-shrink-0"
         )}>
-           {activeFlow !== 'ready' ? (
-              renderActiveFlow()
-           ) : isLoading ? (
-              <div className="w-full h-full flex flex-col items-center justify-center bg-black/50 rounded-lg hud-border border-primary/50 animate-in fade-in p-4">
-                <div className="flex flex-col items-center justify-center h-full text-center text-primary">
-                  <Loader2 className="h-16 w-16 animate-spin text-glow-primary" />
-                  <p className="mt-4 font-headline text-2xl">GENERATING REPORT...</p>
-                  <p className="text-muted-foreground">The AI is processing collected data.</p>
-                  <p className="mt-2 text-sm text-foreground/50">Using model: {isOnline ? 'GEMINI' : 'GEMMA'}</p>
-                </div>
-              </div>
-            ) : (
-             <div className={cn("flex-grow flex flex-col", activeFlow === 'ready' && 'h-full')}>
-                 <CommandModule
-                    isFeedExpanded={isFeedExpanded}
-                    onSosClick={() => handleFlowStart('sos')}
-                    onAnalysisClick={() => handleFlowStart('analysis')}
-                  />
-             </div>
-            )
-          }
+          <div className={cn(
+            "flex-grow flex flex-col overflow-y-auto", 
+            (activeFlow !== 'analysis' || isLoading) && 'justify-center'
+          )}>
+            {renderMainContent()}
+          </div>
+          
+          <div className={cn(
+            "flex-shrink-0 pt-2",
+            // Hide if we are in the initial 'ready' state and the feed is collapsed, as buttons are in the main content area.
+            (activeFlow === 'ready' && !isFeedExpanded) && "hidden",
+            isLoading && "hidden"
+          )}>
+            <CommandModule
+              isFeedExpanded={isFeedExpanded}
+              onSosClick={() => handleFlowStart('sos')}
+              onAnalysisClick={() => handleFlowStart('analysis')}
+              onReadyClick={resetFlow}
+              activeFlow={activeFlow}
+            />
+          </div>
         </div>
       </main>
     </div>

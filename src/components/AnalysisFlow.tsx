@@ -8,13 +8,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Trash2, Video } from 'lucide-react';
+import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Video } from 'lucide-react';
 import type { DataItem } from './Feed';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import Image from 'next/image';
 import { MediaCaptureDialog } from './MediaCaptureDialog';
-import { CommandModule } from './CommandModule';
-import { cn } from '@/lib/utils';
 
 interface AnalysisFlowProps {
   dataItems: DataItem[];
@@ -22,12 +20,9 @@ interface AnalysisFlowProps {
   isOnline: boolean;
   setLoading: (isLoading: boolean) => void;
   isLoading: boolean;
-  isFeedExpanded: boolean;
-  onSosClick: () => void;
-  onAnalysisClick: () => void;
 }
 
-export function AnalysisFlow({ dataItems, addDataItem, isOnline, setLoading, isLoading, isFeedExpanded, onSosClick, onAnalysisClick }: AnalysisFlowProps) {
+export function AnalysisFlow({ dataItems, addDataItem, isOnline, setLoading, isLoading }: AnalysisFlowProps) {
   const [currentText, setCurrentText] = useState('');
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
@@ -129,8 +124,8 @@ export function AnalysisFlow({ dataItems, addDataItem, isOnline, setLoading, isL
 
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
-      <div className="flex-1 overflow-y-auto space-y-4 pr-2 animate-in fade-in">
+    <div className="flex flex-col h-full overflow-hidden animate-in fade-in">
+      <div className="flex-1 overflow-y-auto space-y-4 pr-2">
         {isCameraOpen && (
             <MediaCaptureDialog 
                 mode="photo"
@@ -271,15 +266,6 @@ export function AnalysisFlow({ dataItems, addDataItem, isOnline, setLoading, isL
         </div>
 
       </div>
-
-      <div className={cn("flex-shrink-0 pt-2", !isFeedExpanded && "hidden")}>
-           <CommandModule
-              isFeedExpanded={isFeedExpanded}
-              onSosClick={onSosClick}
-              onAnalysisClick={onAnalysisClick}
-            />
-      </div>
-
     </div>
   );
 }
