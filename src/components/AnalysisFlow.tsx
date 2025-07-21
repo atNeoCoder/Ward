@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Video, Trash2, AlertTriangle, Wifi } from 'lucide-react';
+import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Video, Trash2, AlertTriangle, Wifi, Music } from 'lucide-react';
 import type { DataItem } from './Feed';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import Image from 'next/image';
@@ -77,10 +77,7 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
   const handleVoiceCaptured = (voiceDataUri: string | null) => {
     setIsMicOpen(false);
     if (voiceDataUri) {
-        // For now, we will add a placeholder for transcription.
-        // In the future, this would be replaced by an actual transcription service call.
-        const transcribedText = "Voice memo recorded. Transcription feature pending.";
-        handleAddItem('voice', transcribedText, `Voice Memo - ${new Date().toLocaleString()}`);
+       handleAddItem('voice', voiceDataUri, `Voice Memo - ${new Date().toLocaleString()}`);
     }
   };
 
@@ -103,7 +100,8 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
     const input: SurvivalReportInput = {
       photoDataUris: collectedData.filter(d => d.type === 'photo').map(d => d.content),
       videoDataUris: collectedData.filter(d => d.type === 'video').map(d => d.content),
-      voiceMemos: collectedData.filter(d => d.type === 'voice').map(d => d.content),
+      // Future: Pass voice data URI for transcription. For now, just indicate its presence.
+      voiceMemos: collectedData.filter(d => d.type === 'voice').map(d => "User provided a voice memo."),
       textDescriptions: collectedData.filter(d => d.type === 'text').map(d => d.content),
     };
 
@@ -255,7 +253,10 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
               {viewingItem?.type === 'video' && (
                 <video src={viewingItem.content} controls autoPlay className="w-full rounded-md" />
               )}
-               {(viewingItem?.type === 'text' || viewingItem?.type === 'voice') && (
+              {viewingItem?.type === 'voice' && (
+                  <audio src={viewingItem.content} controls className="w-full" />
+              )}
+               {viewingItem?.type === 'text' && (
                 <ScrollArea className="h-full max-h-[70vh] p-4 bg-input rounded-md">
                    <p className="text-foreground/90 whitespace-pre-wrap">{viewingItem.content}</p>
                 </ScrollArea>
@@ -282,7 +283,8 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
                     >
                       {item.type === 'photo' && <Image src={item.content} alt={item.name || 'Photo preview'} width={64} height={48} className="object-cover h-12 w-16 rounded-sm" />}
                       {item.type === 'video' && <Video className="h-6 w-6 text-accent" />}
-                      {(item.type === 'voice' || item.type === 'text') && <FileText className="h-6 w-6 text-accent" />}
+                      {item.type === 'voice' && <Music className="h-6 w-6 text-accent" />}
+                      {item.type === 'text' && <FileText className="h-6 w-6 text-accent" />}
                     </button>
                     <div className="flex-1 min-w-0">
                       <p className="truncate font-semibold text-sm">{item.name || 'Data Item'}</p>
@@ -335,3 +337,5 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
     </div>
   );
 }
+
+    

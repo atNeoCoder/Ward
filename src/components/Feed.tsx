@@ -3,13 +3,13 @@
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Info, ChevronsDown, ChevronsUp, BotMessageSquare, FileText, Video, Camera } from 'lucide-react';
+import { Info, ChevronsDown, ChevronsUp, BotMessageSquare, FileText, Video, Camera, Music } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
 
 export type DataItem = {
   id: string;
   type: 'photo' | 'voice' | 'text' | 'video' | 'hint' | 'result';
-  content: string; // data URI for photo/video, text for text/voice
+  content: string; // data URI for photo/video/voice, text for text
   timestamp: number;
   name?: string;
   resultData?: any; // To store structured result data
@@ -26,7 +26,7 @@ const renderIcon = (type: DataItem['type']) => {
         case 'photo': return <Camera className="h-4 w-4 flex-shrink-0 text-accent" />;
         case 'video': return <Video className="h-4 w-4 flex-shrink-0 text-accent" />;
         case 'text': return <FileText className="h-4 w-4 flex-shrink-0 text-accent" />;
-        case 'voice': return <FileText className="h-4 w-4 flex-shrink-0 text-accent" />; // Assuming same icon for voice memo text
+        case 'voice': return <Music className="h-4 w-4 flex-shrink-0 text-accent" />;
         case 'result': return <BotMessageSquare className="h-4 w-4 flex-shrink-0 text-primary" />;
         default: return <Info className="h-4 w-4 flex-shrink-0 text-primary/80" />;
     }
@@ -148,3 +148,5 @@ export function Feed({ dataItems, isExpanded, setIsExpanded }: FeedProps) {
     </div>
   );
 }
+
+    

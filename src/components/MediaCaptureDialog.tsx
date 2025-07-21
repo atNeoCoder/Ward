@@ -34,10 +34,14 @@ export function MediaCaptureDialog({
   const { toast } = useToast();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const audioVisualizerRef = useRef<HTMLCanvasElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
   const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const visualizerFrameRef = useRef<number | null>(null);
   const isCancelledRef = useRef(false);
 
   const stopCountdown = useCallback(() => {
@@ -49,6 +53,15 @@ export function MediaCaptureDialog({
   
   const cleanup = useCallback(() => {
     stopCountdown();
+    if (visualizerFrameRef.current) {
+      cancelAnimationFrame(visualizerFrameRef.current);
+      visualizerFrameRef.current = null;
+    }
+    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+        audioContextRef.current.close();
+    }
+     audioContextRef.current = null;
+
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
@@ -119,6 +132,10 @@ export function MediaCaptureDialog({
         if (mode === 'video' || mode === 'voice') {
             startRecording(stream);
         }
+        
+        if (mode === 'voice' && hasAudio) {
+            setupAudioVisualizer(stream);
+        }
 
       } catch (error) {
         console.error('Error accessing media device:', error);
@@ -149,9 +166,7 @@ export function MediaCaptureDialog({
       if (countdown <= 0) {
         stopCountdown();
         if (mode === 'video' || mode === 'voice') {
-          if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
-              mediaRecorderRef.current.stop();
-          }
+          stopAndProcessRecording();
         } else { // Photo mode timeout
             toast({
                 title: 'Photo Canceled',
@@ -166,6 +181,48 @@ export function MediaCaptureDialog({
     }
     return () => stopCountdown();
   }, [open, countdown, hasCameraPermission, hasMicPermission, mode, stopCountdown, handleCancel, toast]);
+
+
+  const setupAudioVisualizer = (stream: MediaStream) => {
+    if (!audioVisualizerRef.current) return;
+    audioContextRef.current = new (window.AudioContext || window.webkitAudioContext)();
+    analyserRef.current = audioContextRef.current.createAnalyser();
+    const source = audioContextRef.current.createMediaStreamSource(stream);
+    source.connect(analyserRef.current);
+    analyserRef.current.fftSize = 256;
+    const bufferLength = analyserRef.current.frequencyBinCount;
+    const dataArray = new Uint8Array(bufferLength);
+    const canvas = audioVisualizerRef.current;
+    const canvasCtx = canvas.getContext('2d');
+
+    const draw = () => {
+        if (!analyserRef.current || !canvasCtx) return;
+        visualizerFrameRef.current = requestAnimationFrame(draw);
+        analyserRef.current.getByteFrequencyData(dataArray);
+        
+        canvasCtx.fillStyle = '#000000'; // bg-background
+        canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        const barWidth = (canvas.width / bufferLength) * 2.5;
+        let barHeight;
+        let x = 0;
+        
+        for(let i = 0; i < bufferLength; i++) {
+            barHeight = dataArray[i] / 2;
+            const hsl = `hsl(var(--primary), ${barHeight}%, 50%)`;
+            canvasCtx.fillStyle = hsl;
+            canvasCtx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+            x += barWidth + 1;
+        }
+    };
+    draw();
+  }
+  
+  const stopAndProcessRecording = () => {
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
+          mediaRecorderRef.current.stop();
+      }
+  }
 
   const startRecording = (stream: MediaStream) => {
     mediaRecorderRef.current = new MediaRecorder(stream);
@@ -251,6 +308,7 @@ export function MediaCaptureDialog({
   }
 
   const showVideo = mode === 'photo' || mode === 'video';
+  const hasStarted = (mode === 'video' && countdown < VIDEO_CAPTURE_DURATION_SECONDS) || (mode === 'voice' && countdown < VOICE_CAPTURE_DURATION_SECONDS);
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleCancel()}>
@@ -267,6 +325,12 @@ export function MediaCaptureDialog({
                   <canvas ref={canvasRef} className="hidden"></canvas>
               </div>
             )}
+             {mode === 'voice' && (
+                <div className="relative w-full max-w-md h-24 rounded-md overflow-hidden mx-auto hud-border border-primary/50 bg-black">
+                    <canvas ref={audioVisualizerRef} className="w-full h-full" />
+                </div>
+            )}
+
 
             {(mode === 'video' || mode === 'voice') && (
                 <div className="font-mono text-7xl text-destructive text-glow-destructive tabular-nums bg-black/50 px-4 py-2 rounded-md">
@@ -302,18 +366,29 @@ export function MediaCaptureDialog({
         </div>
 
         <DialogFooter className="mt-4 flex-row justify-center">
-            {mode === 'photo' ? (
+            {mode === 'photo' && (
                 <div className="flex w-full justify-center gap-4">
                     <Button variant="outline" onClick={handleCancel} className="w-32 h-12 text-lg">Cancel</Button>
                     <Button onClick={takePhoto} className="w-48 h-12 text-lg">Take Photo</Button>
                 </div>
-            ) : (
+            )}
+            {mode === 'video' && (
                  <Button variant="outline" onClick={handleCancel} className="w-48 h-12 text-lg">
                     Cancel Scan
                  </Button>
+            )}
+            {mode === 'voice' && (
+                <div className="flex w-full justify-center gap-4">
+                    <Button variant="outline" onClick={handleCancel} className="w-32 h-12 text-lg">Cancel</Button>
+                    <Button onClick={stopAndProcessRecording} disabled={!hasStarted} className="w-48 h-12 text-lg">
+                       Stop & Save
+                    </Button>
+                </div>
             )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
+
+    
