@@ -114,7 +114,7 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
       };
 
       const rescueResponse = await sendDistressSignal(input);
-      const rescueDataItem: Omit<DataItem, 'id' | 'timestamp'> = {
+      const rescueDataItem: Omit<DataItem, 'id', 'timestamp'> = {
         type: 'hint',
         content: `<span class="text-destructive font-semibold">MANUAL DISTRESS SIGNAL SENT</span>. Artifact "${item.name || item.content}" sent. Confirmation: ${rescueResponse.confirmationId}.`,
         name: 'Distress Signal Confirmation'
@@ -162,7 +162,7 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
 
     try {
       const analysisResult = await generateSurvivalReport(input, isOnline);
-      const resultItem: Omit<DataItem, 'id' | 'timestamp'> = {
+      const resultItem: Omit<DataItem, 'id', 'timestamp'> = {
         type: 'result',
         content: 'Survival Analysis Complete',
         name: `Analysis Report - ${new Date().toLocaleString()}`,
@@ -173,7 +173,7 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
       console.error('Analysis failed:', error);
       const errorMessage = error.message || 'An unknown error occurred.';
 
-      const failureItem: Omit<DataItem, 'id' | 'timestamp'> = {
+      const failureItem: Omit<DataItem, 'id', 'timestamp'> = {
         type: 'hint',
         content: '<span class="text-destructive font-semibold">ANALYSIS FAILED</span>. All AI models were unreachable. The collected data has been saved. You can try again later.',
         name: 'Analysis Failure'
@@ -261,20 +261,20 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
         <p className="text-muted-foreground">Add photos, videos, voice memos, and text descriptions of your surroundings for analysis.</p>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card className="bg-transparent hud-border">
+           <Card className="bg-transparent hud-border">
             <CardHeader>
-              <CardTitle className="font-headline text-xl flex items-center gap-2 text-accent text-glow-accent"><FileText /> Add Text or Voice</CardTitle>
+              <CardTitle className="font-headline text-xl flex items-center gap-2 text-accent text-glow-accent"><FileText /> Add Text</CardTitle>
+               <CardDescription className="text-muted-foreground">Add a written description of the situation.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2">
+            <CardContent>
               <Textarea
                 placeholder="Type description..."
                 value={currentText}
                 onChange={(e) => setCurrentText(e.target.value)}
                 className="bg-input border-primary/50 min-h-[100px]"
               />
-              <div className="flex gap-2">
-                <Button onClick={() => handleAddItem('text', currentText, 'Text Note')} className="flex-1" disabled={!currentText.trim()}><FileText className="mr-2"/> Add Text</Button>
-                <Button onClick={() => setIsMicOpen(true)} className="flex-1"><Mic className="mr-2"/> Add Voice</Button>
+              <div className="flex gap-2 pt-2">
+                <Button onClick={() => handleAddItem('text', currentText, 'Text Note')} className="w-full" disabled={!currentText.trim()}><FileText className="mr-2"/> Add Text</Button>
               </div>
             </CardContent>
           </Card>
@@ -295,12 +295,15 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
           </Card>
            <Card className="bg-transparent hud-border">
             <CardHeader>
-              <CardTitle className="font-headline text-xl flex items-center gap-2 text-accent text-glow-accent"><Video /> Add Video</CardTitle>
-              <CardDescription className="text-muted-foreground">Record a short video of your surroundings.</CardDescription>
+              <CardTitle className="font-headline text-xl flex items-center gap-2 text-accent text-glow-accent"><Video /> Add Media Recording</CardTitle>
+              <CardDescription className="text-muted-foreground">Record a video or a voice memo.</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="flex flex-col gap-2">
               <Button onClick={() => setIsVideoOpen(true)} className="w-full">
                 <Video className="mr-2" /> Record Video
+              </Button>
+               <Button onClick={() => setIsMicOpen(true)} className="w-full">
+                <Mic className="mr-2"/> Add Voice
               </Button>
             </CardContent>
           </Card>
