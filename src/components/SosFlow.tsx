@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, BotMessageSquare } from 'lucide-react';
+import { Loader2, BotMessageSquare, Move } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card';
 import type { DataItem } from './Feed';
 import { Alert, AlertTitle, AlertDescription as AlertDesc } from './ui/alert';
@@ -174,9 +174,13 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
                 <div className="w-full max-w-md aspect-video rounded-md overflow-hidden mb-4 hud-border border-destructive/50">
                     <video ref={videoRef} className="w-full h-full object-cover bg-black" muted playsInline />
                 </div>
-                <p className="text-xs text-muted-foreground text-center mb-4 max-w-md">
-                    Move the camera to capture a panoramic view of your surroundings for the most accurate analysis.
-                </p>
+
+                <div className="flex items-center gap-3 text-foreground/80 bg-black/30 p-3 rounded-lg border border-border max-w-md text-center mb-4">
+                  <Move className="h-8 w-8 text-primary flex-shrink-0" />
+                  <p className="text-sm">
+                    Slowly pan your camera to capture a full panoramic view of your surroundings for the most accurate analysis.
+                  </p>
+                </div>
                 
                 {hasCameraPermission === false && (
                 <Alert variant="destructive" className="mb-4">
@@ -188,7 +192,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
                 )}
 
                 <p className="font-headline text-2xl text-destructive text-glow-destructive">RECORDING SURROUNDINGS</p>
-                <div className="my-4 font-mono text-8xl text-destructive text-glow-destructive tabular-nums">
+                <div className="my-2 font-mono text-8xl text-destructive text-glow-destructive tabular-nums">
                 {countdown}
                 </div>
                 <div className="flex gap-4">
