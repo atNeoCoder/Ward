@@ -170,7 +170,7 @@ export function MediaCaptureDialog({
       stopCountdown();
       if (mode === 'video' || mode === 'voice') {
         stopAndProcessRecording();
-      } else { // Photo mode timeout
+      } else if (mode === 'photo') { 
           toast({
               title: 'Photo Canceled',
               description: 'Camera was closed due to inactivity.',
@@ -228,7 +228,7 @@ export function MediaCaptureDialog({
             const lightness = 30 + (barHeight / 255) * 40; // from 30% to 70%
             
             canvasCtx.fillStyle = `hsl(${h}, ${s}%, ${lightness}%)`;
-            canvasCtx.fillRect(x, canvas.height - barHeight / 2, barWidth, barHeight / 2);
+            canvasCtx.fillRect(x, (canvas.height - barHeight) / 2, barWidth, barHeight);
             
             x += barWidth + 2;
         }
@@ -400,13 +400,21 @@ export function MediaCaptureDialog({
                     <Button onClick={takePhoto} className="w-48 h-12 text-lg" disabled={!hasPermission}>Take Photo</Button>
                 </div>
             )}
-            {(mode === 'video' || mode === 'voice') && (
-                 <Button variant="outline" onClick={() => handleClose()} className="w-48 h-12 text-lg" disabled={!hasPermission}>
-                    {mode === 'video' ? 'Cancel Scan' : 'Cancel'}
-                 </Button>
+            {mode === 'video' && (
+                 <div className="flex w-full justify-center gap-4">
+                    <Button variant="outline" onClick={() => handleClose()} className="w-48 h-12 text-lg" disabled={!hasPermission}>
+                        Cancel Scan
+                    </Button>
+                    <Button onClick={stopAndProcessRecording} disabled={!hasStarted || !hasPermission} className="w-48 h-12 text-lg">
+                       Stop & Save
+                    </Button>
+                </div>
             )}
             {mode === 'voice' && (
                 <div className="flex w-full justify-center gap-4">
+                    <Button variant="outline" onClick={() => handleClose()} className="w-48 h-12 text-lg" disabled={!hasPermission}>
+                        Cancel
+                    </Button>
                     <Button onClick={stopAndProcessRecording} disabled={!hasStarted || !hasPermission} className="w-48 h-12 text-lg">
                        Stop & Save
                     </Button>
