@@ -46,7 +46,7 @@ export function MediaCaptureDialog({
   const dataArrayRef = useRef<Uint8Array | null>(null);
   const visualizerFrameRef = useRef<number | null>(null);
   const isCancelledRef = useRef(false);
-  const prevFrequencyDataRef = useRef<number[] | null>(null);
+  const prevFrequencyDataRef = useRef<number[]>([]);
 
 
   const hasPermission = (mode === 'photo' || mode === 'video') ? hasCameraPermission : hasMicPermission;
@@ -70,7 +70,7 @@ export function MediaCaptureDialog({
      audioContextRef.current = null;
      analyserRef.current = null;
      dataArrayRef.current = null;
-     prevFrequencyDataRef.current = null;
+     prevFrequencyDataRef.current = [];
 
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
@@ -191,7 +191,21 @@ export function MediaCaptureDialog({
         }
       }
     } else {
-      countdownTimerRef.current = setTimeout(() => setCountdown((c) => c - 1), 1000);
+        if (mode !== 'photo') {
+            countdownTimerRef.current = setTimeout(() => setCountdown((c) => c - 1), 1000);
+        } else {
+            // For photo mode, we just have an inactivity timeout, not a visible countdown
+            countdownTimerRef.current = setTimeout(() => {
+                if (!isCancelledRef.current) {
+                     toast({
+                        title: 'Photo Canceled',
+                        description: 'Camera was closed due to inactivity.',
+                        variant: 'default',
+                    });
+                    handleClose();
+                }
+            }, PHOTO_CAPTURE_TIMEOUT_SECONDS * 1000);
+        }
     }
   
     return () => stopCountdown();
@@ -213,7 +227,7 @@ export function MediaCaptureDialog({
     analyser.fftSize = 512; 
     const bufferLength = analyser.frequencyBinCount;
     dataArrayRef.current = new Uint8Array(bufferLength);
-    prevFrequencyDataRef.current = new Array(64).fill(0);
+    prevFrequencyDataRef.current = [];
     
     const canvas = audioVisualizerRef.current;
     const canvasCtx = canvas.getContext('2d');
@@ -221,19 +235,42 @@ export function MediaCaptureDialog({
     if (!canvasCtx) return;
 
     const primaryHsl = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
-    const secondaryHsl = getComputedStyle(document.documentElement).getPropertyValue('--secondary').trim();
     const primaryColor = `hsl(${primaryHsl})`;
-    const secondaryColor = `hsl(${secondaryHsl})`;
+
+    const barCount = 64;
 
     const getLogFrequencyIndex = (barIndex: number, totalBars: number, fftSize: number, sampleRate: number) => {
-      const minFreq = 20; 
-      const maxFreq = sampleRate / 2;
-      const logMin = Math.log(minFreq);
-      const logMax = Math.log(maxFreq);
-      const logFreq = logMin + (barIndex / totalBars) * (logMax - logMin);
-      const frequency = Math.exp(logFreq);
-      return Math.round((frequency / maxFreq) * (fftSize / 2));
+        const minFreq = 20;
+        const maxFreq = sampleRate / 2;
+        const logMin = Math.log(minFreq);
+        const logMax = Math.log(maxFreq);
+        const logFreq = logMin + (barIndex / totalBars) * (logMax - logMin);
+        const frequency = Math.exp(logFreq);
+        return Math.round((frequency / maxFreq) * (fftSize / 2));
     };
+    
+    const enhanceFrequencyData = (rawData: Uint8Array) => {
+        const enhanced = new Array(barCount);
+        for (let i = 0; i < barCount; i++) {
+            const logIndex = getLogFrequencyIndex(i, barCount, analyser.fftSize, audioContext.sampleRate);
+            let value = rawData[logIndex] || 0;
+            const frequencyBoost = 1 + (i / barCount) * 2.5;
+            const smoothing = Math.sin((i / barCount) * Math.PI) * 0.7 + 0.3;
+            enhanced[i] = Math.min(255, value * frequencyBoost * smoothing);
+        }
+        return enhanced;
+    };
+    
+    const smoothFrequencyData = (current: number[], previous: number[], smoothingFactor: number = 0.8) => {
+        if (!previous || previous.length !== current.length) {
+            return current;
+        }
+        return current.map((value, i) => {
+            const prev = previous[i] || 0;
+            return prev * smoothingFactor + value * (1 - smoothingFactor);
+        });
+    };
+
 
     const draw = () => {
       if (!analyserRef.current || !canvasCtx || !audioVisualizerRef.current || !dataArrayRef.current) {
@@ -263,47 +300,24 @@ export function MediaCaptureDialog({
           ctx.stroke();
       }
       
-      const barCount = 64;
       const barWidth = canvas.width / barCount;
       const barSpacing = barWidth * 0.2;
       const effectiveBarWidth = barWidth - barSpacing;
       
-      const currentFrequencies = [];
-      for (let i = 0; i < barCount; i++) {
-        const logIndex = getLogFrequencyIndex(i, barCount, analyserRef.current.fftSize, audioContext.sampleRate);
-        currentFrequencies.push(dataArrayRef.current[logIndex] || 0);
-      }
-
-      const smoothing = 0.8;
-      const smoothedFrequencies = currentFrequencies.map((value, i) => {
-          const prev = prevFrequencyDataRef.current?.[i] || 0;
-          return prev * smoothing + value * (1 - smoothing);
-      });
-      prevFrequencyDataRef.current = smoothedFrequencies;
-
+      const enhancedData = enhanceFrequencyData(dataArrayRef.current);
+      const smoothedData = smoothFrequencyData(enhancedData, prevFrequencyDataRef.current);
+      prevFrequencyDataRef.current = smoothedData;
 
       for (let i = 0; i < barCount; i++) {
-          const value = smoothedFrequencies[i] || 0;
+          const value = smoothedData[i] || 0;
           const normalizedValue = value / 256;
           const barHeight = canvas.height * normalizedValue;
           
           const x = i * barWidth + barSpacing/2;
           const y = canvas.height - barHeight;
           
-          const gradient = ctx.createLinearGradient(x, canvas.height, x, y);
-          gradient.addColorStop(0, secondaryColor);
-          gradient.addColorStop(0.5, primaryColor);
-          gradient.addColorStop(1, `hsla(${primaryHsl} / 0.4)`);
-          
-          ctx.fillStyle = gradient;
+          ctx.fillStyle = primaryColor;
           ctx.fillRect(x, y, effectiveBarWidth, barHeight);
-          
-          if (barHeight > 0) {
-            const peakHeight = 3;
-            const peakY = y - peakHeight - 2;
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(x, peakY < 0 ? 0 : peakY, effectiveBarWidth, peakHeight);
-          }
       }
     };
     draw();
