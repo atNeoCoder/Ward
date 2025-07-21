@@ -186,7 +186,7 @@ export function MediaCaptureDialog({
 
     return () => stopCountdown();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, countdown, hasPermission, mode]);
+  }, [open, countdown, hasPermission]);
 
 
   const setupAudioVisualizer = (stream: MediaStream) => {
@@ -407,9 +407,11 @@ export function MediaCaptureDialog({
                     <Button variant="outline" onClick={() => handleClose()} className="w-48 h-12 text-lg" disabled={!hasPermission}>
                         Cancel Scan
                     </Button>
-                    <Button onClick={stopAndProcessRecording} disabled={!hasStarted || !hasPermission} className="w-48 h-12 text-lg">
-                       {stopButtonText || 'Stop & Save'}
-                    </Button>
+                    {stopButtonText && (
+                      <Button onClick={stopAndProcessRecording} disabled={!hasStarted || !hasPermission} className="w-48 h-12 text-lg">
+                        {stopButtonText}
+                      </Button>
+                    )}
                 </div>
             )}
             {mode === 'voice' && (
@@ -427,5 +429,3 @@ export function MediaCaptureDialog({
     </Dialog>
   );
 }
-
-    
