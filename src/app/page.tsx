@@ -38,8 +38,13 @@ export default function Home() {
       const initialHintIndex = prevItems.findIndex(i => i.id.startsWith('hint-'));
       if (initialHintIndex !== -1) {
         const otherItems = [...prevItems];
-        otherItems.splice(initialHintIndex, 1);
-        return [newItem, ...otherItems, prevItems[initialHintIndex]];
+        // Don't remove the initial hint, just add new items after it if it's the only item
+        if (prevItems.length === 1) {
+           return [prevItems[0], newItem]
+        }
+        // If there are other items, add the new one to the top (but after the hint)
+         const hint = otherItems.splice(initialHintIndex, 1);
+         return [newItem, ...otherItems, ...hint];
       }
       return [newItem, ...prevItems];
     });
@@ -47,9 +52,6 @@ export default function Home() {
   
   const handleFlowStart = (flow: 'sos' | 'analysis') => {
     setActiveFlow(flow);
-    if (flow === 'analysis' && !isFeedExpanded) {
-      setIsFeedExpanded(true);
-    }
   };
   
   const resetFlow = useCallback(() => {
@@ -87,6 +89,17 @@ export default function Home() {
         />
       );
     }
+    
+    // In 'ready' state, we show the command module if the feed isn't expanded.
+    if (activeFlow === 'ready' && !isFeedExpanded) {
+       return (
+          <CommandModule
+            onSosClick={() => handleFlowStart('sos')}
+            onAnalysisClick={() => handleFlowStart('analysis')}
+            activeFlow={activeFlow}
+          />
+       )
+    }
 
     if (activeFlow === 'analysis') {
       return (
@@ -98,19 +111,6 @@ export default function Home() {
           isLoading={isLoading}
         />
       );
-    }
-    
-    // In 'ready' state, we show the command module if the feed isn't expanded.
-    if (activeFlow === 'ready' && !isFeedExpanded) {
-       return (
-          <CommandModule
-            isFeedExpanded={isFeedExpanded}
-            onSosClick={() => handleFlowStart('sos')}
-            onAnalysisClick={() => handleFlowStart('analysis')}
-            onReadyClick={resetFlow}
-            activeFlow={activeFlow}
-          />
-       )
     }
 
     return null;
@@ -135,21 +135,16 @@ export default function Home() {
 
         <div className={cn(
             "flex flex-col transition-all duration-500 min-h-0",
-            // This is the key part: when feed is NOT expanded, this container should grow to fill space
-            !isFeedExpanded ? "flex-1" : "flex-shrink-0",
-            // When feed IS expanded, this container will hold the analysis flow or be hidden
-            isFeedExpanded && activeFlow === 'analysis' && "flex-1"
+            !isFeedExpanded ? "flex-1" : (activeFlow === 'analysis' ? "flex-1" : "flex-shrink-0")
         )}>
           <div className={cn(
             "flex-grow flex flex-col overflow-y-auto",
-            // This ensures content is centered ONLY when it's supposed to be (like the loading spinner)
             (activeFlow !== 'analysis' || isLoading) && 'justify-center'
           )}>
             {renderMainContent()}
           </div>
         </div>
           
-        {/* This CommandModule is for the bottom of the screen when feed is expanded OR in analysis mode */}
         <div className={cn(
           "flex-shrink-0 pt-2",
           // Hide if we are in the initial 'ready' state and the feed is collapsed, as buttons are in the main content area.
@@ -157,10 +152,8 @@ export default function Home() {
           isLoading && "hidden"
         )}>
           <CommandModule
-            isFeedExpanded={isFeedExpanded}
             onSosClick={() => handleFlowStart('sos')}
             onAnalysisClick={() => handleFlowStart('analysis')}
-            onReadyClick={resetFlow}
             activeFlow={activeFlow}
           />
         </div>
