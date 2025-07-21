@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -17,10 +18,9 @@ interface AnalysisFlowProps {
   setDataItems: React.Dispatch<React.SetStateAction<DataItem[]>>;
   addDataItem: (item: Omit<DataItem, 'id'>) => void;
   isOnline: boolean;
-  scrollToTop: () => void;
 }
 
-export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline, scrollToTop }: AnalysisFlowProps) {
+export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }: AnalysisFlowProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [currentText, setCurrentText] = useState('');
   const [isCameraOpen, setIsCameraOpen] = useState(false);
@@ -145,7 +145,6 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline, s
         resultData: analysisResult,
       };
       addDataItem(resultItem);
-      scrollToTop(); // Scroll to top after adding result
     } catch (error) {
       console.error('Analysis failed:', error);
       toast({

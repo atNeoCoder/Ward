@@ -1,9 +1,13 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
 import { CommandModule } from '@/components/CommandModule';
 import { Feed, DataItem } from '@/components/Feed';
 import { StatusBar } from '@/components/StatusBar';
+import { SosFlow } from '@/components/SosFlow';
+import { AnalysisFlow } from '@/components/AnalysisFlow';
+import { cn } from '@/lib/utils';
 
 export default function Home() {
   const [activeFlow, setActiveFlow] = useState<'ready' | 'sos' | 'analysis'>('ready');
@@ -62,30 +66,54 @@ export default function Home() {
       <StatusBar isOnline={isOnline} onLogReset={handleLogReset} />
 
       <main className="flex-1 flex flex-col overflow-hidden p-2 md:p-4 gap-2 md:gap-4">
-        {/* The CommandModule and Feed are now siblings, and their visibility/layout is controlled by their internal state and props */}
-        
+        {/* Feed is always visible at the top */}
         <div className="flex-shrink-0">
           <Feed
-            activeFlow={activeFlow}
             dataItems={dataItems}
-            setDataItems={setDataItems}
-            addDataItem={addDataItem}
-            isOnline={isOnline}
-            onFlowComplete={handleFlowComplete}
             isExpanded={isFeedExpanded}
             setIsExpanded={setIsFeedExpanded}
+            activeFlow={activeFlow}
           />
         </div>
 
-        <div className="flex-1 flex flex-col overflow-hidden">
-            <CommandModule
+        {/* Main content area for flows or the command module */}
+        <div className="flex-1 flex flex-col overflow-y-auto">
+          {activeFlow === 'ready' && (
+             <CommandModule
               activeFlow={activeFlow}
               isFeedExpanded={isFeedExpanded}
               onSosClick={() => handleFlowStart('sos')}
               onAnalysisClick={() => handleFlowStart('analysis')}
             />
+          )}
+          {activeFlow === 'sos' && (
+            <SosFlow 
+              addDataItem={addDataItem} 
+              isOnline={isOnline} 
+              onComplete={handleFlowComplete} 
+            />
+          )}
+          {activeFlow === 'analysis' && (
+            <AnalysisFlow
+              dataItems={dataItems}
+              setDataItems={setDataItems}
+              addDataItem={addDataItem}
+              isOnline={isOnline}
+            />
+          )}
         </div>
 
+        {/* Command Module is at the bottom when a flow is active */}
+        {activeFlow !== 'ready' && (
+            <div className="flex-shrink-0">
+                 <CommandModule
+                    activeFlow={activeFlow}
+                    isFeedExpanded={isFeedExpanded}
+                    onSosClick={() => handleFlowStart('sos')}
+                    onAnalysisClick={() => handleFlowStart('analysis')}
+                />
+            </div>
+        )}
       </main>
     </div>
   );

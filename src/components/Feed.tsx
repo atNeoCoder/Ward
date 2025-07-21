@@ -1,8 +1,7 @@
+
 'use client';
 
 import { cn } from '@/lib/utils';
-import { SosFlow } from '@/components/SosFlow';
-import { AnalysisFlow } from '@/components/AnalysisFlow';
 import { Button } from '@/components/ui/button';
 import { Info, ChevronsDown, ChevronsUp } from 'lucide-react';
 import { useRef } from 'react';
@@ -18,24 +17,16 @@ export type DataItem = {
 interface FeedProps {
   activeFlow: 'ready' | 'sos' | 'analysis';
   dataItems: DataItem[];
-  setDataItems: React.Dispatch<React.SetStateAction<DataItem[]>>;
-  addDataItem: (item: Omit<DataItem, 'id'>) => void;
-  isOnline: boolean;
-  onFlowComplete: () => void;
   isExpanded: boolean;
   setIsExpanded: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
-export function Feed({ activeFlow, dataItems, setDataItems, addDataItem, isOnline, onFlowComplete, isExpanded, setIsExpanded }: FeedProps) {
+export function Feed({ activeFlow, dataItems, isExpanded, setIsExpanded }: FeedProps) {
   const feedRef = useRef<HTMLDivElement>(null);
   
   const hints = dataItems.filter(item => item.type === 'hint');
   // A feed has content if there are any items that are NOT hints, or if there is more than one item total.
   const hasContent = dataItems.filter(item => item.type !== 'hint').length > 0 || dataItems.length > 1;
-
-  const scrollToTop = () => {
-    feedRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-  };
 
   const displayedItems = isExpanded ? dataItems : dataItems.slice(0, 1);
 
@@ -78,15 +69,10 @@ export function Feed({ activeFlow, dataItems, setDataItems, addDataItem, isOnlin
         ref={feedRef}
         className={cn(
           "w-full transition-all duration-500 ease-in-out overflow-y-auto min-h-0",
-          isExpanded || activeFlow !== 'ready' ? 'flex-grow' : 'flex-shrink-0'
+          isExpanded || activeFlow !== 'ready' ? 'flex-grow max-h-48' : 'flex-shrink-0'
         )}
       >
         <div className="container mx-auto max-w-4xl w-full p-2 md:p-4">
-          {activeFlow === 'sos' && <SosFlow addDataItem={addDataItem} isOnline={isOnline} onComplete={onFlowComplete} />}
-          {activeFlow === 'analysis' && <AnalysisFlow dataItems={dataItems} setDataItems={setDataItems} isOnline={isOnline} addDataItem={addDataItem} scrollToTop={scrollToTop} />}
-          
-          {/* Always render the content if expanded */}
-          {(isExpanded || activeFlow === 'ready') && (
             <div className={cn("animate-in fade-in space-y-4")}>
                 {displayedItems.map(item => {
                   if (item.type === 'hint') {
@@ -118,7 +104,6 @@ export function Feed({ activeFlow, dataItems, setDataItems, addDataItem, isOnlin
                   )
                 })}
             </div>
-          )}
         </div>
       </div>
       
