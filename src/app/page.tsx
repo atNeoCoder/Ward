@@ -6,103 +6,74 @@ import { Feed, DataItem } from '@/components/Feed';
 import { StatusBar } from '@/components/StatusBar';
 
 export default function Home() {
-  const [view, setView] = useState<'ready' | 'sos' | 'analysis'>('ready');
+  const [activeFlow, setActiveFlow] = useState<'ready' | 'sos' | 'analysis'>('ready');
   const [dataItems, setDataItems] = useState<DataItem[]>([]);
   const [isOnline, setIsOnline] = useState(true);
+  const [isFeedExpanded, setIsFeedExpanded] = useState(false);
 
   // Add initial hint message to the feed
   useEffect(() => {
-    const hasHint = dataItems.some(item => item.type === 'hint');
-    if (view === 'ready' && !hasHint) {
-      setDataItems(prev => [
+    if (dataItems.length === 0) {
+      setDataItems([
         {
           id: 'hint-1',
           type: 'hint',
           content: 'STATUS: <span class="text-accent font-semibold">Ready</span>. Press <span class="text-destructive font-semibold">SOS SCAN</span> for immediate analysis or <span class="text-primary font-semibold">SURVIVAL ANALYSIS</span> for manual data collection.<br/>LAST TRANSMISSION: <span class="text-accent font-semibold">None. SYSTEM NOMINAL.</span>',
         },
-        ...prev.filter(item => item.type !== 'hint')
       ]);
     }
-  }, [view, dataItems]);
+  }, [dataItems.length]);
 
-
-  const handleSos = () => {
-    // Keep existing data items, but remove hints
-    setDataItems(prev => prev.filter(item => item.type !== 'hint'));
-    setView('sos');
-  }
-  const handleAnalysis = () => {
-    // Keep existing data items, but remove hints
-    setDataItems(prev => prev.filter(item => item.type !== 'hint'));
-    setView('analysis');
-  }
-
-  const handleReset = () => {
-    // On reset, we go back to the 'ready' view but keep the data.
-    // We will re-add the hint if no other data exists.
-    setView('ready');
+  const handleFlowStart = (flow: 'sos' | 'analysis') => {
+    setActiveFlow(flow);
+    setIsFeedExpanded(true); // Always expand on flow start
+  };
+  
+  const handleFlowComplete = () => {
+    setActiveFlow('ready');
+    // We don't change isFeedExpanded here, user can collapse manually
   };
 
   const addDataItem = (item: Omit<DataItem, 'id'>) => {
     setDataItems(prevItems => {
-        const newItem: DataItem = {
-            id: `data-${Date.now()}-${Math.random()}`,
-            ...item
-        };
-        // Remove hints when real data is added
-        if(item.type !== 'hint'){
-            return [...prevItems.filter(i => i.type !== 'hint'), newItem];
-        }
-        return [...prevItems, newItem];
+      const newItem: DataItem = {
+        id: `data-${Date.now()}-${Math.random()}`,
+        ...item
+      };
+      // Add new items to the top, and remove any hints
+      return [newItem, ...prevItems.filter(i => i.type !== 'hint')];
     });
   };
-
-  const isActionActive = view !== 'ready';
+  
+  const handleLogReset = () => {
+    setDataItems([]);
+    setActiveFlow('ready');
+    setIsFeedExpanded(false);
+  }
 
   return (
     <div className="flex flex-col h-svh bg-background font-body text-foreground/90 overflow-hidden">
-      <StatusBar isOnline={isOnline} onReset={handleReset} showReset={isActionActive} />
-      
+      <StatusBar isOnline={isOnline} onLogReset={handleLogReset} />
+
       <main className="flex-1 flex flex-col overflow-hidden p-2 md:p-4 gap-2 md:gap-4">
-        {isActionActive ? (
-          <>
-            <div className="flex-shrink-0">
-                <CommandModule
-                    isShrunken={true}
-                    onSosClick={handleSos}
-                    onAnalysisClick={handleAnalysis}
-                />
-            </div>
-            <Feed
-                activeFlow={view}
-                dataItems={dataItems}
-                setDataItems={setDataItems}
-                addDataItem={addDataItem}
-                isOnline={isOnline}
-                onSosComplete={handleReset}
-            />
-          </>
-        ) : (
-          <div className="flex-1 flex flex-col justify-end">
-             <div className="mb-auto p-2">
-                 <Feed
-                    activeFlow={view}
-                    dataItems={dataItems}
-                    setDataItems={setDataItems}
-                    addDataItem={addDataItem}
-                    isOnline={isOnline}
-                    onSosComplete={handleReset}
-                />
-            </div>
-            <div className="flex-grow flex flex-col">
-                <CommandModule
-                    isShrunken={false}
-                    onSosClick={handleSos}
-                    onAnalysisClick={handleAnalysis}
-                />
-            </div>
-          </div>
-        )}
+        <div className="flex-shrink-0">
+          <CommandModule
+            isShrunken={isFeedExpanded}
+            onSosClick={() => handleFlowStart('sos')}
+            onAnalysisClick={() => handleFlowStart('analysis')}
+          />
+        </div>
+
+        <Feed
+          activeFlow={activeFlow}
+          dataItems={dataItems}
+          setDataItems={setDataItems}
+          addDataItem={addDataItem}
+          isOnline={isOnline}
+          onFlowComplete={handleFlowComplete}
+          isExpanded={isFeedExpanded}
+          setIsExpanded={setIsFeedExpanded}
+        />
       </main>
     </div>
   );

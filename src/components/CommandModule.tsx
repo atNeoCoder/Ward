@@ -48,7 +48,8 @@ export function CommandModule({
   return (
     <div
       className={cn(
-        'flex flex-col w-full transition-all duration-700 ease-in-out gap-2 flex-grow'
+        'flex flex-col w-full transition-all duration-700 ease-in-out gap-2 flex-grow',
+        isShrunken ? 'h-0 opacity-0 pointer-events-none' : 'h-full'
       )}
     >
       <button
@@ -57,7 +58,8 @@ export function CommandModule({
         className={cn(
           'group flex-grow w-full rounded-lg flex flex-col items-center justify-center text-center p-4 transition-all duration-300 relative overflow-hidden',
           'bg-destructive/10 border border-destructive/50 hover:bg-destructive/20 hover:shadow-[0_0_20px_hsl(var(--destructive)/0.5)]',
-          'disabled:pointer-events-none disabled:bg-transparent disabled:border-none'
+          'h-[65%]',
+          'disabled:pointer-events-none disabled:opacity-0'
         )}
       >
         <div
@@ -82,10 +84,8 @@ export function CommandModule({
         className={cn(
           'group w-full rounded-lg flex flex-col items-center justify-center text-center p-4 transition-all duration-300 relative overflow-hidden',
           'bg-primary/10 border border-primary/50 hover:bg-primary/20 hover:shadow-[0_0_20px_hsl(var(--primary)/0.5)]',
-          isShrunken
-            ? 'h-0 border-none p-0'
-            : 'h-[35%]',
-          'disabled:pointer-events-none disabled:bg-transparent'
+          'h-[35%]',
+          'disabled:pointer-events-none disabled:opacity-0'
         )}
       >
         <div

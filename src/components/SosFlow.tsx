@@ -78,7 +78,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
           title: 'Camera Access Denied',
           description: 'Please enable camera permissions in your browser settings.',
         });
-        resetFlow(false);
+        resetFlow(true); // exit if no permission
       }
     };
 
