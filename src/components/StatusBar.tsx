@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -15,7 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from './ui/dialog';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 
@@ -99,9 +100,9 @@ export function StatusBar({ isOnline, onLogReset }: StatusBarProps) {
                 <DialogContent className="hud-border max-w-md">
                     <DialogHeader>
                         <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">System Settings</DialogTitle>
-                        <AlertDialogDescription>
+                        <DialogDescription>
                             Manage application state and trusted contacts.
-                        </AlertDialogDescription>
+                        </DialogDescription>
                     </DialogHeader>
                     
                     <div className="space-y-4 py-4">
