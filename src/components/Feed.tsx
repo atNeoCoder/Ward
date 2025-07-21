@@ -35,10 +35,7 @@ const renderIcon = (type: DataItem['type']) => {
 export function Feed({ activeFlow, dataItems, isExpanded, setIsExpanded }: FeedProps) {
   const feedRef = useRef<HTMLDivElement>(null);
   
-  // A feed has content if there are any items that are NOT hints, or if there is more than one item total.
-  const hasContent = dataItems.filter(item => item.type !== 'hint').length > 0 || dataItems.length > 1;
-
-  const displayedItems = isExpanded ? dataItems : dataItems.slice(0, 1);
+  const hasContent = dataItems.length > 0;
 
   // This is the compact view, always show it unless it's expanded
   if (!isExpanded) {
@@ -90,7 +87,7 @@ export function Feed({ activeFlow, dataItems, isExpanded, setIsExpanded }: FeedP
         )}
       >
         <div className={cn("animate-in fade-in space-y-4")}>
-            {displayedItems.map(item => {
+            {dataItems.map(item => {
               if (item.type === 'hint') {
                 return (
                    <div key={item.id} className="flex items-start gap-2 text-primary/80">
