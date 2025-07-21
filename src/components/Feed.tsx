@@ -4,7 +4,6 @@
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Info, ChevronsDown, ChevronsUp, BotMessageSquare, FileText, Video, Camera } from 'lucide-react';
-import { useRef } from 'react';
 import { ScrollArea } from './ui/scroll-area';
 
 export type DataItem = {
@@ -93,8 +92,7 @@ export function Feed({ dataItems, isExpanded, setIsExpanded }: FeedProps) {
     >
       <ScrollArea
         className={cn(
-          "w-full transition-all duration-500 ease-in-out min-h-0",
-          'flex-grow' // This makes the content area grow
+          "flex-grow min-h-0" // This makes the content area grow and allows scrolling
         )}
       >
         <div className={cn("animate-in fade-in space-y-2 p-2 md:p-4")}>
