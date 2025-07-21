@@ -21,7 +21,8 @@ import { broadcastShortRangeDistressSignal } from '@/ai/tools/distress-signal-to
 
 
 const ONLINE_MODEL = 'googleai/gemini-2.5-flash-lite-preview-06-17';
-const OFFLINE_MODEL = 'googleai/gemini-1.5-pro-latest'; // Changed from deprecated gemini-1.0-pro-vision-latest
+// Using the same less-quota-intensive model for fallback.
+const OFFLINE_MODEL = 'googleai/gemini-2.5-flash-lite-preview-06-17';
 
 // Internal schema that includes the model name for the flow
 const FlowInputSchema = SurvivalReportInputSchema.extend({
@@ -68,6 +69,15 @@ const survivalReportPrompt = ai.definePrompt({
   input: { schema: SurvivalReportInputSchema },
   output: { schema: SurvivalReportOutputSchema },
   tools: [broadcastShortRangeDistressSignal],
+  config: {
+    safetySettings: [
+        {
+            // This is a survival app, so we need to allow discussions of potentially dangerous situations.
+            category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
+            threshold: 'BLOCK_NONE',
+        },
+    ],
+  },
   prompt: `You are a survival expert. Analyze the following information to generate a survival report. The provided data (photos, videos, texts) is in chronological order. It is crucial to analyze this data as a timeline to understand the dynamics of the situation (e.g., rising water levels, approaching threats, changes in environment).
 
 Based on your analysis, if you conclude that the user is isolated, trapped (e.g., under rubble, in a sealed room), and has no access to conventional communication methods, you MUST use the 'broadcastShortRangeDistressSignal' tool. Formulate a concise distress message (e.g., 'Trapped under rubble, need help') and include it in the tool call.
