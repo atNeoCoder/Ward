@@ -5,7 +5,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Move } from 'lucide-react';
+import { Camera, Move } from 'lucide-react';
 import { Alert, AlertTitle, AlertDescription as AlertDesc } from './ui/alert';
 
 const VIDEO_CAPTURE_DURATION_SECONDS = 5;
@@ -17,8 +17,6 @@ interface MediaCaptureDialogProps {
   onClose: () => void;
   onCapture: (dataUri: string | null) => void;
   title: string;
-  description: string;
-  helperText: string;
 }
 
 export function MediaCaptureDialog({
@@ -27,8 +25,6 @@ export function MediaCaptureDialog({
   onClose,
   onCapture,
   title,
-  description,
-  helperText,
 }: MediaCaptureDialogProps) {
   const [countdown, setCountdown] = useState(VIDEO_CAPTURE_DURATION_SECONDS);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
@@ -225,6 +221,13 @@ export function MediaCaptureDialog({
       }
       return `The camera will close automatically after 30 seconds of inactivity.`;
   }
+  
+  const getHelperText = () => {
+    if (mode === 'video') {
+        return "Slowly pan your camera to capture a full panoramic view of your surroundings for the most accurate analysis.";
+    }
+    return "Capture a clear, steady image of your surroundings or items of interest.";
+  }
 
 
   return (
@@ -250,8 +253,8 @@ export function MediaCaptureDialog({
              <p className="font-headline text-lg text-primary">{getActionText()}</p>
             
             <div className="flex items-center gap-3 text-foreground/80 bg-black/30 p-3 rounded-lg border border-border max-w-md text-center mx-auto">
-                <Move className="h-8 w-8 text-primary flex-shrink-0" />
-                <p className="text-sm">{helperText}</p>
+                {mode === 'video' ? <Move className="h-8 w-8 text-primary flex-shrink-0" /> : <Camera className="h-8 w-8 text-primary flex-shrink-0" />}
+                <p className="text-sm">{getHelperText()}</p>
             </div>
 
             {hasCameraPermission === false && (

@@ -138,8 +138,6 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
                 onClose={() => setIsCameraOpen(false)}
                 onCapture={handlePhotoCaptured}
                 title="Take Photo"
-                description="The camera will close in 30 seconds if no action is taken."
-                helperText="Capture a clear image of your surroundings or items of interest."
             />
         )}
 

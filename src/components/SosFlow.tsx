@@ -103,8 +103,6 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading }: SosFl
       onClose={onComplete} // If user closes dialog via 'x', ESC, or Cancel button, this will be called.
       onCapture={handleVideoCaptured}
       title="SOS Scan"
-      description="This will begin a 5-second video recording for threats and resources. This is a simulation and will NOT contact emergency services."
-      helperText="Slowly pan your camera to capture a full panoramic view of your surroundings for the most accurate analysis."
     />
   );
 }
