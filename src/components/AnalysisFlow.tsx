@@ -72,7 +72,9 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
   }
 
   const handleAnalyze = async () => {
-    const collectedData = dataItems.filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type));
+    const collectedData = dataItems
+      .filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type))
+      .sort((a, b) => a.timestamp - b.timestamp); // Sort chronologically
 
     if (collectedData.length === 0) {
       toast({
@@ -86,10 +88,10 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
     setLoading(true);
 
     const input: SurvivalReportInput = {
-      photoDataUris: dataItems.filter(d => d.type === 'photo').map(d => d.content),
-      videoDataUris: dataItems.filter(d => d.type === 'video').map(d => d.content),
-      voiceMemos: dataItems.filter(d => d.type === 'voice').map(d => d.content),
-      textDescriptions: dataItems.filter(d => d.type === 'text').map(d => d.content),
+      photoDataUris: collectedData.filter(d => d.type === 'photo').map(d => d.content),
+      videoDataUris: collectedData.filter(d => d.type === 'video').map(d => d.content),
+      voiceMemos: collectedData.filter(d => d.type === 'voice').map(d => d.content),
+      textDescriptions: collectedData.filter(d => d.type === 'text').map(d => d.content),
     };
 
     try {

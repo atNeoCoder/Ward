@@ -63,40 +63,40 @@ const survivalReportPrompt = ai.definePrompt({
   name: 'survivalReportPrompt',
   input: { schema: SurvivalReportInputSchema }, // The prompt itself doesn't need the model name
   output: { schema: SurvivalReportOutputSchema },
-  prompt: `You are a survival expert. Analyze the following information to generate a survival report.
+  prompt: `You are a survival expert. Analyze the following information to generate a survival report. The provided data (photos, videos, texts) is in chronological order. It is crucial to analyze this data as a timeline to understand the dynamics of the situation (e.g., rising water levels, approaching threats, changes in environment).
 
 {{#if photoDataUris}}
-Photos:
+Photos (in chronological order):
 {{#each photoDataUris}}
 {{media url=this}}
 {{/each}}
 {{/if}}
 
 {{#if videoDataUris}}
-Videos:
+Videos (in chronological order):
 {{#each videoDataUris}}
 {{media url=this}}
 {{/each}}
 {{/if}}
 
 {{#if voiceMemos}}
-Voice Memos:
+Voice Memos (in chronological order):
 {{#each voiceMemos}}
 {{{this}}}
 {{/each}}
 {{/if}}
 
 {{#if textDescriptions}}
-Text Descriptions:
+Text Descriptions (in chronological order):
 {{#each textDescriptions}}
 {{{this}}}
 {{/each}}
 {{/if}}
 
-Based on the provided data, generate the following sections:
-- Resource Forecasts:
-- Environmental Risk Assessments:
-- Survival Recommendations:`,
+Based on the provided data, analyze the situation's dynamics and generate the following sections:
+- Resource Forecasts: What resources are available, and how might their availability change over time?
+- Environmental Risk Assessments: What are the risks, and are they increasing or decreasing?
+- Survival Recommendations: Provide actionable steps, prioritizing immediate threats identified from the data's chronological progression.`,
 });
 
 const generateSurvivalReportFlow = ai.defineFlow(
