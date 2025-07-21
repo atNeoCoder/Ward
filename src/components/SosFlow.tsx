@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, BotMessageSquare, Video } from 'lucide-react';
+import { Loader2, BotMessageSquare } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card';
 import type { DataItem } from './Feed';
 import { Alert, AlertTitle, AlertDescription as AlertDesc } from './ui/alert';
@@ -24,11 +24,11 @@ const SCAN_DURATION_SECONDS = 5;
 
 interface SosFlowProps {
   onComplete: () => void;
-  addSosData: (item: DataItem) => void;
+  addDataItem: (item: DataItem) => void;
   isOnline: boolean;
 }
 
-export function SosFlow({ onComplete, addSosData, isOnline }: SosFlowProps) {
+export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
   const [stage, setStage] = useState<'confirm' | 'scanning' | 'loading' | 'result'>('confirm');
   const [countdown, setCountdown] = useState(SCAN_DURATION_SECONDS);
   const [result, setResult] = useState<SurvivalReportOutput | null>(null);
@@ -92,6 +92,7 @@ export function SosFlow({ onComplete, addSosData, isOnline }: SosFlowProps) {
       }
     }
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, countdown, hasCameraPermission]);
 
   const handleScanComplete = async () => {
@@ -108,13 +109,11 @@ export function SosFlow({ onComplete, addSosData, isOnline }: SosFlowProps) {
             content: base64Video,
             name: `SOS Scan - ${new Date().toLocaleString()}`
         };
-        addSosData(sosDataItem);
+        addDataItem(sosDataItem);
 
         try {
             const analysisResult = await generateSurvivalReport({
                 videoDataUris: [base64Video],
-                photoDataUris: [],
-                voiceMemos: [],
                 textDescriptions: ["User initiated an emergency SOS scan of their immediate surroundings."],
             }, isOnline);
             setResult(analysisResult);
@@ -173,7 +172,7 @@ export function SosFlow({ onComplete, addSosData, isOnline }: SosFlowProps) {
         <Loader2 className="h-16 w-16 animate-spin text-glow-destructive" />
         <p className="mt-4 font-headline text-2xl">ANALYZING THREATS...</p>
         <p className="text-muted-foreground">The AI is assessing your immediate environment.</p>
-        <p className="mt-2 text-sm text-foreground/50">Using model: {isOnline ? 'Gemini 2.0 Flash Preview' : 'Gemma 3N 4B Multimodal'}</p>
+        <p className="mt-2 text-sm text-foreground/50">Using model: {isOnline ? 'Gemini 1.5 Flash' : 'Gemma 3N 4B'}</p>
       </div>
     );
   }
@@ -185,17 +184,21 @@ export function SosFlow({ onComplete, addSosData, isOnline }: SosFlowProps) {
                 <BotMessageSquare className="h-10 w-10 text-destructive text-glow-destructive" />
                 <div>
                     <CardTitle className="font-headline text-3xl text-destructive text-glow-destructive">Emergency Assessment</CardTitle>
-                    <CardDescription className="text-destructive/80">Immediate AI-generated survival tips. Model: {isOnline ? 'Gemini 2.0 Flash Preview' : 'Gemma 3N 4B Multimodal'}</CardDescription>
+                    <CardDescription className="text-destructive/80">Immediate AI-generated survival tips. Model: {isOnline ? 'Gemini 1.5 Flash' : 'Gemma 3N 4B'}</CardDescription>
                 </div>
             </CardHeader>
             <CardContent className="space-y-6">
-                <div>
-                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Survival Recommendations</h3>
-                    <p className="text-foreground/80 whitespace-pre-wrap">{result.survivalRecommendations}</p>
+                 <div>
+                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Resource Forecasts</h3>
+                    <p className="text-foreground/80 whitespace-pre-wrap">{result.resourceForecasts}</p>
                 </div>
                 <div>
                     <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Environmental Risk Assessments</h3>
                     <p className="text-foreground/80 whitespace-pre-wrap">{result.environmentalRiskAssessments}</p>
+                </div>
+                <div>
+                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Survival Recommendations</h3>
+                    <p className="text-foreground/80 whitespace-pre-wrap">{result.survivalRecommendations}</p>
                 </div>
                 <Button onClick={() => resetFlow(true)} className="w-full mt-6" variant="destructive">
                     Acknowledge and Reset
@@ -220,7 +223,8 @@ export function SosFlow({ onComplete, addSosData, isOnline }: SosFlowProps) {
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => resetFlow(true)}>Stand Down</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => setStage('scanning')}
+              onClick={() => { if(hasCameraPermission !== false) setStage('scanning')}}
+              disabled={hasCameraPermission === false}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Initiate Scan

@@ -14,13 +14,41 @@ export function CommandModule({
   onSosClick,
   onAnalysisClick,
 }: CommandModuleProps) {
+  if (isShrunken) {
+    return (
+        <div className="flex w-full gap-2 md:gap-4 animate-in fade-in duration-500">
+            <button
+                onClick={onSosClick}
+                className={cn(
+                  'group flex-grow w-full rounded-lg flex items-center justify-center text-center p-2 transition-all duration-300 h-16',
+                  'bg-destructive/10 border border-destructive/50 hover:bg-destructive/20 hover:shadow-[0_0_20px_hsl(var(--destructive)/0.5)]'
+                )}
+            >
+                <AlertTriangle className="h-6 w-6 text-destructive text-glow-destructive" />
+                <h2 className="font-headline text-lg md:text-xl font-bold ml-3 text-destructive text-glow-destructive">
+                    SOS SCAN
+                </h2>
+            </button>
+            <button
+                onClick={onAnalysisClick}
+                className={cn(
+                  'group flex-grow w-full rounded-lg flex items-center justify-center text-center p-2 transition-all duration-300 h-16',
+                  'bg-primary/10 border border-primary/50 hover:bg-primary/20 hover:shadow-[0_0_20px_hsl(var(--primary)/0.5)]'
+                )}
+            >
+                 <ScanSearch className="h-6 w-6 text-primary text-glow-primary" />
+                 <h3 className="font-headline text-lg md:text-xl font-bold ml-3 text-primary text-glow-primary">
+                    SURVIVAL ANALYSIS
+                </h3>
+            </button>
+        </div>
+    )
+  }
+
   return (
     <div
       className={cn(
-        'flex flex-col w-full transition-all duration-700 ease-in-out gap-2',
-        isShrunken
-          ? 'h-24 md:h-28 flex-shrink-0'
-          : 'h-[70vh] md:h-[75vh]'
+        'flex flex-col w-full transition-all duration-700 ease-in-out gap-2 flex-grow'
       )}
     >
       <button

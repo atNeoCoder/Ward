@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import type { SurvivalReportInput, SurvivalReportOutput } from '@/ai/flows/generate-survival-report';
 import { generateSurvivalReport } from '@/ai/flows/generate-survival-report';
 import { Button } from '@/components/ui/button';
@@ -10,24 +10,24 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Trash2, Video } from 'lucide-react';
 import type { DataItem } from './Feed';
-import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 
 interface AnalysisFlowProps {
   dataItems: DataItem[];
   setDataItems: React.Dispatch<React.SetStateAction<DataItem[]>>;
+  addDataItem: (item: DataItem) => void;
   isOnline: boolean;
 }
 
-export function AnalysisFlow({ dataItems, setDataItems, isOnline }: AnalysisFlowProps) {
-  const [stage, setStage] = useState<'input' | 'loading' | 'result'>('input');
+export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }: AnalysisFlowProps) {
+  const [isLoading, setIsLoading] = useState(false);
   const [currentText, setCurrentText] = useState('');
-  const [result, setResult] = useState<SurvivalReportOutput | null>(null);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleAddItem = (type: DataItem['type'], content: string, name?: string) => {
     if (!content.trim()) return;
-    setDataItems(prev => [...prev, { id: Date.now().toString(), type, content, name }]);
+    const newItem: DataItem = { id: Date.now().toString(), type, content, name };
+    setDataItems(prev => [...prev, newItem]);
     if (type === 'text' || type === 'voice') {
       setCurrentText('');
     }
@@ -51,7 +51,9 @@ export function AnalysisFlow({ dataItems, setDataItems, isOnline }: AnalysisFlow
 
 
   const handleAnalyze = async () => {
-    if (dataItems.length === 0) {
+    const collectedData = dataItems.filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type));
+
+    if (collectedData.length === 0) {
       toast({
         title: 'No Data',
         description: 'Please add at least one piece of information to analyze.',
@@ -60,7 +62,7 @@ export function AnalysisFlow({ dataItems, setDataItems, isOnline }: AnalysisFlow
       return;
     }
 
-    setStage('loading');
+    setIsLoading(true);
 
     const input: SurvivalReportInput = {
       photoDataUris: dataItems.filter(d => d.type === 'photo').map(d => d.content),
@@ -71,8 +73,13 @@ export function AnalysisFlow({ dataItems, setDataItems, isOnline }: AnalysisFlow
 
     try {
       const analysisResult = await generateSurvivalReport(input, isOnline);
-      setResult(analysisResult);
-      setStage('result');
+      const resultItem: DataItem = {
+        id: `result-${Date.now()}`,
+        type: 'result',
+        content: 'Survival Analysis Complete',
+        resultData: analysisResult,
+      };
+      addDataItem(resultItem);
     } catch (error) {
       console.error('Analysis failed:', error);
       toast({
@@ -80,63 +87,52 @@ export function AnalysisFlow({ dataItems, setDataItems, isOnline }: AnalysisFlow
         description: 'Could not generate survival report. Please try again.',
         variant: 'destructive',
       });
-      setStage('input');
+    } finally {
+        setIsLoading(false);
     }
   };
-
-  const startNewAnalysis = () => {
-    setStage('input');
-    setResult(null);
-    // Data is persisted, not cleared.
-    // setDataItems([]); 
-  }
-
-  if (stage === 'loading') {
-    return (
-      <div className="flex flex-col items-center justify-center h-full text-center text-primary">
-        <Loader2 className="h-16 w-16 animate-spin text-glow-primary" />
-        <p className="mt-4 font-headline text-2xl">ANALYZING DATA...</p>
-        <p className="text-muted-foreground">The AI is assessing your situation.</p>
-        <p className="mt-2 text-sm text-foreground/50">Using model: {isOnline ? 'Gemini 2.0 Flash Preview' : 'Gemma 3N 4B Multimodal'}</p>
-      </div>
-    );
-  }
-
-  if (stage === 'result' && result) {
-    return (
-        <Card className="bg-transparent border-primary/50 hud-border animate-in fade-in">
-             <CardHeader className="flex flex-row items-center gap-4">
-                <BotMessageSquare className="h-10 w-10 text-primary text-glow-primary" />
-                <div>
-                    <CardTitle className="font-headline text-3xl text-primary text-glow-primary">Survival Analysis Complete</CardTitle>
-                    <CardDescription className="text-muted-foreground">AI-generated assessment based on your input. Using model: {isOnline ? 'Gemini 2.0 Flash Preview' : 'Gemma 3N 4B Multimodal'}</CardDescription>
-                </div>
-            </CardHeader>
-            <CardContent className="space-y-6">
-                <div>
-                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Resource Forecasts</h3>
-                    <p className="text-foreground/80 whitespace-pre-wrap">{result.resourceForecasts}</p>
-                </div>
-                <div>
-                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Environmental Risk Assessments</h3>
-                    <p className="text-foreground/80 whitespace-pre-wrap">{result.environmentalRiskAssessments}</p>
-                </div>
-                <div>
-                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Survival Recommendations</h3>
-                    <p className="text-foreground/80 whitespace-pre-wrap">{result.survivalRecommendations}</p>
-                </div>
-                 <Button onClick={startNewAnalysis} className="w-full mt-6">
-                    Back to Data Collection
-                </Button>
-            </CardContent>
-        </Card>
-    );
-}
-
+  
+  const analysisResults = dataItems.filter(item => item.type === 'result');
 
   return (
     <div className="space-y-4 animate-in fade-in">
-      <h2 className="font-headline text-3xl text-primary text-glow-primary">Data Collection</h2>
+        {analysisResults.length > 0 && (
+            <div className="space-y-4">
+                {analysisResults.map(resultItem => {
+                    const result = resultItem.resultData as SurvivalReportOutput;
+                    return (
+                        <Card key={resultItem.id} className="bg-transparent border-primary/50 hud-border">
+                             <CardHeader className="flex flex-row items-start gap-4">
+                                <BotMessageSquare className="h-10 w-10 text-primary text-glow-primary mt-1 flex-shrink-0" />
+                                <div className="flex-grow">
+                                    <CardTitle className="font-headline text-3xl text-primary text-glow-primary">Survival Analysis</CardTitle>
+                                    <CardDescription className="text-muted-foreground">AI-generated assessment. Using model: {isOnline ? 'Gemini 1.5 Flash' : 'Gemma 3N 4B'}</CardDescription>
+                                </div>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" onClick={() => removeItem(resultItem.id)}>
+                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                </Button>
+                            </CardHeader>
+                            <CardContent className="space-y-6">
+                                <div>
+                                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Resource Forecasts</h3>
+                                    <p className="text-foreground/80 whitespace-pre-wrap">{result.resourceForecasts}</p>
+                                </div>
+                                <div>
+                                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Environmental Risk Assessments</h3>
+                                    <p className="text-foreground/80 whitespace-pre-wrap">{result.environmentalRiskAssessments}</p>
+                                </div>
+                                <div>
+                                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Survival Recommendations</h3>
+                                    <p className="text-foreground/80 whitespace-pre-wrap">{result.survivalRecommendations}</p>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )
+                })}
+            </div>
+        )}
+
+      <h2 className="font-headline text-3xl text-primary text-glow-primary pt-6">Data Collection</h2>
       <p className="text-muted-foreground">Add photos, videos, voice memos, and text descriptions of your surroundings for analysis.</p>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -177,12 +173,12 @@ export function AnalysisFlow({ dataItems, setDataItems, isOnline }: AnalysisFlow
       <Card className="bg-transparent hud-border">
         <CardHeader>
           <CardTitle className="font-headline text-xl text-primary text-glow-primary">Collected Data</CardTitle>
-          <CardDescription>{dataItems.length} item(s) ready for analysis.</CardDescription>
+          <CardDescription>{dataItems.filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type)).length} item(s) ready for analysis.</CardDescription>
         </CardHeader>
         <CardContent>
-          {dataItems.length > 0 ? (
+          {dataItems.filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type)).length > 0 ? (
             <ul className="space-y-2 max-h-60 overflow-y-auto pr-2">
-              {dataItems.map((item) => (
+              {dataItems.filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type)).map((item) => (
                 <li key={item.id} className="flex items-center gap-2 bg-input p-2 rounded-md group">
                   {item.type === 'photo' && <Camera className="h-5 w-5 text-accent" />}
                   {item.type === 'video' && <Video className="h-5 w-5 text-accent" />}
@@ -201,8 +197,8 @@ export function AnalysisFlow({ dataItems, setDataItems, isOnline }: AnalysisFlow
         </CardContent>
       </Card>
       
-      <Button onClick={handleAnalyze} size="lg" className="w-full font-headline text-xl" disabled={dataItems.length === 0}>
-        Analyze Collected Data
+      <Button onClick={handleAnalyze} size="lg" className="w-full font-headline text-xl" disabled={dataItems.filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type)).length === 0 || isLoading}>
+        {isLoading ? <Loader2 className="animate-spin" /> : 'Analyze Collected Data'}
       </Button>
     </div>
   );
