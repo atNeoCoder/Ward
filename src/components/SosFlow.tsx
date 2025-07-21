@@ -9,7 +9,7 @@ import { sendDistressSignal } from '@/services/rescue';
 
 interface SosFlowProps {
   onComplete: () => void;
-  addDataItem: (item: Omit<DataItem, 'id' | 'timestamp'>) => void;
+  addDataItem: (item: Omit<DataItem, 'id', 'timestamp'>) => void;
   isOnline: boolean;
   setLoading: (isLoading: boolean) => void;
 }
@@ -29,7 +29,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading }: SosFl
     try {
       // Step 1: Add the captured video to the data feed immediately.
       // This ensures data is not lost if the subsequent steps fail.
-      const videoDataItem: Omit<DataItem, 'id' | 'timestamp'> = {
+      const videoDataItem: Omit<DataItem, 'id', 'timestamp'> = {
         type: 'video',
         content: videoDataUri,
         name: `SOS Scan Video - ${new Date().toLocaleString()}`,
@@ -38,7 +38,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading }: SosFl
 
       // Step 2: Simulate sending distress signal
       const rescueResponse = await sendDistressSignal({ videoDataUri });
-      const rescueDataItem: Omit<DataItem, 'id' | 'timestamp'> = {
+      const rescueDataItem: Omit<DataItem, 'id', 'timestamp'> = {
         type: 'hint',
         content: `<span class="text-destructive font-semibold">DISTRESS SIGNAL SENT</span>. Confirmation ID: ${rescueResponse.confirmationId}. Awaiting analysis.`,
         name: 'Distress Signal Confirmation'
@@ -55,7 +55,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading }: SosFl
           isOnline
         );
 
-        const resultItem: Omit<DataItem, 'id' | 'timestamp'> = {
+        const resultItem: Omit<DataItem, 'id', 'timestamp'> = {
           type: 'result',
           content: 'Emergency Assessment Complete',
           resultData: analysisResult,
@@ -66,7 +66,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading }: SosFl
         // This catch block handles failures specifically from the AI analysis.
         console.error('AI Analysis in SOS Flow failed:', analysisError);
         
-        const failureItem: Omit<DataItem, 'id' | 'timestamp'> = {
+        const failureItem: Omit<DataItem, 'id', 'timestamp'> = {
           type: 'hint',
           content: '<span class="text-destructive font-semibold">AI ANALYSIS FAILED</span>. All AI models were unreachable. The video was saved and the distress signal was sent.',
           name: 'Analysis Failure'
@@ -103,6 +103,9 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading }: SosFl
       onClose={onComplete} // If user closes dialog via 'x', ESC, or Cancel button, this will be called.
       onCapture={handleVideoCaptured}
       title="SOS Scan"
+      stopButtonText="Stop & Send"
     />
   );
 }
+
+    

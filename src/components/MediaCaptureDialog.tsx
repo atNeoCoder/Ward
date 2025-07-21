@@ -19,6 +19,7 @@ interface MediaCaptureDialogProps {
   onClose: () => void;
   onCapture: (dataUri: string | null) => void;
   title: string;
+  stopButtonText?: string;
 }
 
 export function MediaCaptureDialog({
@@ -27,6 +28,7 @@ export function MediaCaptureDialog({
   onClose,
   onCapture,
   title,
+  stopButtonText,
 }: MediaCaptureDialogProps) {
   const [countdown, setCountdown] = useState(0);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
@@ -406,7 +408,7 @@ export function MediaCaptureDialog({
                         Cancel Scan
                     </Button>
                     <Button onClick={stopAndProcessRecording} disabled={!hasStarted || !hasPermission} className="w-48 h-12 text-lg">
-                       Stop & Save
+                       {stopButtonText || 'Stop & Save'}
                     </Button>
                 </div>
             )}
@@ -425,3 +427,5 @@ export function MediaCaptureDialog({
     </Dialog>
   );
 }
+
+    
