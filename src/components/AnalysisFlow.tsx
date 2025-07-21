@@ -10,10 +10,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Video, Trash2, AlertTriangle } from 'lucide-react';
 import type { DataItem } from './Feed';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import Image from 'next/image';
 import { MediaCaptureDialog } from './MediaCaptureDialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from './ui/alert-dialog';
+import { ScrollArea } from './ui/scroll-area';
 
 
 interface AnalysisFlowProps {
@@ -43,7 +44,7 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
   };
   
   const handleViewItem = (item: DataItem) => {
-    if (item.type === 'photo' || item.type === 'video') {
+    if (item.type === 'photo' || item.type === 'video' || item.type === 'text' || item.type === 'voice') {
       setViewingItem(item);
       setIsViewerOpen(true);
     }
@@ -224,6 +225,11 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
               {viewingItem?.type === 'video' && (
                 <video src={viewingItem.content} controls autoPlay className="w-full rounded-md" />
               )}
+               {(viewingItem?.type === 'text' || viewingItem?.type === 'voice') && (
+                <ScrollArea className="h-full max-h-[70vh] p-4 bg-input rounded-md">
+                   <p className="text-foreground/90 whitespace-pre-wrap">{viewingItem.content}</p>
+                </ScrollArea>
+              )}
             </div>
           </DialogContent>
         </Dialog>
@@ -242,7 +248,7 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
                     <button
                       className="flex-shrink-0 h-12 w-16 bg-black rounded-sm flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity"
                       onClick={() => handleViewItem(item)}
-                      disabled={item.type === 'text' || item.type === 'voice'}
+                      disabled={item.type === 'voice'}
                       aria-label={`View ${item.name || item.type}`}
                     >
                       {item.type === 'photo' && <Image src={item.content} alt={item.name || 'Photo preview'} width={64} height={48} className="object-cover h-12 w-16 rounded-sm" />}
