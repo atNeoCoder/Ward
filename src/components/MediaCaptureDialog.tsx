@@ -5,14 +5,16 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, Move } from 'lucide-react';
+import { Camera, Move, Mic } from 'lucide-react';
 import { Alert, AlertTitle, AlertDescription as AlertDesc } from './ui/alert';
 
 const VIDEO_CAPTURE_DURATION_SECONDS = 5;
 const PHOTO_CAPTURE_TIMEOUT_SECONDS = 30;
+const VOICE_CAPTURE_DURATION_SECONDS = 60;
+
 
 interface MediaCaptureDialogProps {
-  mode: 'photo' | 'video';
+  mode: 'photo' | 'video' | 'voice';
   open: boolean;
   onClose: () => void;
   onCapture: (dataUri: string | null) => void;
@@ -28,6 +30,7 @@ export function MediaCaptureDialog({
 }: MediaCaptureDialogProps) {
   const [countdown, setCountdown] = useState(VIDEO_CAPTURE_DURATION_SECONDS);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const [hasMicPermission, setHasMicPermission] = useState<boolean | null>(null);
   const { toast } = useToast();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -71,7 +74,7 @@ export function MediaCaptureDialog({
     handleClose();
   }, [onCapture, handleClose]);
 
-  // Request camera permission and set up stream
+  // Request permissions and set up stream
   useEffect(() => {
     if (!open) {
       cleanup();
@@ -79,41 +82,58 @@ export function MediaCaptureDialog({
     }
     
     isCancelledRef.current = false; // Reset cancellation flag on open
-    setCountdown(mode === 'video' ? VIDEO_CAPTURE_DURATION_SECONDS : PHOTO_CAPTURE_TIMEOUT_SECONDS);
+    setCountdown(
+        mode === 'video' ? VIDEO_CAPTURE_DURATION_SECONDS 
+      : mode === 'voice' ? VOICE_CAPTURE_DURATION_SECONDS
+      : PHOTO_CAPTURE_TIMEOUT_SECONDS
+    );
     setHasCameraPermission(null);
+    setHasMicPermission(null);
 
-    const getCamera = async () => {
+    const getMedia = async () => {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: mode === 'video' });
+        const hasVideo = mode === 'photo' || mode === 'video';
+        const hasAudio = mode === 'video' || mode === 'voice';
+        
+        const stream = await navigator.mediaDevices.getUserMedia({
+            video: hasVideo,
+            audio: hasAudio 
+        });
+
         if (isCancelledRef.current) {
             stream.getTracks().forEach(track => track.stop());
             return;
         };
         streamRef.current = stream;
-        setHasCameraPermission(true);
 
-        if (videoRef.current) {
+        if (hasVideo) setHasCameraPermission(true);
+        if (hasAudio) setHasMicPermission(true);
+
+        if (hasVideo && videoRef.current) {
           videoRef.current.srcObject = stream;
           videoRef.current.onloadedmetadata = () => {
             videoRef.current?.play().catch((e) => console.error("Video play failed:", e));
           };
         }
-        if (mode === 'video') {
+
+        if (mode === 'video' || mode === 'voice') {
             startRecording(stream);
         }
+
       } catch (error) {
-        console.error('Error accessing camera:', error);
-        setHasCameraPermission(false);
+        console.error('Error accessing media device:', error);
+        if (mode === 'photo' || mode === 'video') setHasCameraPermission(false);
+        if (mode === 'voice' || mode === 'video') setHasMicPermission(false);
         toast({
           variant: 'destructive',
-          title: 'Camera Access Denied',
-          description: 'Please enable camera permissions in your browser settings.',
+          title: 'Media Access Denied',
+          description: 'Please enable camera and/or microphone permissions in your browser settings.',
         });
         handleCancel(); // Automatically cancel if permissions are denied
       }
     };
 
-    getCamera();
+    getMedia();
 
     return () => {
       cleanup();
@@ -123,10 +143,12 @@ export function MediaCaptureDialog({
   
   // Countdown timer effect
   useEffect(() => {
-    if (open && hasCameraPermission) {
+    const hasPermission = (mode === 'photo' || mode === 'video') ? hasCameraPermission : hasMicPermission;
+
+    if (open && hasPermission) {
       if (countdown <= 0) {
         stopCountdown();
-        if (mode === 'video') {
+        if (mode === 'video' || mode === 'voice') {
           if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
               mediaRecorderRef.current.stop();
           }
@@ -143,7 +165,7 @@ export function MediaCaptureDialog({
       }
     }
     return () => stopCountdown();
-  }, [open, countdown, hasCameraPermission, mode, stopCountdown, handleCancel, toast]);
+  }, [open, countdown, hasCameraPermission, hasMicPermission, mode, stopCountdown, handleCancel, toast]);
 
   const startRecording = (stream: MediaStream) => {
     mediaRecorderRef.current = new MediaRecorder(stream);
@@ -167,14 +189,15 @@ export function MediaCaptureDialog({
         return;
       }
       
-      const videoBlob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
+      const mimeType = mode === 'video' ? 'video/webm' : 'audio/webm';
+      const blob = new Blob(recordedChunksRef.current, { type: mimeType });
       recordedChunksRef.current = [];
       const reader = new FileReader();
-      reader.readAsDataURL(videoBlob);
+      reader.readAsDataURL(blob);
       
       reader.onloadend = () => {
-        const base64Video = reader.result as string;
-        onCapture(base64Video);
+        const base64Data = reader.result as string;
+        onCapture(base64Data);
         handleClose();
       };
       
@@ -208,7 +231,7 @@ export function MediaCaptureDialog({
   };
   
   const getActionText = () => {
-    if (mode === 'video') {
+    if (mode === 'video' || mode === 'voice') {
         if (countdown > 0) return `RECORDING...`;
         return 'PROCESSING...';
     }
@@ -216,19 +239,18 @@ export function MediaCaptureDialog({
   }
   
   const getDescription = () => {
-      if (mode === 'video') {
-          return `This will begin a 5-second video recording for threats and resources. This is a simulation and will NOT contact emergency services.`;
-      }
-      return `The camera will close automatically after 30 seconds of inactivity.`;
+      if (mode === 'video') return `This will begin a ${VIDEO_CAPTURE_DURATION_SECONDS}-second video recording for threats and resources.`;
+      if (mode === 'voice') return `This will begin a ${VOICE_CAPTURE_DURATION_SECONDS}-second audio recording. Speak clearly into your device's microphone.`;
+      return `The camera will close automatically after ${PHOTO_CAPTURE_TIMEOUT_SECONDS} seconds of inactivity.`;
   }
   
   const getHelperText = () => {
-    if (mode === 'video') {
-        return "Slowly pan your camera to capture a full panoramic view of your surroundings for the most accurate analysis.";
-    }
+    if (mode === 'video') return "Slowly pan your camera to capture a full panoramic view of your surroundings for the most accurate analysis.";
+    if (mode === 'voice') return "Describe your situation, location, resources, and any immediate dangers.";
     return "Capture a clear, steady image of your surroundings or items of interest.";
   }
 
+  const showVideo = mode === 'photo' || mode === 'video';
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleCancel()}>
@@ -239,12 +261,14 @@ export function MediaCaptureDialog({
         </DialogHeader>
         
         <div className="flex flex-col items-center gap-4">
-            <div className="relative w-full max-w-md aspect-video rounded-md overflow-hidden mx-auto hud-border border-primary/50">
-                <video ref={videoRef} className="w-full h-full object-cover bg-black" muted playsInline />
-                <canvas ref={canvasRef} className="hidden"></canvas>
-            </div>
+            {showVideo && (
+              <div className="relative w-full max-w-md aspect-video rounded-md overflow-hidden mx-auto hud-border border-primary/50">
+                  <video ref={videoRef} className="w-full h-full object-cover bg-black" muted playsInline />
+                  <canvas ref={canvasRef} className="hidden"></canvas>
+              </div>
+            )}
 
-            {mode === 'video' && (
+            {(mode === 'video' || mode === 'voice') && (
                 <div className="font-mono text-7xl text-destructive text-glow-destructive tabular-nums bg-black/50 px-4 py-2 rounded-md">
                     {countdown}
                 </div>
@@ -253,7 +277,9 @@ export function MediaCaptureDialog({
              <p className="font-headline text-lg text-primary">{getActionText()}</p>
             
             <div className="flex items-center gap-3 text-foreground/80 bg-black/30 p-3 rounded-lg border border-border max-w-md text-center mx-auto">
-                {mode === 'video' ? <Move className="h-8 w-8 text-primary flex-shrink-0" /> : <Camera className="h-8 w-8 text-primary flex-shrink-0" />}
+                {mode === 'video' && <Move className="h-8 w-8 text-primary flex-shrink-0" />}
+                {mode === 'photo' && <Camera className="h-8 w-8 text-primary flex-shrink-0" />}
+                {mode === 'voice' && <Mic className="h-8 w-8 text-primary flex-shrink-0" />}
                 <p className="text-sm">{getHelperText()}</p>
             </div>
 
@@ -262,6 +288,14 @@ export function MediaCaptureDialog({
                 <AlertTitle>Camera Access Required</AlertTitle>
                 <AlertDesc>
                     Please allow camera access in your browser to use this feature. You may need to refresh the page.
+                </AlertDesc>
+                </Alert>
+            )}
+            {hasMicPermission === false && (
+                <Alert variant="destructive" className="mt-4 max-w-md mx-auto">
+                <AlertTitle>Microphone Access Required</AlertTitle>
+                <AlertDesc>
+                    Please allow microphone access in your browser to use this feature. You may need to refresh the page.
                 </AlertDesc>
                 </Alert>
             )}

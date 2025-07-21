@@ -30,6 +30,7 @@ interface AnalysisFlowProps {
 export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline, setLoading, isLoading }: AnalysisFlowProps) {
   const [currentText, setCurrentText] = useState('');
   const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [isMicOpen, setIsMicOpen] = useState(false);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
   const [viewingItem, setViewingItem] = useState<DataItem | null>(null);
   const { toast } = useToast();
@@ -39,7 +40,7 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
     if (type === 'text' && !content.trim()) return;
     const newItem: Omit<DataItem, 'id' | 'timestamp'> = { type, content, name };
     addDataItem(newItem);
-    if (type === 'text' || type === 'voice') {
+    if (type === 'text') {
       setCurrentText('');
     }
   };
@@ -72,6 +73,16 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
       handleAddItem('photo', photoDataUri, `Snapshot - ${new Date().toLocaleString()}`);
     }
   }
+
+  const handleVoiceCaptured = (voiceDataUri: string | null) => {
+    setIsMicOpen(false);
+    if (voiceDataUri) {
+        // For now, we will add a placeholder for transcription.
+        // In the future, this would be replaced by an actual transcription service call.
+        const transcribedText = "Voice memo recorded. Transcription feature pending.";
+        handleAddItem('voice', transcribedText, `Voice Memo - ${new Date().toLocaleString()}`);
+    }
+  };
 
   const handleAnalyze = async () => {
     const collectedData = dataItems
@@ -142,6 +153,15 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
                 title="Take Photo"
             />
         )}
+         {isMicOpen && (
+          <MediaCaptureDialog
+            mode="voice"
+            open={isMicOpen}
+            onClose={() => setIsMicOpen(false)}
+            onCapture={handleVoiceCaptured}
+            title="Record Voice Memo"
+          />
+        )}
 
         {analysisResults.length > 0 && (
             <div className="space-y-4">
@@ -195,14 +215,14 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
             </CardHeader>
             <CardContent className="space-y-2">
               <Textarea
-                placeholder="Type description or transcribed voice memo..."
+                placeholder="Type description..."
                 value={currentText}
                 onChange={(e) => setCurrentText(e.target.value)}
                 className="bg-input border-primary/50 min-h-[100px]"
               />
               <div className="flex gap-2">
                 <Button onClick={() => handleAddItem('text', currentText, 'Text Note')} className="flex-1" disabled={!currentText.trim()}><FileText className="mr-2"/> Add Text</Button>
-                <Button disabled={true} title="Voice transcription coming soon" className="flex-1"><Mic className="mr-2"/> Add Voice</Button>
+                <Button onClick={() => setIsMicOpen(true)} className="flex-1"><Mic className="mr-2"/> Add Voice</Button>
               </div>
             </CardContent>
           </Card>
@@ -267,6 +287,7 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
                     <div className="flex-1 min-w-0">
                       <p className="truncate font-semibold text-sm">{item.name || 'Data Item'}</p>
                       {item.type === 'text' && <p className="text-xs text-muted-foreground truncate">{item.content}</p>}
+                       {item.type === 'voice' && <p className="text-xs text-muted-foreground truncate">Voice Memo</p>}
                     </div>
                      <AlertDialog>
                       <AlertDialogTrigger asChild>
