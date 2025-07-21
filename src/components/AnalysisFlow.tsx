@@ -21,7 +21,7 @@ import { Alert, AlertDescription as AlertDesc, AlertTitle as AlertTitleUi } from
 
 interface AnalysisFlowProps {
   dataItems: DataItem[];
-  addDataItem: (item: Omit<DataItem, 'id' | 'timestamp'>) => void;
+  addDataItem: (item: Omit<DataItem, 'id', 'timestamp'>) => void;
   deleteDataItem: (id: string) => void;
   isOnline: boolean;
   setLoading: (isLoading: boolean) => void;
@@ -191,7 +191,6 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
     }
   };
   
-  const hasAnalysisResultsOnScreen = dataItems.some(item => item.type === 'result');
   const analysisResultsForDisplay = dataItems.filter(item => item.type === 'result');
   const collectedDataForDisplay = dataItems.filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type));
 
@@ -258,23 +257,6 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
           />
         )}
 
-        {hasAnalysisResultsOnScreen && (
-            <div className="space-y-4">
-                <Card className="bg-transparent border-primary/50 hud-border">
-                     <CardHeader className="flex flex-row items-start gap-4">
-                        <BotMessageSquare className="h-10 w-10 text-primary text-glow-primary mt-1 flex-shrink-0" />
-                        <div className="flex-grow">
-                            <CardTitle className="font-headline text-3xl text-primary text-glow-primary">Current Analysis</CardTitle>
-                            <CardDescription className="text-muted-foreground">Latest AI-generated assessment. Using model: {isOnline ? 'Gemini' : 'Gemma'}</CardDescription>
-                        </div>
-                    </CardHeader>
-                    <CardContent>
-                       {renderResultViewerContent(analysisResultsForDisplay[0])}
-                    </CardContent>
-                </Card>
-            </div>
-        )}
-
         <h2 className="font-headline text-3xl text-primary text-glow-primary pt-6">Data Collection</h2>
         <p className="text-muted-foreground">Add photos, videos, voice memos, and text descriptions of your surroundings for analysis.</p>
 
@@ -301,7 +283,7 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
               <CardTitle className="font-headline text-xl flex items-center gap-2 text-accent text-glow-accent"><Camera /> Add Photo</CardTitle>
               <CardDescription className="text-muted-foreground">Take a new photo or upload an existing one.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2">
+            <CardContent className="flex flex-col gap-2">
               <Button onClick={() => setIsCameraOpen(true)} className="w-full">
                 <Camera className="mr-2" /> Take Photo
               </Button>
@@ -442,8 +424,14 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
           </CardContent>
         </Card>
 
+        <div className="pt-4">
+            <Button onClick={handleAnalyze} size="lg" className="w-full font-headline text-xl" disabled={collectedDataForDisplay.length === 0 || isLoading}>
+            {isLoading ? <Loader2 className="animate-spin" /> : 'Analyze Collected Data'}
+            </Button>
+        </div>
+        
         {analysisResultsForDisplay.length > 0 && (
-           <Card className="bg-transparent hud-border">
+           <Card className="bg-transparent hud-border mt-4">
               <CardHeader>
                 <CardTitle className="font-headline text-xl text-primary text-glow-primary">Analysis Results</CardTitle>
                 <CardDescription>{analysisResultsForDisplay.length} report(s) available.</CardDescription>
@@ -531,12 +519,6 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
               </CardContent>
             </Card>
         )}
-        
-        <div className="pt-4">
-            <Button onClick={handleAnalyze} size="lg" className="w-full font-headline text-xl" disabled={collectedDataForDisplay.length === 0 || isLoading}>
-            {isLoading ? <Loader2 className="animate-spin" /> : 'Analyze Collected Data'}
-            </Button>
-        </div>
 
       </div>
     </div>
