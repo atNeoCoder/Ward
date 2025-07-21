@@ -118,14 +118,19 @@ const generateSurvivalReportFlow = ai.defineFlow(
     const output = llmResponse.output!;
 
     // Check if the tool was called and augment the output
-    const toolCalls = llmResponse.toolCalls(broadcastShortRangeDistressSignal);
-    if (toolCalls.length > 0) {
-      const firstCall = toolCalls[0];
+    const toolRequests = llmResponse.toolRequests();
+    const distressSignalRequest = toolRequests.find(
+      (request) => request.tool.name === 'broadcastShortRangeDistressSignal'
+    );
+    
+    if (distressSignalRequest?.output) {
       // The tool's output contains the message to be displayed.
-      const message = firstCall.output.message;
+      const toolOutput = distressSignalRequest.output as { success: boolean; message: string };
       // We append this information to the output schema.
       // The schema was updated to include this optional field.
-      output.distressSignalBroadcasted = message;
+      if (toolOutput.success) {
+        output.distressSignalBroadcasted = toolOutput.message;
+      }
     }
 
     return output;
