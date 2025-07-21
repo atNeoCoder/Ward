@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Info, ChevronsDown, ChevronsUp, BotMessageSquare, FileText, Video, Camera } from 'lucide-react';
 import { useRef } from 'react';
+import { ScrollArea } from './ui/scroll-area';
 
 export type DataItem = {
   id: string;
@@ -92,14 +93,14 @@ export function Feed({ dataItems, isExpanded, setIsExpanded }: FeedProps) {
         'h-full' // Ensure the component takes full height of its container
       )}
     >
-      <div
+      <ScrollArea
         ref={feedRef}
         className={cn(
-          "w-full transition-all duration-500 ease-in-out overflow-y-auto min-h-0 p-2 md:p-4",
+          "w-full transition-all duration-500 ease-in-out min-h-0",
           'flex-grow' // This makes the content area grow
         )}
       >
-        <div className={cn("animate-in fade-in space-y-2")}>
+        <div className={cn("animate-in fade-in space-y-2 p-2 md:p-4")}>
             {dataItems.map((item, index) => {
                 const isLatest = index === 0;
                 const baseItemClass = "flex items-start gap-3 text-sm p-2 rounded-md transition-colors duration-300";
@@ -133,7 +134,7 @@ export function Feed({ dataItems, isExpanded, setIsExpanded }: FeedProps) {
               )
             })}
         </div>
-      </div>
+      </ScrollArea>
       
        {hasContent && (
          <div className="flex-shrink-0 border-t border-border/50 p-1 flex justify-center">
