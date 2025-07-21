@@ -10,6 +10,8 @@ import { AnalysisFlow } from '@/components/AnalysisFlow';
 import { cn } from '@/lib/utils';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { IncomingTransmissionDialog } from '@/components/IncomingTransmissionDialog';
+
 
 const RESCUE_MESSAGES = [
   'Signal received. Dispatching assessment drone. Stand by.',
@@ -25,6 +27,7 @@ export default function Home() {
   const [isOnline, setIsOnline] = useState(true);
   const [isFeedExpanded, setIsFeedExpanded] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [transmission, setTransmission] = useState<{ title: string; message: string } | null>(null);
   const { toast } = useToast();
 
 
@@ -63,8 +66,12 @@ export default function Home() {
   // Effect for rescue messages simulation
   useEffect(() => {
     const interval = setInterval(() => {
+      if (activeFlow !== 'ready') return; // Don't show during active flows
+
       const messageContent = RESCUE_MESSAGES[Math.floor(Math.random() * RESCUE_MESSAGES.length)];
+      const title = "INCOMING TRANSMISSION: GOOD NEWS!";
       
+      // Add to feed
       const newItem: Omit<DataItem, 'id' | 'timestamp'> = {
         type: 'hint',
         content: `<span class="text-destructive font-semibold">INCOMING TRANSMISSION</span>: ${messageContent}`,
@@ -72,17 +79,13 @@ export default function Home() {
       };
       addDataItem(newItem);
 
-      toast({
-        title: 'Incoming Rescue Transmission',
-        description: messageContent,
-        variant: 'default',
-        duration: 10000, // 10 seconds
-      });
+      // Show dialog
+      setTransmission({ title, message: messageContent });
 
     }, 60000); // 60 seconds for testing, can be changed to 5-10 minutes
 
     return () => clearInterval(interval);
-  }, [addDataItem, toast]);
+  }, [addDataItem, activeFlow]);
   
   const handleDeleteItem = useCallback((id: string) => {
     setDataItems(prevItems => prevItems.filter(item => item.id !== id));
@@ -163,6 +166,10 @@ export default function Home() {
       <StatusBar onReset={handleReset} isOnline={isOnline} setIsOnline={setIsOnline} />
 
       <main className="flex-1 flex flex-col overflow-hidden p-2 md:p-4 gap-2 md:gap-4">
+        <IncomingTransmissionDialog 
+            transmission={transmission}
+            onClose={() => setTransmission(null)}
+        />
         <div className={cn(
           "transition-all duration-500",
           isFeedExpanded ? "flex-1 min-h-0" : "flex-shrink-0"
