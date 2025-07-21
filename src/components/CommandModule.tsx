@@ -66,11 +66,11 @@ export function CommandModule({
             isShrunken ? 'opacity-0 scale-50' : 'opacity-100'
           )}
         >
-          <AlertTriangle className="h-12 w-12 mx-auto text-destructive text-glow-destructive" />
-          <h2 className="font-headline text-2xl md:text-3xl font-bold mt-4 text-destructive text-glow-destructive">
+          <AlertTriangle className="h-8 w-8 mx-auto text-destructive text-glow-destructive" />
+          <h2 className="font-headline text-xl md:text-2xl font-bold mt-4 text-destructive text-glow-destructive">
             SOS SCAN
           </h2>
-          <p className="text-sm text-destructive text-glow-destructive mt-2">
+          <p className="text-xs text-destructive text-glow-destructive mt-2">
             IMMEDIATE THREAT AND RESOURCE SCAN
           </p>
         </div>
@@ -84,7 +84,7 @@ export function CommandModule({
           'bg-primary/10 border border-primary/50 hover:bg-primary/20 hover:shadow-[0_0_20px_hsl(var(--primary)/0.5)]',
           isShrunken
             ? 'h-0 border-none p-0'
-            : 'h-1/4',
+            : 'h-[35%]',
           'disabled:pointer-events-none disabled:bg-transparent'
         )}
       >
@@ -94,11 +94,11 @@ export function CommandModule({
             isShrunken ? 'opacity-0 scale-50' : 'opacity-100'
           )}
         >
-          <BotMessageSquare className="h-12 w-12 mx-auto text-primary text-glow-primary" />
-          <h3 className="font-headline text-2xl md:text-3xl font-bold mt-2 text-primary text-glow-primary">
+          <BotMessageSquare className="h-8 w-8 mx-auto text-primary text-glow-primary" />
+          <h3 className="font-headline text-xl md:text-2xl font-bold mt-2 text-primary text-glow-primary">
             SURVIVAL ANALYSIS
           </h3>
-          <p className="text-sm text-muted-foreground text-primary/80 mt-2">
+          <p className="text-xs text-muted-foreground text-primary/80 mt-2">
             MANUAL DATA COLLECTION AND ASSESSMENT
           </p>
         </div>
