@@ -37,42 +37,54 @@ export function MediaCaptureDialog({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
   const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
 
-  const stopCountdown = () => {
+  const stopCountdown = useCallback(() => {
     if (countdownTimerRef.current) {
-        clearTimeout(countdownTimerRef.current);
-        countdownTimerRef.current = null;
+      clearTimeout(countdownTimerRef.current);
+      countdownTimerRef.current = null;
     }
-  }
+  }, []);
 
-  const handleClose = useCallback(() => {
+  const cleanup = useCallback(() => {
     stopCountdown();
-    // Stop camera stream tracks
-    if (videoRef.current?.srcObject) {
-      const stream = videoRef.current.srcObject as MediaStream;
-      stream.getTracks().forEach((track) => track.stop());
-      videoRef.current.srcObject = null;
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
     }
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
-        mediaRecorderRef.current.stop();
+    if (videoRef.current) {
+        videoRef.current.srcObject = null;
+    }
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+      mediaRecorderRef.current.stop();
     }
     mediaRecorderRef.current = null;
+  }, [stopCountdown]);
+
+
+  const handleClose = useCallback(() => {
+    cleanup();
     onClose();
-  }, [onClose]);
-  
+  }, [cleanup, onClose]);
+
+  const handleCancel = useCallback(() => {
+    onCapture(null); // Explicitly signal that capture was cancelled
+    handleClose();
+  }, [onCapture, handleClose]);
+
   // Request camera permission and set up stream
   useEffect(() => {
     if (!open) return;
 
-    // Reset state for new dialog opening
     setCountdown(CAPTURE_DURATION_SECONDS);
     setHasCameraPermission(null);
 
-    let stream: MediaStream | null = null;
     const getCamera = async () => {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        streamRef.current = stream;
         setHasCameraPermission(true);
+
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
           videoRef.current.onloadedmetadata = () => {
@@ -90,19 +102,16 @@ export function MediaCaptureDialog({
           title: 'Camera Access Denied',
           description: 'Please enable camera permissions in your browser settings.',
         });
-        // Close and signal no capture on error
-        onCapture(null);
-        handleClose();
+        handleCancel(); // Automatically cancel if permissions are denied
       }
     };
 
     getCamera();
 
     return () => {
-      stream?.getTracks().forEach((track) => track.stop());
-      stopCountdown();
+      cleanup();
     };
-  }, [open, mode, toast, handleClose, onCapture]);
+  }, [open, mode, toast, handleCancel, cleanup]);
   
   // Countdown timer effect
   useEffect(() => {
@@ -110,21 +119,19 @@ export function MediaCaptureDialog({
       if (countdown <= 0) {
         stopCountdown();
         if (mode === 'video') {
-          // Video recording stops itself via onstop handler
           if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
               mediaRecorderRef.current.stop();
           }
         } else {
-            // Timeout on photo mode
-            onCapture(null);
-            handleClose();
+            // Timeout on photo mode is treated as a cancellation
+            handleCancel();
         }
       } else {
         countdownTimerRef.current = setTimeout(() => setCountdown((c) => c - 1), 1000);
       }
     }
     return () => stopCountdown();
-  }, [open, countdown, hasCameraPermission, handleClose, onCapture, mode]);
+  }, [open, countdown, hasCameraPermission, mode, stopCountdown, handleCancel]);
 
   const startRecording = (stream: MediaStream) => {
     mediaRecorderRef.current = new MediaRecorder(stream);
@@ -138,23 +145,21 @@ export function MediaCaptureDialog({
 
     mediaRecorderRef.current.onstop = () => {
       if (recordedChunksRef.current.length === 0) {
-        onCapture(null); // No data was recorded
-        handleClose();
-        return;
-      }
-      const videoBlob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
-      recordedChunksRef.current = [];
-      const reader = new FileReader();
-      reader.readAsDataURL(videoBlob);
-      reader.onloadend = () => {
-        const base64Video = reader.result as string;
-        onCapture(base64Video);
-        handleClose();
-      };
-      reader.onerror = () => {
         onCapture(null);
-        handleClose();
+      } else {
+        const videoBlob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
+        recordedChunksRef.current = [];
+        const reader = new FileReader();
+        reader.readAsDataURL(videoBlob);
+        reader.onloadend = () => {
+          const base64Video = reader.result as string;
+          onCapture(base64Video);
+        };
+        reader.onerror = () => {
+          onCapture(null);
+        }
       }
+      handleClose();
     };
 
     mediaRecorderRef.current.start();
@@ -180,17 +185,11 @@ export function MediaCaptureDialog({
     }
   };
   
-  const handleCancel = () => {
-    onCapture(null);
-    handleClose();
-  }
-
   const getActionName = () => {
     if (mode === 'photo') return 'Take Photo';
     if (countdown > 0) return `Recording... ${countdown}`;
     return 'Processing...';
   }
-
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleCancel()}>
