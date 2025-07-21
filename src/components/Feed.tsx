@@ -3,7 +3,7 @@
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Info, ChevronsDown, ChevronsUp } from 'lucide-react';
+import { Info, ChevronsDown, ChevronsUp, BotMessageSquare, FileText, Video, Camera } from 'lucide-react';
 import { useRef } from 'react';
 
 export type DataItem = {
@@ -21,10 +21,20 @@ interface FeedProps {
   setIsExpanded: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
+const renderIcon = (type: DataItem['type']) => {
+    switch(type) {
+        case 'photo': return <Camera className="h-4 w-4 flex-shrink-0 text-accent" />;
+        case 'video': return <Video className="h-4 w-4 flex-shrink-0 text-accent" />;
+        case 'text': return <FileText className="h-4 w-4 flex-shrink-0 text-accent" />;
+        case 'voice': return <FileText className="h-4 w-4 flex-shrink-0 text-accent" />; // Assuming same icon for voice memo text
+        case 'result': return <BotMessageSquare className="h-4 w-4 flex-shrink-0 text-primary" />;
+        default: return <Info className="h-4 w-4 flex-shrink-0 text-primary/80" />;
+    }
+}
+
 export function Feed({ activeFlow, dataItems, isExpanded, setIsExpanded }: FeedProps) {
   const feedRef = useRef<HTMLDivElement>(null);
   
-  const hints = dataItems.filter(item => item.type === 'hint');
   // A feed has content if there are any items that are NOT hints, or if there is more than one item total.
   const hasContent = dataItems.filter(item => item.type !== 'hint').length > 0 || dataItems.length > 1;
 
@@ -37,9 +47,9 @@ export function Feed({ activeFlow, dataItems, isExpanded, setIsExpanded }: FeedP
              <div className="p-4">
                  {dataItems.filter(item => item.type === 'hint').slice(0,1).map(item => (
                    <div key={item.id} className="flex items-start gap-2 text-primary/80">
-                         <Info className="h-4 w-4 flex-shrink-0 mt-1" />
+                         {renderIcon(item.type)}
                          <p
-                           className="text-sm font-mono"
+                           className="text-sm font-mono flex-grow"
                            dangerouslySetInnerHTML={{ __html: item.content }}
                          />
                        </div>
@@ -68,42 +78,32 @@ export function Feed({ activeFlow, dataItems, isExpanded, setIsExpanded }: FeedP
       <div
         ref={feedRef}
         className={cn(
-          "w-full transition-all duration-500 ease-in-out overflow-y-auto min-h-0",
-          isExpanded || activeFlow !== 'ready' ? 'flex-grow max-h-48' : 'flex-shrink-0'
+          "w-full transition-all duration-500 ease-in-out overflow-y-auto min-h-0 p-2 md:p-4",
+          isExpanded || activeFlow !== 'ready' ? 'flex-grow' : 'flex-shrink-0'
         )}
       >
-        <div className="container mx-auto max-w-4xl w-full p-2 md:p-4">
-            <div className={cn("animate-in fade-in space-y-4")}>
-                {displayedItems.map(item => {
-                  if (item.type === 'hint') {
-                    return (
-                       <div key={item.id} className="flex items-start gap-2 text-primary/80">
-                         <Info className="h-4 w-4 flex-shrink-0 mt-1" />
-                         <p
-                           className="text-sm font-mono"
-                           dangerouslySetInnerHTML={{ __html: item.content }}
-                         />
-                       </div>
-                    )
-                  }
-                  if (item.type === 'result') {
-                      return (
-                          <div key={item.id} className="text-sm font-mono text-muted-foreground truncate">
-                              <Info className="h-4 w-4 flex-shrink-0 mt-1 inline-block mr-2" />
-                              {item.content}
-                          </div>
-                      )
-                  }
-                  return (
-                     <div key={item.id} className="flex items-start gap-2 text-muted-foreground">
-                         <Info className="h-4 w-4 flex-shrink-0 mt-1" />
-                         <p className="text-sm font-mono truncate">
-                          {item.name || `${item.type.charAt(0).toUpperCase() + item.type.slice(1)} Entry`}
-                         </p>
-                    </div>
-                  )
-                })}
-            </div>
+        <div className={cn("animate-in fade-in space-y-4")}>
+            {displayedItems.map(item => {
+              if (item.type === 'hint') {
+                return (
+                   <div key={item.id} className="flex items-start gap-2 text-primary/80">
+                     {renderIcon(item.type)}
+                     <p
+                       className="text-sm font-mono flex-grow"
+                       dangerouslySetInnerHTML={{ __html: item.content }}
+                     />
+                   </div>
+                )
+              }
+              return (
+                 <div key={item.id} className="flex items-start gap-2 text-muted-foreground">
+                     {renderIcon(item.type)}
+                     <p className="text-sm font-mono truncate flex-grow">
+                      {item.type === 'result' ? item.content : item.name || `${item.type.charAt(0).toUpperCase() + item.type.slice(1)} Entry`}
+                     </p>
+                </div>
+              )
+            })}
         </div>
       </div>
       

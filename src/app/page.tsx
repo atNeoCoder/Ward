@@ -67,7 +67,10 @@ export default function Home() {
 
       <main className="flex-1 flex flex-col overflow-hidden p-2 md:p-4 gap-2 md:gap-4">
         {/* Feed is always visible at the top */}
-        <div className="flex-shrink-0">
+        <div className={cn(
+            "flex-shrink-0", 
+            (isFeedExpanded || activeFlow !== 'ready') && "flex-grow min-h-0"
+        )}>
           <Feed
             dataItems={dataItems}
             isExpanded={isFeedExpanded}
@@ -77,7 +80,9 @@ export default function Home() {
         </div>
 
         {/* Main content area for flows or the command module */}
-        <div className="flex-1 flex flex-col overflow-y-auto">
+        <div className={cn("flex flex-col overflow-y-auto",
+            (isFeedExpanded || activeFlow !== 'ready') ? 'flex-shrink-0' : 'flex-1'
+        )}>
           {activeFlow === 'ready' && (
              <CommandModule
               activeFlow={activeFlow}
@@ -102,18 +107,6 @@ export default function Home() {
             />
           )}
         </div>
-
-        {/* Command Module is at the bottom when a flow is active */}
-        {activeFlow !== 'ready' && (
-            <div className="flex-shrink-0">
-                 <CommandModule
-                    activeFlow={activeFlow}
-                    isFeedExpanded={isFeedExpanded}
-                    onSosClick={() => handleFlowStart('sos')}
-                    onAnalysisClick={() => handleFlowStart('analysis')}
-                />
-            </div>
-        )}
       </main>
     </div>
   );
