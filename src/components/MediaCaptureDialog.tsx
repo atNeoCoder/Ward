@@ -8,7 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Camera, Move, Mic } from 'lucide-react';
 import { Alert, AlertTitle, AlertDescription as AlertDesc } from './ui/alert';
 
-const VIDEO_CAPTURE_DURATION_SECONDS = 5;
+const VIDEO_CAPTURE_DURATION_SECONDS = 10;
 const PHOTO_CAPTURE_TIMEOUT_SECONDS = 30;
 const VOICE_CAPTURE_DURATION_SECONDS = 60;
 
@@ -211,19 +211,23 @@ export function MediaCaptureDialog({
         canvasCtx.fillStyle = 'hsl(var(--background))';
         canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
         
-        const barWidth = (canvas.width / bufferLength) * 2.5;
+        const barWidth = (canvas.width / (bufferLength * 0.7)); // Use a smaller portion of buffer for mids
         let barHeight;
         let x = 0;
         
-        for(let i = 0; i < bufferLength; i++) {
+        // Skip first few bins (low bass) and last bins (high treble) to center the visualizer
+        const startIndex = Math.floor(bufferLength * 0.1);
+        const endIndex = Math.floor(bufferLength * 0.8);
+
+        for(let i = startIndex; i < endIndex; i++) {
             barHeight = dataArray[i];
             
-            const lightness = Math.max(20, Math.min(80, (barHeight / 255) * 100));
+            const lightness = 30 + (barHeight / 255) * 40; // from 30% to 70%
             
-            canvasCtx.fillStyle = `hsl(${h} ${s}% ${lightness}%)`;
-            canvasCtx.fillRect(x, canvas.height - barHeight / 2, barWidth, barHeight / 2);
+            canvasCtx.fillStyle = `hsl(${h}, ${s}%, ${lightness}%)`;
+            canvasCtx.fillRect(x, canvas.height - barHeight / 2, barWidth, barHeight);
             
-            x += barWidth + 1;
+            x += barWidth + 2;
         }
     };
     draw();
@@ -337,7 +341,7 @@ export function MediaCaptureDialog({
               </div>
             )}
              {mode === 'voice' && (
-                <div className="relative w-full max-w-md h-24 rounded-md overflow-hidden mx-auto hud-border border-primary/50 bg-black">
+                <div className="relative w-full max-w-md h-24 rounded-md overflow-hidden mx-auto hud-border border-primary/50 bg-black flex items-center justify-center p-2">
                     <canvas ref={audioVisualizerRef} className="w-full h-full" />
                 </div>
             )}

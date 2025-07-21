@@ -8,8 +8,24 @@ import { z } from 'genkit';
 
 // Schemas for the distress signal service
 export const DistressSignalInputSchema = z.object({
-  videoDataUri: z.string().describe('A video of the surroundings as a data URI.'),
-  // In a real scenario, you'd also send location, user ID, etc.
+  photoDataUri: z
+    .string()
+    .optional()
+    .describe(
+      "A photo of the surroundings, as a data URI."
+    ),
+  videoDataUri: z
+    .string()
+    .optional()
+    .describe('A video of the surroundings as a data URI.'),
+  voiceDataUri: z
+    .string()
+    .optional()
+    .describe('A voice memo as a data URI.'),
+  textDescription: z
+    .string()
+    .optional()
+    .describe('A text description.'),
 });
 export type DistressSignalInput = z.infer<typeof DistressSignalInputSchema>;
 
