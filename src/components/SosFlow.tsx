@@ -9,7 +9,7 @@ import { sendDistressSignal } from '@/services/rescue';
 
 interface SosFlowProps {
   onComplete: () => void;
-  addDataItem: (item: Omit<DataItem, 'id'>) => void;
+  addDataItem: (item: Omit<DataItem, 'id' | 'timestamp'>) => void;
   isOnline: boolean;
   setLoading: (isLoading: boolean) => void;
 }
@@ -29,7 +29,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading }: SosFl
     try {
       // Step 1: Add the captured video to the data feed immediately.
       // This ensures data is not lost if the subsequent steps fail.
-      const videoDataItem: Omit<DataItem, 'id'> = {
+      const videoDataItem: Omit<DataItem, 'id' | 'timestamp'> = {
         type: 'video',
         content: videoDataUri,
         name: `SOS Scan Video - ${new Date().toLocaleString()}`,
@@ -38,7 +38,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading }: SosFl
 
       // Step 2: Simulate sending distress signal
       const rescueResponse = await sendDistressSignal({ videoDataUri });
-      const rescueDataItem: Omit<DataItem, 'id'> = {
+      const rescueDataItem: Omit<DataItem, 'id' | 'timestamp'> = {
         type: 'hint',
         content: `<span class="text-destructive font-semibold">DISTRESS SIGNAL SENT</span>. Confirmation ID: ${rescueResponse.confirmationId}. Awaiting analysis.`,
         name: 'Distress Signal Confirmation'
@@ -55,7 +55,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading }: SosFl
           isOnline
         );
 
-        const resultItem: Omit<DataItem, 'id'> = {
+        const resultItem: Omit<DataItem, 'id' | 'timestamp'> = {
           type: 'result',
           content: 'Emergency Assessment Complete',
           resultData: analysisResult,

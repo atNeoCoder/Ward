@@ -16,7 +16,7 @@ import { MediaCaptureDialog } from './MediaCaptureDialog';
 
 interface AnalysisFlowProps {
   dataItems: DataItem[];
-  addDataItem: (item: Omit<DataItem, 'id'>) => void;
+  addDataItem: (item: Omit<DataItem, 'id' | 'timestamp'>) => void;
   isOnline: boolean;
   setLoading: (isLoading: boolean) => void;
   isLoading: boolean;
@@ -32,7 +32,7 @@ export function AnalysisFlow({ dataItems, addDataItem, isOnline, setLoading, isL
 
   const handleAddItem = (type: DataItem['type'], content: string, name?: string) => {
     if (type === 'text' && !content.trim()) return;
-    const newItem: Omit<DataItem, 'id'> = { type, content, name };
+    const newItem: Omit<DataItem, 'id' | 'timestamp'> = { type, content, name };
     addDataItem(newItem);
     if (type === 'text' || type === 'voice') {
       setCurrentText('');
@@ -92,7 +92,7 @@ export function AnalysisFlow({ dataItems, addDataItem, isOnline, setLoading, isL
 
     try {
       const analysisResult = await generateSurvivalReport(input, isOnline);
-      const resultItem: Omit<DataItem, 'id'> = {
+      const resultItem: Omit<DataItem, 'id' | 'timestamp'> = {
         type: 'result',
         content: 'Survival Analysis Complete',
         resultData: analysisResult,

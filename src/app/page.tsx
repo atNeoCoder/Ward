@@ -22,16 +22,18 @@ export default function Home() {
     id: `hint-${Date.now()}`,
     type: 'hint',
     content: 'STATUS: <span class="text-accent font-semibold">Ready</span>. Press <span class="text-destructive font-semibold">SOS SCAN</span> for immediate analysis or <span class="text-primary font-semibold">SURVIVAL ANALYSIS</span> for manual data collection.<br/>LAST TRANSMISSION: <span class="text-accent font-semibold">None. SYSTEM NOMINAL.</span>',
+    timestamp: Date.now(),
   });
 
   useEffect(() => {
     setDataItems([getInitialHint()]);
   }, []);
 
-  const addDataItem = useCallback((item: Omit<DataItem, 'id'>) => {
+  const addDataItem = useCallback((item: Omit<DataItem, 'id' | 'timestamp'>) => {
     setDataItems(prevItems => {
       const newItem: DataItem = {
         id: `data-${Date.now()}-${Math.random()}`,
+        timestamp: Date.now(),
         ...item
       };
       
@@ -40,7 +42,7 @@ export default function Home() {
         const otherItems = [...prevItems];
         // Don't remove the initial hint, just add new items after it if it's the only item
         if (prevItems.length === 1) {
-           return [prevItems[0], newItem]
+           return [newItem, prevItems[0]]
         }
         // If there are other items, add the new one to the top (but after the hint)
          const hint = otherItems.splice(initialHintIndex, 1);
@@ -52,8 +54,9 @@ export default function Home() {
   
   const handleFlowStart = (flow: 'sos' | 'analysis') => {
     setActiveFlow(flow);
+    // Keep feed collapsed by default when switching flows
     if (flow === 'analysis') {
-      setIsFeedExpanded(false); // Keep feed collapsed by default
+      setIsFeedExpanded(false);
     }
   };
   
@@ -147,8 +150,10 @@ export default function Home() {
             // This area should grow if feed is NOT expanded OR if we are in analysis flow
             !isFeedExpanded || activeFlow === 'analysis' ? "flex-1" : "flex-shrink-0"
         )}>
-          <div className={cn(
-            "flex-grow flex flex-col overflow-y-auto",
+           <div className={cn(
+            "h-full flex flex-col overflow-y-auto",
+             // This structure is crucial for large buttons to work correctly
+            (activeFlow !== 'analysis' && !isFeedExpanded) && 'flex-grow',
              // Center content (like loading spinner) if it's not the analysis flow
             (activeFlow !== 'analysis' || isLoading) && 'justify-center'
           )}>
