@@ -125,10 +125,16 @@ const generateSurvivalReportFlow = ai.defineFlow(
   async (flowInput) => {
     const { model, ...promptInput } = flowInput;
     const llmResponse = await survivalReportPrompt(promptInput, { model });
-    const output = llmResponse.output!;
+    
+    // Handle cases where the model returns null instead of a valid object.
+    const output = llmResponse.output || {
+      resourceForecasts: "Analysis inconclusive. Not enough data.",
+      environmentalRiskAssessments: "Analysis inconclusive. Not enough data.",
+      survivalRecommendations: "Provide more data for a detailed analysis.",
+    };
 
     // Check if the tool was called and augment the output
-    const toolRequests = llmResponse.toolRequests();
+    const toolRequests = llmResponse.toolRequests;
     const distressSignalRequest = toolRequests.find(
       (request) => request.tool.name === 'broadcastShortRangeDistressSignal'
     );
