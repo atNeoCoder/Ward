@@ -42,17 +42,16 @@ export default function Home() {
 
   const handleFlowStart = (flow: 'sos' | 'analysis') => {
     setActiveFlow(flow);
-    setIsFeedExpanded(false);
   };
   
   const resetFlow = useCallback(() => {
     setActiveFlow('ready');
+    setIsFeedExpanded(false);
   }, []);
 
   const handleReset = useCallback(() => {
     setDataItems([getInitialHint()]);
     resetFlow();
-    setIsFeedExpanded(false);
   }, [resetFlow])
 
   const renderActiveFlow = () => {
@@ -88,10 +87,16 @@ export default function Home() {
          );
       case 'ready':
       default:
-        return null;
+        // When ready, we show the command module. The layout CSS handles the sizing.
+        return <CommandModule
+                  isFeedExpanded={isFeedExpanded}
+                  onSosClick={() => handleFlowStart('sos')}
+                  onAnalysisClick={() => handleFlowStart('analysis')}
+                />;
     }
   };
 
+  // The SOS flow and loading screens are full-screen overlays.
   if (activeFlow === 'sos' || activeFlow === 'loading') {
     return renderActiveFlow();
   }
@@ -115,14 +120,19 @@ export default function Home() {
 
         {/* This container holds the active flow OR the large command module */}
         <div className={cn(
-          "flex-1 flex flex-col min-h-0",
-          // When feed is expanded, this container shrinks
-          isFeedExpanded && "flex-grow-0 flex-shrink-0"
+          "flex flex-col transition-all duration-500 min-h-0",
+          // When feed is collapsed, this area grows to fill space
+          !isFeedExpanded ? "flex-1" : "flex-shrink-0",
+          // When a flow is active, it needs to be scrollable
+          activeFlow === 'analysis' && "flex-1 overflow-y-auto"
         )}>
-          {activeFlow === 'analysis' ? (
-             <div className="flex-1 overflow-y-auto min-h-0">
-              {renderActiveFlow()}
-             </div>
+           {activeFlow === 'analysis' ? (
+             <AnalysisFlow
+                dataItems={dataItems.filter(i => i.type !== 'result')}
+                setDataItems={setDataItems}
+                addDataItem={addDataItem}
+                isOnline={isOnline}
+              />
            ) : (
             <CommandModule
               isFeedExpanded={isFeedExpanded}
@@ -132,9 +142,9 @@ export default function Home() {
           )}
         </div>
         
-        {/* Always show compact command module at the bottom if a flow is active or feed is expanded */}
-        {(activeFlow === 'analysis' || (activeFlow === 'ready' && isFeedExpanded)) && (
-          <div className="flex-shrink-0">
+        {/* Always show compact command module at the bottom if in analysis flow */}
+        {activeFlow === 'analysis' && (
+          <div className="flex-shrink-0 pt-2 md:pt-4">
               <CommandModule
                   isFeedExpanded={true} // Force compact view
                   onSosClick={() => handleFlowStart('sos')}
