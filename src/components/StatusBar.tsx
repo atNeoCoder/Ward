@@ -119,9 +119,9 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                          <p>
                          Core AI analysis is performed by a dual-model system for maximum reliability:
                         </p>
-                        <ul className="list-disc pl-5 text-foreground/80 text-xs">
-                            <li><span className="font-semibold text-primary">Online Mode:</span> Google Gemini for state-of-the-art analysis with an internet connection.</li>
-                            <li><span className="font-semibold text-destructive">Offline Mode:</span> Google Gemma for robust, on-device analysis when disconnected.</li>
+                        <ul className="list-disc pl-5 text-foreground/80 text-xs space-y-1">
+                            <li><span className="font-semibold text-primary">Online Mode:</span> Uses Google <span className="font-bold text-primary">Gemini</span> for state-of-the-art analysis with an internet connection.</li>
+                            <li><span className="font-semibold text-destructive">Offline Mode:</span> Uses Google <span className="font-bold text-destructive">Gemma</span> for robust, on-device analysis when disconnected.</li>
                         </ul>
                     </div>
 
@@ -284,3 +284,5 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
     </>
   );
 }
+
+    
