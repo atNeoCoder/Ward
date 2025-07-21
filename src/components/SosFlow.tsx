@@ -59,17 +59,16 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
 
             if (videoRef.current) {
                 videoRef.current.srcObject = stream;
-                // Defer playing to onloadedmetadata event listener to avoid race conditions
             }
             
-            setStage('scanning'); // Move to scanning stage immediately after getting permission
+            setStage('scanning'); 
             
             mediaRecorderRef.current = new MediaRecorder(stream);
-            recordedChunksRef.current = []; // Clear previous chunks
+            recordedChunksRef.current = [];
 
             mediaRecorderRef.current.ondataavailable = (event) => {
                 if (event.data.size > 0) {
-                recordedChunksRef.current.push(event.data);
+                  recordedChunksRef.current.push(event.data);
                 }
             };
             
@@ -117,7 +116,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
                 title: 'Camera Access Denied',
                 description: 'Please enable camera permissions in your browser settings to use this feature.',
             });
-            resetFlow(false); // Stay on the confirm screen, but show error
+            resetFlow(false); 
         }
     } else {
         toast({
@@ -144,22 +143,22 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
   }, [stage, countdown, hasCameraPermission]);
   
   useEffect(() => {
-    const videoElement = videoRef.current;
-    if (stage === 'scanning' && videoElement && videoElement.srcObject) {
-      const handleCanPlay = () => {
-        videoElement.play().catch(e => console.error("Video play failed:", e));
-      };
-      
-      videoElement.addEventListener('canplay', handleCanPlay);
+    if (stage === 'scanning' && videoRef.current) {
+        const videoElement = videoRef.current;
+        const playVideo = () => {
+            videoElement.play().catch(e => console.error("Video play failed:", e));
+        };
+        
+        // If metadata is already loaded, play it. Otherwise, wait for the event.
+        if (videoElement.readyState >= videoElement.HAVE_METADATA) {
+            playVideo();
+        } else {
+            videoElement.addEventListener('loadedmetadata', playVideo);
+        }
 
-      // Sometimes canplay doesn't fire if the video is already ready
-      if (videoElement.readyState >= 3) { // HAVE_FUTURE_DATA
-        handleCanPlay();
-      }
-
-      return () => {
-        videoElement.removeEventListener('canplay', handleCanPlay);
-      };
+        return () => {
+            videoElement.removeEventListener('loadedmetadata', playVideo);
+        };
     }
   }, [stage]);
 
