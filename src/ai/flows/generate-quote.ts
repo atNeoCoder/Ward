@@ -19,7 +19,7 @@ export type QuoteOutput = z.infer<typeof QuoteOutputSchema>;
 const quotePrompt = ai.definePrompt({
   name: 'quotePrompt',
   output: { schema: QuoteOutputSchema },
-  prompt: `Generate a short, powerful, inspirational quote about survival, resilience, or hope.`,
+  prompt: `Generate a short, powerful, and abstract inspirational quote about human resilience, endurance, or the will to survive. The quote should be universally applicable and avoid giving specific advice, so as not to be unhelpful or offensive to someone in a real crisis. The tone should be hopeful but grounded.`,
 });
 
 
