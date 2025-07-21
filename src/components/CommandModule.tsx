@@ -2,7 +2,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { AlertTriangle, BotMessageSquare, XCircle } from 'lucide-react';
+import { AlertTriangle, BotMessageSquare } from 'lucide-react';
 
 interface CommandModuleProps {
   isFeedExpanded: boolean;
@@ -16,7 +16,6 @@ export function CommandModule({
   isFeedExpanded,
   onSosClick,
   onAnalysisClick,
-  onReadyClick,
   activeFlow,
 }: CommandModuleProps) {
 
@@ -65,40 +64,25 @@ export function CommandModule({
     );
   }
 
-  // Expanded view for all pages
+  // Expanded view for all pages (main screen expanded, analysis screen)
   return (
       <div className="flex w-full gap-2 md:gap-4 animate-in fade-in duration-500">
-          {activeFlow === 'analysis' ? (
-              <button
-                onClick={onReadyClick}
-                className={cn(
-                  'group flex-grow w-full rounded-lg flex items-center justify-center text-center p-2 transition-all duration-300 h-16',
-                  'bg-secondary/10 border border-secondary/50 hover:bg-secondary/20 hover:shadow-[0_0_20px_hsl(var(--secondary)/0.5)]'
-                )}
-              >
-                  <XCircle className="h-6 w-6 text-secondary" />
-                  <h2 className="font-headline text-lg md:text-xl font-bold ml-3 text-secondary">
-                      END ANALYSIS
-                  </h2>
-              </button>
-          ) : (
-             <button
-                onClick={onSosClick}
-                className={cn(
-                  'group flex-grow w-full rounded-lg flex items-center justify-center text-center p-2 transition-all duration-300 h-16',
-                  'bg-destructive/10 border border-destructive/50 hover:bg-destructive/20 hover:shadow-[0_0_20px_hsl(var(--destructive)/0.5)]',
-                   activeFlow === 'sos' && 'pointer-events-none opacity-50'
-                )}
-                 disabled={activeFlow === 'sos'}
-            >
-                <AlertTriangle className="h-6 w-6 text-destructive text-glow-destructive" />
-                <h2 className="font-headline text-lg md:text-xl font-bold ml-3 text-destructive text-glow-destructive">
-                    SOS SCAN
-                </h2>
-            </button>
-          )}
+         <button
+            onClick={onSosClick}
+            className={cn(
+              'group flex-grow w-full rounded-lg flex items-center justify-center text-center p-2 transition-all duration-300 h-16',
+              'bg-destructive/10 border border-destructive/50 hover:bg-destructive/20 hover:shadow-[0_0_20px_hsl(var(--destructive)/0.5)]',
+               activeFlow === 'sos' && 'pointer-events-none opacity-50'
+            )}
+             disabled={activeFlow === 'sos'}
+        >
+            <AlertTriangle className="h-6 w-6 text-destructive text-glow-destructive" />
+            <h2 className="font-headline text-lg md:text-xl font-bold ml-3 text-destructive text-glow-destructive">
+                SOS SCAN
+            </h2>
+        </button>
 
-          <button
+        <button
               onClick={onAnalysisClick}
               className={cn(
                 'group flex-grow w-full rounded-lg flex items-center justify-center text-center p-2 transition-all duration-300 h-16',
