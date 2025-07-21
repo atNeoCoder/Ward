@@ -102,23 +102,22 @@ export default function Home() {
         </div>
 
         <div className={cn(
-            "overflow-y-auto",
-            isFeedExpanded ? 'hidden' : 'flex-1 min-h-0',
-             activeFlow !== 'ready' && 'flex-1'
+          "flex-1 min-h-0", // This container now takes up the remaining space
+          isFeedExpanded ? 'hidden' : 'flex flex-col' // It's hidden when feed is expanded, otherwise it's a flex container
         )}>
-           {renderActiveFlow()}
-        </div>
-
-        <div className={cn(
-            "flex-shrink-0",
-             activeFlow === 'ready' && !isFeedExpanded && 'flex-1 flex flex-col min-h-0'
-        )}>
+          {activeFlow === 'ready' ? (
             <CommandModule
-              isFeedExpanded={activeFlow !== 'ready' || isFeedExpanded}
+              isFeedExpanded={isFeedExpanded}
               onSosClick={() => handleFlowStart('sos')}
               onAnalysisClick={() => handleFlowStart('analysis')}
             />
+          ) : (
+            <div className="overflow-y-auto min-h-0">
+              {renderActiveFlow()}
+            </div>
+          )}
         </div>
+        
       </main>
     </div>
   );
