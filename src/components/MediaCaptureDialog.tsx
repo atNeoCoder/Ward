@@ -235,7 +235,9 @@ export function MediaCaptureDialog({
     if (!canvasCtx) return;
 
     const primaryHsl = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+    const secondaryHsl = getComputedStyle(document.documentElement).getPropertyValue('--secondary').trim();
     const primaryColor = `hsl(${primaryHsl})`;
+    const secondaryColor = `hsl(${secondaryHsl})`;
 
     const barCount = 64;
 
@@ -315,9 +317,23 @@ export function MediaCaptureDialog({
           
           const x = i * barWidth + barSpacing/2;
           const y = canvas.height - barHeight;
+
+          const gradient = ctx.createLinearGradient(x, canvas.height, x, y);
+          gradient.addColorStop(0, secondaryColor);
+          gradient.addColorStop(0.5, primaryColor);
+          gradient.addColorStop(1, `hsla(${primaryHsl} / 0.6)`);
           
-          ctx.fillStyle = primaryColor;
+          ctx.fillStyle = gradient;
           ctx.fillRect(x, y, effectiveBarWidth, barHeight);
+
+          if (barHeight > 0) {
+            const peakHeight = 3;
+            const peakY = y - peakHeight - 2;
+            if (peakY > 0) {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(x, peakY, effectiveBarWidth, peakHeight);
+            }
+          }
       }
     };
     draw();
