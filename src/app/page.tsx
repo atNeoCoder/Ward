@@ -30,12 +30,11 @@ export default function Home() {
 
   const handleFlowStart = (flow: 'sos' | 'analysis') => {
     setActiveFlow(flow);
-    setIsFeedExpanded(false); // Collapse feed when starting a flow for better focus
+    setIsFeedExpanded(false); 
   };
   
   const handleFlowComplete = () => {
     setActiveFlow('ready');
-    // We don't change isFeedExpanded here, user can collapse manually
   };
 
   const addDataItem = (item: Omit<DataItem, 'id'>) => {
@@ -44,7 +43,6 @@ export default function Home() {
         id: `data-${Date.now()}-${Math.random()}`,
         ...item
       };
-      // Add new items to the top, and remove any hints
       return [newItem, ...prevItems.filter(i => i.type !== 'hint')];
     });
   };
@@ -61,15 +59,40 @@ export default function Home() {
     setIsFeedExpanded(false);
   }
 
+  const renderActiveFlow = () => {
+    switch (activeFlow) {
+      case 'sos':
+        return (
+          <SosFlow 
+            addDataItem={addDataItem} 
+            isOnline={isOnline} 
+            onComplete={handleFlowComplete} 
+          />
+        );
+      case 'analysis':
+        return (
+          <AnalysisFlow
+            dataItems={dataItems}
+            setDataItems={setDataItems}
+            addDataItem={addDataItem}
+            isOnline={isOnline}
+          />
+        );
+      case 'ready':
+      default:
+        return null;
+    }
+  };
+
+
   return (
     <div className="flex flex-col h-svh bg-background font-body text-foreground/90 overflow-hidden">
       <StatusBar onReset={handleReset} isOnline={isOnline} />
 
       <main className="flex-1 flex flex-col overflow-hidden p-2 md:p-4 gap-2 md:gap-4">
-        {/* Feed is always visible at the top */}
         <div className={cn(
-            "flex-shrink-0", 
-            isFeedExpanded && "flex-grow min-h-0"
+          "flex-shrink-0", 
+          isFeedExpanded && "flex-grow min-h-0"
         )}>
           <Feed
             dataItems={dataItems}
@@ -78,42 +101,23 @@ export default function Home() {
           />
         </div>
 
-        {/* Main content area for flows or the command module */}
-        <div className={cn("flex flex-col overflow-y-auto",
-            isFeedExpanded ? 'hidden' : 'flex-1'
+        <div className={cn(
+            "flex flex-col overflow-y-auto",
+            isFeedExpanded ? 'hidden' : 'flex-1 min-h-0'
         )}>
-          {activeFlow === 'ready' && (
-             <CommandModule
-              isFeedExpanded={isFeedExpanded}
+           {renderActiveFlow()}
+        </div>
+
+        <div className={cn(
+            "flex-shrink-0",
+            activeFlow === 'ready' && !isFeedExpanded && 'flex-1 flex flex-col min-h-0'
+        )}>
+            <CommandModule
+              isFeedExpanded={activeFlow !== 'ready' || isFeedExpanded}
               onSosClick={() => handleFlowStart('sos')}
               onAnalysisClick={() => handleFlowStart('analysis')}
             />
-          )}
-          {activeFlow === 'sos' && (
-            <SosFlow 
-              addDataItem={addDataItem} 
-              isOnline={isOnline} 
-              onComplete={handleFlowComplete} 
-            />
-          )}
-          {activeFlow === 'analysis' && (
-            <AnalysisFlow
-              dataItems={dataItems}
-              setDataItems={setDataItems}
-              addDataItem={addDataItem}
-              isOnline={isOnline}
-            />
-          )}
         </div>
-         {activeFlow !== 'ready' && !isFeedExpanded && (
-            <div className="flex-shrink-0 mt-auto">
-               <CommandModule
-                isFeedExpanded={true} // Force shrunken view
-                onSosClick={() => handleFlowStart('sos')}
-                onAnalysisClick={() => handleFlowStart('analysis')}
-              />
-            </div>
-        )}
       </main>
     </div>
   );
