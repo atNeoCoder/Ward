@@ -2,6 +2,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { BatteryFull, Settings, AlertTriangle, UserPlus, Trash2, User, Wifi, WifiOff, Info, Dna } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
@@ -41,10 +42,6 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
   const [isAddContactOpen, setIsAddContactOpen] = useState(false);
 
 
-  const handleReset = () => {
-    onReset();
-  }
-
   const handleAddContact = () => {
     if (newContactName.trim() && newContactInfo.trim() && trustedContacts.length < 5) {
       setTrustedContacts([
@@ -66,7 +63,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
     <>
       <header className="flex items-center justify-between p-2 md:px-3 w-full h-14 flex-shrink-0 text-muted-foreground hud-border border-t-0 border-x-0">
         <div className="flex items-center gap-4">
-           <Button variant="ghost" onClick={handleReset} className="p-0 h-auto hover:bg-transparent">
+           <Button variant="ghost" onClick={onReset} className="p-0 h-auto hover:bg-transparent">
               <h1 className="font-headline text-lg text-glow-primary text-primary">WARD</h1>
             </Button>
 
@@ -110,7 +107,11 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                         </p>
                         
                         <div className="p-4 rounded-lg bg-input/80 border border-border">
-                            <h3 className="font-headline text-accent text-lg flex items-center gap-2 mb-2"><Dna />Powered by UNSEEN ENGINE</h3>
+                             <h3 className="font-headline text-accent text-lg flex items-center gap-2 mb-2">
+                                <Dna />
+                                <span>Powered by</span>
+                                <Image src="/Unseen_logo.svg" alt="UNSEEN ENGINE Logo" width={140} height={20} className="relative top-[-1px]"/>
+                            </h3>
                             <p className="text-xs text-muted-foreground">
                                 UNSEEN ENGINE unites deep learning and Monte Carlo simulation into a single platform. We build and train custom neural networks to generate realistic synthetic datasets for robotics and computer-vision. For Ward, our engine delivers one-click risk analytics with AI-powered data cleansing and auto-parameter tuning.
                             </p>
@@ -119,9 +120,14 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                          <p>
                          Core AI analysis is performed by a dual-model system for maximum reliability:
                         </p>
-                        <ul className="list-disc pl-5 text-foreground/80 text-xs space-y-1">
-                            <li><span className="font-semibold text-primary">Online Mode:</span> Uses Google <span className="font-bold text-primary">Gemini</span> for state-of-the-art analysis with an internet connection.</li>
-                            <li><span className="font-semibold text-destructive">Offline Mode:</span> Uses Google <span className="font-bold text-destructive">Gemma</span> for robust, on-device analysis when disconnected.</li>
+                        <ul className="list-disc pl-5 text-foreground/80 text-xs space-y-2">
+                            <li>
+                                <div className="flex items-center gap-2">
+                                     <Image src="/google-gemini-icon.svg" alt="Gemini Logo" width={16} height={16} />
+                                     <span><span className="font-semibold text-primary">Online Mode:</span> Uses Google <span className="font-bold text-primary">Gemini</span> for state-of-the-art analysis with an internet connection.</span>
+                                </div>
+                            </li>
+                             <li><span className="font-semibold text-destructive">Offline Mode:</span> Uses Google <span className="font-bold text-destructive">Gemma</span> for robust, on-device analysis when disconnected.</li>
                         </ul>
                     </div>
 
@@ -258,7 +264,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
                                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                    <AlertDialogAction onClick={handleReset} className="bg-destructive hover:bg-destructive/90">
+                                    <AlertDialogAction onClick={onReset} className="bg-destructive hover:bg-destructive/90">
                                         Confirm Reset
                                     </AlertDialogAction>
                                 </AlertDialogFooter>
@@ -284,5 +290,3 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
     </>
   );
 }
-
-    
