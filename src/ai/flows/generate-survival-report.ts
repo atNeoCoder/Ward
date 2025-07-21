@@ -18,7 +18,7 @@ import {
 } from '@/ai/schemas';
 
 const ONLINE_MODEL = 'googleai/gemini-1.5-flash-latest';
-const OFFLINE_MODEL = 'googleai/gemma-3n-4b-multimodal';
+const OFFLINE_MODEL = 'googleai/gemini-1.0-pro-vision-latest'; // Corrected fallback model
 
 // Internal schema that includes the model name for the flow
 const FlowInputSchema = SurvivalReportInputSchema.extend({
