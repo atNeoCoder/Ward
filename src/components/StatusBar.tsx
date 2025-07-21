@@ -119,20 +119,16 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                          <p>
                          Core AI analysis is performed by a dual-model system for maximum reliability:
                         </p>
-                        <ul className="list-disc pl-5 text-foreground/80 text-xs space-y-2">
-                            <li>
-                                <div className="flex items-center gap-2">
-                                     <Image src="/google-gemini-icon.svg" alt="Gemini Logo" width={16} height={16} />
-                                     <span><span className="font-semibold text-primary">Online Mode:</span> Uses Google <span className="font-bold text-primary">Gemini</span> for state-of-the-art analysis with an internet connection.</span>
-                                </div>
-                            </li>
-                             <li>
-                                <div className="flex items-center gap-2">
-                                     <Image src="/gemma-color.svg" alt="Gemma Logo" width={16} height={16} />
-                                     <span><span className="font-semibold text-destructive">Offline Mode:</span> Uses Google <span className="font-bold text-destructive">Gemma</span> for robust, on-device analysis when disconnected.</span>
-                                </div>
-                             </li>
-                        </ul>
+                        <div className="text-foreground/80 text-xs space-y-2">
+                            <div className="flex items-center gap-2">
+                                 <Image src="/google-gemini-icon.svg" alt="Gemini Logo" width={16} height={16} />
+                                 <span><span className="font-semibold text-primary">Online Mode:</span> Uses Google <span className="font-bold text-primary">Gemini</span> for state-of-the-art analysis with an internet connection.</span>
+                            </div>
+                             <div className="flex items-center gap-2">
+                                 <Image src="/gemma-color.svg" alt="Gemma Logo" width={16} height={16} />
+                                 <span><span className="font-semibold text-destructive">Offline Mode:</span> Uses Google <span className="font-bold text-destructive">Gemma</span> for robust, on-device analysis when disconnected.</span>
+                            </div>
+                        </div>
                     </div>
 
                     <DialogFooter>
