@@ -174,6 +174,9 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
                 <div className="w-full max-w-md aspect-video rounded-md overflow-hidden mb-4 hud-border border-destructive/50">
                     <video ref={videoRef} className="w-full h-full object-cover bg-black" muted playsInline />
                 </div>
+                <p className="text-xs text-muted-foreground text-center mb-4 max-w-md">
+                    Перемещайте камеру, чтобы захватить панорамный обзор окружающей обстановки для наиболее точного анализа.
+                </p>
                 
                 {hasCameraPermission === false && (
                 <Alert variant="destructive" className="mb-4">
