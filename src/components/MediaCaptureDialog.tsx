@@ -185,22 +185,30 @@ export function MediaCaptureDialog({
 
   const setupAudioVisualizer = (stream: MediaStream) => {
     if (!audioVisualizerRef.current) return;
-    audioContextRef.current = new (window.AudioContext || window.webkitAudioContext)();
-    analyserRef.current = audioContextRef.current.createAnalyser();
-    const source = audioContextRef.current.createMediaStreamSource(stream);
-    source.connect(analyserRef.current);
-    analyserRef.current.fftSize = 256;
-    const bufferLength = analyserRef.current.frequencyBinCount;
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    audioContextRef.current = audioContext;
+
+    const analyser = audioContext.createAnalyser();
+    analyserRef.current = analyser;
+
+    const source = audioContext.createMediaStreamSource(stream);
+    source.connect(analyser);
+
+    analyser.fftSize = 256;
+    const bufferLength = analyser.frequencyBinCount;
     const dataArray = new Uint8Array(bufferLength);
     const canvas = audioVisualizerRef.current;
     const canvasCtx = canvas.getContext('2d');
+    
+    const primaryColorHsl = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+    const [h, s] = primaryColorHsl.split(' ').map(parseFloat);
 
     const draw = () => {
-        if (!analyserRef.current || !canvasCtx) return;
+        if (!analyserRef.current || !canvasCtx || !audioVisualizerRef.current) return;
         visualizerFrameRef.current = requestAnimationFrame(draw);
         analyserRef.current.getByteFrequencyData(dataArray);
-        
-        canvasCtx.fillStyle = '#000000'; // bg-background
+
+        canvasCtx.fillStyle = 'hsl(var(--background))';
         canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
         
         const barWidth = (canvas.width / bufferLength) * 2.5;
@@ -208,10 +216,13 @@ export function MediaCaptureDialog({
         let x = 0;
         
         for(let i = 0; i < bufferLength; i++) {
-            barHeight = dataArray[i] / 2;
-            const hsl = `hsl(var(--primary), ${barHeight}%, 50%)`;
-            canvasCtx.fillStyle = hsl;
-            canvasCtx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
+            barHeight = dataArray[i];
+            
+            const lightness = Math.max(20, Math.min(80, (barHeight / 255) * 100));
+            
+            canvasCtx.fillStyle = `hsl(${h} ${s}% ${lightness}%)`;
+            canvasCtx.fillRect(x, canvas.height - barHeight / 2, barWidth, barHeight / 2);
+            
             x += barWidth + 1;
         }
     };
@@ -390,5 +401,3 @@ export function MediaCaptureDialog({
     </Dialog>
   );
 }
-
-    
