@@ -67,7 +67,8 @@ export async function generateSurvivalReport(input: SurvivalReportInput, isOnlin
 const survivalReportPrompt = ai.definePrompt({
   name: 'survivalReportPrompt',
   input: { schema: SurvivalReportInputSchema },
-  output: { schema: SurvivalReportOutputSchema },
+  // Allow the model to return null without causing a schema validation error.
+  output: { schema: SurvivalReportOutputSchema.optional() },
   tools: [broadcastShortRangeDistressSignal],
   config: {
     safetySettings: [
