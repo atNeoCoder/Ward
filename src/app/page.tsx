@@ -116,16 +116,10 @@ export default function Home() {
         <div className={cn(
             "flex flex-col transition-all duration-500 min-h-0",
             !isFeedExpanded && activeFlow === 'ready' ? "flex-1" : "flex-shrink-0",
-            activeFlow === 'analysis' && "flex-1 overflow-y-auto"
+            activeFlow !== 'ready' && "flex-1 overflow-y-auto"
         )}>
-           {activeFlow === 'analysis' ? (
-             <AnalysisFlow
-                dataItems={dataItems.filter(i => ['photo', 'video', 'text', 'voice'].includes(i.type))}
-                addDataItem={addDataItem}
-                isOnline={isOnline}
-                setLoading={setIsLoading}
-                isLoading={isLoading}
-              />
+           {activeFlow !== 'ready' ? (
+              renderActiveFlow()
            ) : isLoading ? (
               <div className="w-full h-full flex flex-col items-center justify-center bg-black/50 rounded-lg hud-border border-primary/50 animate-in fade-in p-4">
                 <div className="flex flex-col items-center justify-center h-full text-center text-primary">
