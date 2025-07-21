@@ -9,9 +9,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Video, Trash2, AlertTriangle, Wifi, Music, Siren } from 'lucide-react';
+import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Video, Trash2, AlertTriangle, Wifi, Music, Siren, Eye } from 'lucide-react';
 import type { DataItem } from './Feed';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
 import Image from 'next/image';
 import { MediaCaptureDialog } from './MediaCaptureDialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
@@ -48,7 +48,7 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
   };
   
   const handleViewItem = (item: DataItem) => {
-    if (['photo', 'video', 'text', 'voice'].includes(item.type)) {
+    if (['photo', 'video', 'text', 'voice', 'result'].includes(item.type)) {
       setViewingItem(item);
       setIsViewerOpen(true);
     }
@@ -92,18 +92,31 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
 
   const handleSendArtifact = async (item: DataItem) => {
     setLoading(true);
+    let textDescription: string | undefined = undefined;
+
+    if (item.type === 'text') {
+        textDescription = item.content;
+    } else if (item.type === 'result') {
+        const result = item.resultData as SurvivalReportOutput;
+        textDescription = `SURVIVAL ANALYSIS REPORT:\n\nResource Forecasts:\n${result.resourceForecasts}\n\nEnvironmental Risks:\n${result.environmentalRiskAssessments}\n\nRecommendations:\n${result.survivalRecommendations}`;
+        if (result.distressSignalBroadcasted) {
+          textDescription += `\n\nDistress Signal Status: ${result.distressSignalBroadcasted}`;
+        }
+    }
+
+
     try {
       const input = {
         photoDataUri: item.type === 'photo' ? item.content : undefined,
         videoDataUri: item.type === 'video' ? item.content : undefined,
         voiceDataUri: item.type === 'voice' ? item.content : undefined,
-        textDescription: item.type === 'text' ? item.content : undefined,
+        textDescription: textDescription,
       };
 
       const rescueResponse = await sendDistressSignal(input);
       const rescueDataItem: Omit<DataItem, 'id' | 'timestamp'> = {
         type: 'hint',
-        content: `<span class="text-destructive font-semibold">MANUAL DISTRESS SIGNAL SENT</span>. Artifact "${item.name}" sent. Confirmation: ${rescueResponse.confirmationId}.`,
+        content: `<span class="text-destructive font-semibold">MANUAL DISTRESS SIGNAL SENT</span>. Artifact "${item.name || item.content}" sent. Confirmation: ${rescueResponse.confirmationId}.`,
         name: 'Distress Signal Confirmation'
       };
       addDataItem(rescueDataItem);
@@ -152,6 +165,7 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
       const resultItem: Omit<DataItem, 'id' | 'timestamp'> = {
         type: 'result',
         content: 'Survival Analysis Complete',
+        name: `Analysis Report - ${new Date().toLocaleString()}`,
         resultData: analysisResult,
       };
       addDataItem(resultItem);
@@ -177,8 +191,40 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
     }
   };
   
-  const analysisResults = dataItems.filter(item => item.type === 'result');
+  const hasAnalysisResultsOnScreen = dataItems.some(item => item.type === 'result');
+  const analysisResultsForDisplay = dataItems.filter(item => item.type === 'result');
   const collectedDataForDisplay = dataItems.filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type));
+
+  const renderResultViewerContent = (item: DataItem) => {
+    const result = item.resultData as SurvivalReportOutput;
+    return (
+        <ScrollArea className="h-full max-h-[70vh] p-4 bg-input rounded-md">
+            <div className="space-y-6 text-foreground/90">
+                {result.distressSignalBroadcasted && (
+                    <Alert variant="destructive" className="border-destructive/80 bg-destructive/10">
+                        <AlertTriangle className="h-5 w-5" />
+                        <AlertTitleUi className="font-headline text-lg text-destructive text-glow-destructive">Local Distress Beacon Status</AlertTitleUi>
+                        <AlertDesc className="text-destructive/80">
+                            {result.distressSignalBroadcasted}
+                        </AlertDesc>
+                    </Alert>
+                )}
+                <div>
+                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Resource Forecasts</h3>
+                    <p className="whitespace-pre-wrap">{result.resourceForecasts}</p>
+                </div>
+                <div>
+                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Environmental Risk Assessments</h3>
+                    <p className="whitespace-pre-wrap">{result.environmentalRiskAssessments}</p>
+                </div>
+                <div>
+                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Survival Recommendations</h3>
+                    <p className="whitespace-pre-wrap">{result.survivalRecommendations}</p>
+                </div>
+            </div>
+        </ScrollArea>
+    )
+  }
 
 
   return (
@@ -212,45 +258,20 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
           />
         )}
 
-        {analysisResults.length > 0 && (
+        {hasAnalysisResultsOnScreen && (
             <div className="space-y-4">
-                {analysisResults.map(resultItem => {
-                    const result = resultItem.resultData as SurvivalReportOutput;
-                    return (
-                        <Card key={resultItem.id} className="bg-transparent border-primary/50 hud-border">
-                             <CardHeader className="flex flex-row items-start gap-4">
-                                <BotMessageSquare className="h-10 w-10 text-primary text-glow-primary mt-1 flex-shrink-0" />
-                                <div className="flex-grow">
-                                    <CardTitle className="font-headline text-3xl text-primary text-glow-primary">Survival Analysis</CardTitle>
-                                    <CardDescription className="text-muted-foreground">AI-generated assessment. Using model: {isOnline ? 'Gemini' : 'Gemma'}</CardDescription>
-                                </div>
-                            </CardHeader>
-                            <CardContent className="space-y-6">
-                                {result.distressSignalBroadcasted && (
-                                    <Alert variant="destructive" className="border-destructive/80 bg-destructive/10">
-                                        <AlertTriangle className="h-5 w-5" />
-                                        <AlertTitleUi className="font-headline text-lg text-destructive text-glow-destructive">Local Distress Beacon Activated</AlertTitleUi>
-                                        <AlertDesc className="text-destructive/80">
-                                            {result.distressSignalBroadcasted}
-                                        </AlertDesc>
-                                    </Alert>
-                                )}
-                                <div>
-                                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Resource Forecasts</h3>
-                                    <p className="text-foreground/80 whitespace-pre-wrap">{result.resourceForecasts}</p>
-                                </div>
-                                <div>
-                                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Environmental Risk Assessments</h3>
-                                    <p className="text-foreground/80 whitespace-pre-wrap">{result.environmentalRiskAssessments}</p>
-                                </div>
-                                <div>
-                                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Survival Recommendations</h3>
-                                    <p className="text-foreground/80 whitespace-pre-wrap">{result.survivalRecommendations}</p>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    )
-                })}
+                <Card className="bg-transparent border-primary/50 hud-border">
+                     <CardHeader className="flex flex-row items-start gap-4">
+                        <BotMessageSquare className="h-10 w-10 text-primary text-glow-primary mt-1 flex-shrink-0" />
+                        <div className="flex-grow">
+                            <CardTitle className="font-headline text-3xl text-primary text-glow-primary">Current Analysis</CardTitle>
+                            <CardDescription className="text-muted-foreground">Latest AI-generated assessment. Using model: {isOnline ? 'Gemini' : 'Gemma'}</CardDescription>
+                        </div>
+                    </CardHeader>
+                    <CardContent>
+                       {renderResultViewerContent(analysisResultsForDisplay[0])}
+                    </CardContent>
+                </Card>
             </div>
         )}
 
@@ -307,6 +328,7 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
           <DialogContent className="max-w-4xl w-full hud-border">
             <DialogHeader>
               <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">{viewingItem?.name || 'Artifact Viewer'}</DialogTitle>
+               {viewingItem?.type === 'result' && <DialogDescription>This is a generated survival report.</DialogDescription>}
             </DialogHeader>
             <div className="mt-4 max-h-[80vh] overflow-auto">
               {viewingItem?.type === 'photo' && (
@@ -323,6 +345,7 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
                    <p className="text-foreground/90 whitespace-pre-wrap">{viewingItem.content}</p>
                 </ScrollArea>
               )}
+               {viewingItem?.type === 'result' && viewingItem && renderResultViewerContent(viewingItem)}
             </div>
           </DialogContent>
         </Dialog>
@@ -418,6 +441,96 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
             )}
           </CardContent>
         </Card>
+
+        {analysisResultsForDisplay.length > 0 && (
+           <Card className="bg-transparent hud-border">
+              <CardHeader>
+                <CardTitle className="font-headline text-xl text-primary text-glow-primary">Analysis Results</CardTitle>
+                <CardDescription>{analysisResultsForDisplay.length} report(s) available.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-3 max-h-60 overflow-y-auto pr-2">
+                  {analysisResultsForDisplay.map((item) => (
+                    <li key={item.id} className="flex items-center gap-3 bg-input/70 p-2 rounded-md group">
+                      <div className="flex-shrink-0 h-12 w-16 bg-black rounded-sm flex items-center justify-center">
+                        <BotMessageSquare className="h-6 w-6 text-primary" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="truncate font-semibold text-sm">{item.name || 'Analysis Report'}</p>
+                        <p className="text-xs text-muted-foreground truncate">{item.content}</p>
+                      </div>
+                      <div className="flex items-center">
+                          <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-muted-foreground hover:text-primary"
+                              onClick={() => handleViewItem(item)}
+                              aria-label={`View ${item.name || 'report'}`}
+                          >
+                              <Eye className="h-4 w-4" />
+                          </Button>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                                aria-label={`Send ${item.name || 'report'} to rescue`}
+                              >
+                                <Siren className="h-4 w-4" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Send Report to Rescue?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  This will send the full analysis report to emergency services.
+                                  Are you sure you want to send: <br/>
+                                  <span className="font-semibold italic mt-2 block">"{item.name || 'Analysis Report'}"</span>
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => handleSendArtifact(item)}>
+                                  Send to Rescue
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                                aria-label={`Delete ${item.name || 'report'}`}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  This action cannot be undone. This will permanently delete the report: <br/>
+                                  <span className="font-semibold italic mt-2 block">"{item.name || 'Analysis Report'}"</span>
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => deleteDataItem(item.id)}>
+                                  Continue
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+        )}
         
         <div className="pt-4">
             <Button onClick={handleAnalyze} size="lg" className="w-full font-headline text-xl" disabled={collectedDataForDisplay.length === 0 || isLoading}>
