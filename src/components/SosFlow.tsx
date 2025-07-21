@@ -18,8 +18,11 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading }: SosFl
   const { toast } = useToast();
 
   const handleVideoCaptured = async (videoDataUri: string | null) => {
+    // onComplete is called by the Dialog's onOpenChange or our own logic.
+    // We just need to handle the success case here.
     if (!videoDataUri) {
-      onComplete(); // User cancelled or timed out
+      console.log('SOS flow cancelled by user.');
+      onComplete();
       return;
     }
 
@@ -69,7 +72,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading }: SosFl
       }
     } finally {
       setLoading(false);
-      onComplete();
+      onComplete(); // Always ensure we call onComplete to reset the flow state
     }
   };
 
@@ -79,7 +82,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading }: SosFl
     <MediaCaptureDialog
       mode="video"
       open={true} // The presence of SosFlow component triggers the dialog
-      onClose={onComplete} // If user closes dialog, complete the flow
+      onClose={onComplete} // If user closes dialog via 'x' or ESC, complete the flow
       onCapture={handleVideoCaptured}
       title="SOS Scan"
       description="This will begin a 5-second video recording for threats and resources. This is a simulation and will NOT contact emergency services."

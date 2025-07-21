@@ -250,12 +250,12 @@ export function MediaCaptureDialog({
 
         <DialogFooter className="mt-4">
             {mode === 'photo' ? (
-                <>
+                <div className="flex w-full justify-end gap-2">
                     <Button variant="outline" onClick={handleCancel}>Cancel</Button>
                     <Button onClick={takePhoto}>Take Photo</Button>
-                </>
+                </div>
             ) : (
-                 <Button variant="outline" className="w-full" onClick={handleCancel}>
+                 <Button variant="outline" size="lg" className="w-full max-w-xs mx-auto" onClick={handleCancel}>
                     Cancel Scan
                  </Button>
             )}
