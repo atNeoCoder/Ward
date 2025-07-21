@@ -10,6 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Trash2, Video } from 'lucide-react';
 import type { DataItem } from './Feed';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog';
+import Image from 'next/image';
 
 interface AnalysisFlowProps {
   dataItems: DataItem[];
@@ -250,15 +251,19 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }:
         </CardHeader>
         <CardContent>
           {collectedDataForDisplay.length > 0 ? (
-            <ul className="space-y-2 max-h-60 overflow-y-auto pr-2">
+            <ul className="space-y-3 max-h-60 overflow-y-auto pr-2">
               {collectedDataForDisplay.map((item) => (
-                <li key={item.id} className="flex items-center gap-2 bg-input p-2 rounded-md group">
-                  {item.type === 'photo' && <Camera className="h-5 w-5 text-accent" />}
-                  {item.type === 'video' && <Video className="h-5 w-5 text-accent" />}
-                  {item.type === 'voice' && <Mic className="h-5 w-5 text-accent" />}
-                  {item.type === 'text' && <FileText className="h-5 w-5 text-accent" />}
-                  <span className="truncate flex-1 text-muted-foreground">{item.name || (item.type === 'photo' ? 'Uploaded Photo' : item.content)}</span>
-                  <Button variant="ghost" size="icon" className="h-6 w-6 opacity-50 group-hover:opacity-100" onClick={() => removeItem(item.id)}>
+                <li key={item.id} className="flex items-start gap-3 bg-input/70 p-2 rounded-md group">
+                  <div className="flex-shrink-0 h-12 w-16 bg-black rounded-sm flex items-center justify-center">
+                    {item.type === 'photo' && <Image src={item.content} alt={item.name || 'Photo preview'} width={64} height={48} className="object-cover h-12 w-16 rounded-sm" />}
+                    {item.type === 'video' && <Video className="h-6 w-6 text-accent" />}
+                    {(item.type === 'voice' || item.type === 'text') && <FileText className="h-6 w-6 text-accent" />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="truncate font-semibold text-sm">{item.name || 'Data Item'}</p>
+                    {item.type === 'text' && <p className="text-xs text-muted-foreground truncate">{item.content}</p>}
+                  </div>
+                  <Button variant="ghost" size="icon" className="h-6 w-6 opacity-50 group-hover:opacity-100 flex-shrink-0" onClick={() => removeItem(item.id)}>
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </li>

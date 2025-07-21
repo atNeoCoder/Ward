@@ -39,7 +39,8 @@ export default function Home() {
   }
 
   const handleReset = () => {
-    // Keep all data items, just change view
+    // On reset, we go back to the 'ready' view but keep the data.
+    // We will re-add the hint if no other data exists.
     setView('ready');
   };
 
