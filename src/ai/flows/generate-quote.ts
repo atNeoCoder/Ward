@@ -19,7 +19,13 @@ export type QuoteOutput = z.infer<typeof QuoteOutputSchema>;
 const quotePrompt = ai.definePrompt({
   name: 'quotePrompt',
   output: { schema: QuoteOutputSchema },
-  prompt: `Generate a short, powerful, and abstract inspirational quote about human resilience, endurance, or the will to survive. The quote should be universally applicable and avoid giving specific advice, so as not to be unhelpful or offensive to someone in a real crisis. The tone should be hopeful but grounded.`,
+  prompt: `Generate a short, powerful, and abstract inspirational quote about human resilience, endurance, or the will to survive.
+
+The quote should be universally applicable and avoid giving specific advice, so as not to be unhelpful or offensive to someone in a real crisis. The tone should be hopeful but grounded.
+
+To make the quote more profound and less generic, try to use a powerful metaphor from nature, geology, or the cosmos. For example, liken resilience to a star forged in darkness, a river carving through stone, or a seed sprouting in volcanic ash.
+
+Avoid common cliches. Strive for originality and poetic depth.`,
 });
 
 
