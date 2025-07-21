@@ -1,7 +1,6 @@
 'use client';
 
-import { BatteryFull, Power } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { BatteryFull } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface StatusBarProps {
@@ -41,18 +40,6 @@ export function StatusBar({ onReset, showReset, isOnline }: StatusBarProps) {
           <BatteryFull className="h-5 w-5 md:h-6 md:w-6 text-glow-primary" />
           <span className="font-mono text-sm md:text-lg hidden md:inline">100%</span>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onReset}
-          className={cn(
-            'text-primary hover:text-primary hover:bg-primary/10 transition-opacity h-8 w-8',
-            showReset ? 'opacity-100' : 'opacity-0 pointer-events-none'
-          )}
-          aria-label="Reset View"
-        >
-          <Power className="h-5 w-5" />
-        </Button>
       </div>
     </header>
   );
