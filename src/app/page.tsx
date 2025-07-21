@@ -19,7 +19,7 @@ export default function Home() {
         {
           id: 'hint-1',
           type: 'hint',
-          content: 'STATUS: Ready. Press SOS SCAN for immediate environmental analysis or SURVIVAL ANALYSIS for manual data collection.',
+          content: 'STATUS: Ready. Press SOS SCAN for immediate analysis or SURVIVAL ANALYSIS for manual data collection.\nLAST TRANSMISSION: None. SYSTEM NOMINAL.',
         },
         ...prev.filter(item => item.type !== 'hint')
       ]);
@@ -62,7 +62,7 @@ export default function Home() {
 
   return (
     <div className="flex flex-col h-svh bg-background font-body text-foreground/90 overflow-hidden">
-      <StatusBar onReset={handleReset} showReset={isActionActive} isOnline={isOnline} />
+      <StatusBar isOnline={isOnline} />
       <main className="flex-grow flex flex-col overflow-hidden relative p-2 md:p-4 gap-2 md:gap-4">
         
         {isActionActive && (

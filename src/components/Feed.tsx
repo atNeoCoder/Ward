@@ -40,7 +40,7 @@ export function Feed({ activeFlow, dataItems, setDataItems, addDataItem, isOnlin
         'w-full transition-all duration-500 ease-in-out overflow-y-auto hud-border rounded-lg',
         isActionActive
           ? 'flex-grow bg-black/20'
-          : 'h-12 flex-shrink-0 bg-transparent',
+          : 'h-24 flex-shrink-0 bg-transparent',
         !isActionActive && hints.length === 0 ? 'hidden' : 'flex'
       )}
     >
@@ -50,9 +50,9 @@ export function Feed({ activeFlow, dataItems, setDataItems, addDataItem, isOnlin
         {activeFlow === 'ready' && (
            <div className="flex flex-col justify-end h-full animate-in fade-in">
               {hints.map(item => (
-                <div key={item.id} className="flex items-center gap-2 text-primary/80">
-                  <Info className="h-4 w-4 flex-shrink-0" />
-                  <p className="text-sm font-mono">{item.content}</p>
+                <div key={item.id} className="flex items-start gap-2 text-primary/80">
+                  <Info className="h-4 w-4 flex-shrink-0 mt-1" />
+                  <p className="text-sm font-mono whitespace-pre-wrap">{item.content}</p>
                 </div>
               ))}
            </div>
