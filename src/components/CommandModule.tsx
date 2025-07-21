@@ -1,7 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { AlertTriangle, ScanSearch } from 'lucide-react';
+import { AlertTriangle, BotMessageSquare } from 'lucide-react';
 
 interface CommandModuleProps {
   isShrunken: boolean;
@@ -36,7 +36,7 @@ export function CommandModule({
                   'bg-primary/10 border border-primary/50 hover:bg-primary/20 hover:shadow-[0_0_20px_hsl(var(--primary)/0.5)]'
                 )}
             >
-                 <ScanSearch className="h-6 w-6 text-primary text-glow-primary" />
+                 <BotMessageSquare className="h-6 w-6 text-primary text-glow-primary" />
                  <h3 className="font-headline text-lg md:text-xl font-bold ml-3 text-primary text-glow-primary">
                     SURVIVAL ANALYSIS
                 </h3>
@@ -70,7 +70,7 @@ export function CommandModule({
           <h2 className="font-headline text-4xl md:text-5xl font-bold mt-4 text-destructive text-glow-destructive">
             SOS SCAN
           </h2>
-          <p className="text-destructive text-glow-destructive mt-2">
+          <p className="text-sm text-destructive text-glow-destructive mt-2">
             IMMEDIATE THREAT AND RESOURCE SCAN
           </p>
         </div>
@@ -94,11 +94,11 @@ export function CommandModule({
             isShrunken ? 'opacity-0 scale-50' : 'opacity-100'
           )}
         >
-          <ScanSearch className="h-10 w-10 mx-auto text-primary text-glow-primary" />
-          <h3 className="font-headline text-2xl md:text-3xl font-bold mt-2 text-primary text-glow-primary">
+          <BotMessageSquare className="h-10 w-10 mx-auto text-primary text-glow-primary" />
+          <h3 className="font-headline text-4xl md:text-5xl font-bold mt-2 text-primary text-glow-primary">
             SURVIVAL ANALYSIS
           </h3>
-          <p className="text-muted-foreground text-primary/80">
+          <p className="text-sm text-muted-foreground text-primary/80 mt-2">
             MANUAL DATA COLLECTION AND ASSESSMENT
           </p>
         </div>
