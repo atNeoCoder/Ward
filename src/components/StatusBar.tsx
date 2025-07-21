@@ -19,7 +19,7 @@ import {
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from './ui/dialog';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
-import { Switch } from './ui/switch';
+import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 
 
 interface StatusBarProps {
@@ -110,25 +110,35 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                     <div className="space-y-4 py-4">
                         {/* Connection Mode Section */}
                         <div className="space-y-3">
-                           <h3 className="text-lg font-headline text-accent">Connection Mode</h3>
-                            <div className="flex items-center justify-between bg-input p-3 rounded-md">
-                               <div className='flex items-center gap-2'>
-                                  {isOnline ? <Wifi className="h-5 w-5 text-primary" /> : <WifiOff className="h-5 w-5 text-destructive" />}
-                                  <div>
-                                    <Label htmlFor="online-mode" className={cn("font-semibold", isOnline ? "text-primary" : "text-destructive")}>
-                                      {isOnline ? "Online Mode" : "Offline Mode"}
-                                    </Label>
-                                    <p className="text-xs text-muted-foreground">
-                                      {isOnline ? "Using Gemini model via API." : "Using local Gemma model."}
-                                    </p>
-                                  </div>
-                               </div>
-                                <Switch
-                                    id="online-mode"
-                                    checked={isOnline}
-                                    onCheckedChange={setIsOnline}
-                                />
-                            </div>
+                           <h3 className="text-lg font-headline text-accent">AI Model Selection</h3>
+                            <RadioGroup
+                                value={isOnline ? 'online' : 'offline'}
+                                onValueChange={(value) => setIsOnline(value === 'online')}
+                                className="space-y-2"
+                            >
+                                <Label htmlFor="online-mode" className="flex items-start gap-4 space-y-1 bg-input p-3 rounded-md cursor-pointer has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:ring-1 has-[[data-state=checked]]:ring-primary border border-transparent">
+                                    <RadioGroupItem value="online" id="online-mode" className="mt-1"/>
+                                    <div className="grid gap-1.5 leading-none">
+                                        <span className="font-semibold text-primary flex items-center gap-2">
+                                            <Wifi className="h-4 w-4" /> Online Mode (Gemini)
+                                        </span>
+                                        <span className="text-xs text-muted-foreground">
+                                            Uses the latest Gemini model via API for the highest quality analysis. Requires an internet connection.
+                                        </span>
+                                    </div>
+                                </Label>
+                                <Label htmlFor="offline-mode" className="flex items-start gap-4 space-y-1 bg-input p-3 rounded-md cursor-pointer has-[[data-state=checked]]:border-destructive has-[[data-state=checked]]:ring-1 has-[[data-state=checked]]:ring-destructive border border-transparent">
+                                    <RadioGroupItem value="offline" id="offline-mode" className="mt-1"/>
+                                    <div className="grid gap-1.5 leading-none">
+                                         <span className="font-semibold text-destructive flex items-center gap-2">
+                                            <WifiOff className="h-4 w-4" /> Offline Mode (Gemma)
+                                        </span>
+                                        <span className="text-xs text-muted-foreground">
+                                            Uses the onboard Gemma model for analysis without an internet connection. Ensures functionality anywhere.
+                                        </span>
+                                    </div>
+                                </Label>
+                            </RadioGroup>
                         </div>
 
 
@@ -226,3 +236,5 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
     </>
   );
 }
+
+    
