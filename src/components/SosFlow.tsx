@@ -65,20 +65,19 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading }: SosFl
       } catch (analysisError: any) {
         // This catch block handles failures specifically from the AI analysis.
         console.error('AI Analysis in SOS Flow failed:', analysisError);
-        const errorMessage = analysisError.message || 'An unknown error occurred.';
-         if (errorMessage.includes('429')) {
-             toast({
-              title: 'Analysis Failed: API Rate Limit',
-              description: 'Online model quota exceeded. The video was saved. You can try running "Survival Analysis" in Offline Mode.',
-              variant: 'destructive',
-            });
-          } else {
-             toast({
-              title: 'Analysis Failed',
-              description: 'Could not generate report, but the video was saved. You can try again later from the Analysis page.',
-              variant: 'destructive',
-            });
-          }
+        
+        const failureItem: Omit<DataItem, 'id' | 'timestamp'> = {
+          type: 'hint',
+          content: '<span class="text-destructive font-semibold">AI ANALYSIS FAILED</span>. All AI models were unreachable. The video was saved and the distress signal was sent.',
+          name: 'Analysis Failure'
+        };
+        addDataItem(failureItem);
+
+        toast({
+          title: 'AI Analysis Failed',
+          description: 'Could not generate report, but the distress signal was sent and video was saved. You can try running a manual analysis later.',
+          variant: 'destructive',
+        });
       }
       
     } catch (error: any) {

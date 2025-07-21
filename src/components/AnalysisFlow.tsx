@@ -102,19 +102,20 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
     } catch (error: any) {
       console.error('Analysis failed:', error);
       const errorMessage = error.message || 'An unknown error occurred.';
-      if (errorMessage.includes('429')) {
-         toast({
-          title: 'API Rate Limit Exceeded',
-          description: 'You have exceeded the request limit for the online model. Please switch to Offline Mode in settings and try again.',
-          variant: 'destructive',
-        });
-      } else {
-        toast({
-          title: 'Analysis Failed',
-          description: 'Could not generate survival report. Please try again.',
-          variant: 'destructive',
-        });
-      }
+
+      const failureItem: Omit<DataItem, 'id' | 'timestamp'> = {
+        type: 'hint',
+        content: '<span class="text-destructive font-semibold">ANALYSIS FAILED</span>. All AI models were unreachable. The collected data has been saved. You can try again later.',
+        name: 'Analysis Failure'
+      };
+      addDataItem(failureItem);
+      
+      toast({
+        title: 'Analysis Failed',
+        description: 'Could not generate survival report. Both primary and fallback AI models were unreachable. Please check your connection or try again later.',
+        variant: 'destructive',
+      });
+
     } finally {
         setLoading(false);
     }
