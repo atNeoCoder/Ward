@@ -173,12 +173,15 @@ export function MediaCaptureDialog({
       if (mode === 'video' || mode === 'voice') {
         stopAndProcessRecording();
       } else if (mode === 'photo') { 
-          toast({
-              title: 'Photo Canceled',
-              description: 'Camera was closed due to inactivity.',
-              variant: 'default'
-          })
-          handleClose();
+          // Only auto-close if the user hasn't taken a photo yet.
+          if (!isCancelledRef.current) {
+            toast({
+                title: 'Photo Canceled',
+                description: 'Camera was closed due to inactivity.',
+                variant: 'default'
+            });
+            handleClose();
+          }
       }
     } else {
       countdownTimerRef.current = setTimeout(() => setCountdown((c) => c - 1), 1000);
@@ -210,27 +213,29 @@ export function MediaCaptureDialog({
     const [h, s] = primaryColorHsl.split(' ').map(parseFloat);
 
     const draw = () => {
-        if (!analyserRef.current || !canvasCtx || !audioVisualizerRef.current) return;
-        visualizerFrameRef.current = requestAnimationFrame(draw);
-        analyserRef.current.getByteFrequencyData(dataArray);
+      if (!analyserRef.current || !canvasCtx || !audioVisualizerRef.current) return;
+      visualizerFrameRef.current = requestAnimationFrame(draw);
+      analyserRef.current.getByteFrequencyData(dataArray);
 
-        canvasCtx.fillStyle = 'hsl(var(--background))';
-        canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+      canvasCtx.fillStyle = 'hsl(var(--background))';
+      canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const barWidth = (canvas.width / 64); // We'll draw 64 bars
+      let x = 0;
+      
+      // Use a logarithmic scale to pick frequency bins, which is more natural for audio visualization.
+      for (let i = 0; i < 64; i++) {
+        // Calculate the index in the dataArray on a logarithmic scale
+        const index = Math.floor(Math.pow(bufferLength, i / 64) - 1);
+        const barHeight = (dataArray[index] / 255) * canvas.height;
         
-        const barWidth = (canvas.width / bufferLength); 
-        let barHeight;
-        let x = 0;
+        const lightness = 30 + (barHeight / canvas.height) * 40; // from 30% to 70%
         
-        for(let i = 0; i < bufferLength; i++) {
-            barHeight = dataArray[i] / 2;
-            
-            const lightness = 30 + (barHeight / 128) * 40; // from 30% to 70%
-            
-            canvasCtx.fillStyle = `hsl(${h}, ${s}%, ${lightness}%)`;
-            canvasCtx.fillRect(x, (canvas.height - barHeight) / 2, barWidth, barHeight);
-            
-            x += barWidth + 1;
-        }
+        canvasCtx.fillStyle = `hsl(${h}, ${s}%, ${lightness}%)`;
+        canvasCtx.fillRect(x, (canvas.height - barHeight) / 2, barWidth - 1, barHeight);
+        
+        x += barWidth;
+      }
     };
     draw();
   }
@@ -243,7 +248,11 @@ export function MediaCaptureDialog({
 
   const startRecording = (stream: MediaStream) => {
     try {
-        mediaRecorderRef.current = new MediaRecorder(stream);
+        const mimeType = mode === 'video' ? 'video/webm' : 'audio/webm';
+        if (!MediaRecorder.isTypeSupported(mimeType)) {
+          console.warn(`${mimeType} not supported, falling back to default`);
+        }
+        mediaRecorderRef.current = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported(mimeType) ? mimeType : undefined });
     } catch (e) {
         console.error("Error creating MediaRecorder:", e);
         toast({
@@ -263,11 +272,7 @@ export function MediaCaptureDialog({
     };
 
     mediaRecorderRef.current.onstop = () => {
-      if (isCancelledRef.current) {
-        return;
-      }
-      
-      if (recordedChunksRef.current.length === 0) {
+      if (isCancelledRef.current || recordedChunksRef.current.length === 0) {
         onCapture(null);
         handleClose(true);
         return;
@@ -277,7 +282,6 @@ export function MediaCaptureDialog({
       const blob = new Blob(recordedChunksRef.current, { type: mimeType });
       recordedChunksRef.current = [];
       const reader = new FileReader();
-      reader.readAsDataURL(blob);
       
       reader.onloadend = () => {
         const base64Data = reader.result as string;
@@ -289,12 +293,15 @@ export function MediaCaptureDialog({
         onCapture(null);
         handleClose(true);
       }
+
+      reader.readAsDataURL(blob);
     };
 
     mediaRecorderRef.current.start();
   };
 
   const takePhoto = () => {
+    isCancelledRef.current = true; // Prevents inactivity timeout from firing
     stopCountdown();
     if (videoRef.current && canvasRef.current) {
       const video = videoRef.current;
@@ -399,26 +406,16 @@ export function MediaCaptureDialog({
                     <Button onClick={takePhoto} className="w-48 h-12 text-lg" disabled={!hasPermission}>Take Photo</Button>
                 </div>
             )}
-            {mode === 'video' && (
+            {(mode === 'video' || mode === 'voice') && (
                  <div className="flex w-full justify-center gap-4">
                     <Button variant="outline" onClick={() => handleClose()} className="w-48 h-12 text-lg" disabled={!hasPermission}>
-                        Cancel Scan
+                        Cancel
                     </Button>
                     {!hideStopButton && (
                       <Button onClick={stopAndProcessRecording} disabled={!hasStarted || !hasPermission} className="w-48 h-12 text-lg">
                         Stop & Save
                       </Button>
                     )}
-                </div>
-            )}
-            {mode === 'voice' && (
-                <div className="flex w-full justify-center gap-4">
-                    <Button variant="outline" onClick={() => handleClose()} className="w-48 h-12 text-lg" disabled={!hasPermission}>
-                        Cancel
-                    </Button>
-                    <Button onClick={stopAndProcessRecording} disabled={!hasStarted || !hasPermission} className="w-48 h-12 text-lg">
-                       Stop & Save
-                    </Button>
                 </div>
             )}
         </DialogFooter>
