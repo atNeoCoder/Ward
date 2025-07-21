@@ -22,15 +22,15 @@ export function StatusBar({ onReset, showReset, isOnline }: StatusBarProps) {
         )}>
            {isOnline ? (
               <>
-                <span>INTERNET: ON</span>
-                <span className="ml-2 md:ml-4">MOBILE: ON</span>
-                <span className="ml-2 md:ml-4">AI: GEMINI</span>
+                <span>INTERNET: <span className="font-bold">ON</span></span>
+                <span className="ml-2 md:ml-4">MOBILE: <span className="font-bold">ON</span></span>
+                <span className="ml-2 md:ml-4">AI: <span className="font-bold">GEMINI</span></span>
               </>
             ) : (
               <>
-                <span>INTERNET: OFF</span>
-                <span className="ml-2 md:ml-4">MOBILE: OFF</span>
-                <span className="ml-2 md:ml-4">AI: GEMMA</span>
+                <span>INTERNET: <span className="font-bold">OFF</span></span>
+                <span className="ml-2 md:ml-4">MOBILE: <span className="font-bold">OFF</span></span>
+                <span className="ml-2 md:ml-4">AI: <span className="font-bold">GEMMA</span></span>
               </>
             )}
         </div>

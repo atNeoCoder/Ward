@@ -66,8 +66,8 @@ export function CommandModule({
             isShrunken ? 'opacity-0 scale-50' : 'opacity-100'
           )}
         >
-          <AlertTriangle className="h-16 w-16 mx-auto text-destructive text-glow-destructive" />
-          <h2 className="font-headline text-4xl md:text-5xl font-bold mt-4 text-destructive text-glow-destructive">
+          <AlertTriangle className="h-12 w-12 mx-auto text-destructive text-glow-destructive" />
+          <h2 className="font-headline text-2xl md:text-3xl font-bold mt-4 text-destructive text-glow-destructive">
             SOS SCAN
           </h2>
           <p className="text-sm text-destructive text-glow-destructive mt-2">
@@ -94,8 +94,8 @@ export function CommandModule({
             isShrunken ? 'opacity-0 scale-50' : 'opacity-100'
           )}
         >
-          <BotMessageSquare className="h-10 w-10 mx-auto text-primary text-glow-primary" />
-          <h3 className="font-headline text-4xl md:text-5xl font-bold mt-2 text-primary text-glow-primary">
+          <BotMessageSquare className="h-12 w-12 mx-auto text-primary text-glow-primary" />
+          <h3 className="font-headline text-2xl md:text-3xl font-bold mt-2 text-primary text-glow-primary">
             SURVIVAL ANALYSIS
           </h3>
           <p className="text-sm text-muted-foreground text-primary/80 mt-2">
