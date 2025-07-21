@@ -224,7 +224,7 @@ export function MediaCaptureDialog({
     const source = audioContext.createMediaStreamSource(stream);
     source.connect(analyser);
 
-    analyser.fftSize = 512; 
+    analyser.fftSize = 256; 
     const bufferLength = analyser.frequencyBinCount;
     dataArrayRef.current = new Uint8Array(bufferLength);
     prevFrequencyDataRef.current = [];
@@ -256,14 +256,14 @@ export function MediaCaptureDialog({
         for (let i = 0; i < barCount; i++) {
             const logIndex = getLogFrequencyIndex(i, barCount, analyser.fftSize, audioContext.sampleRate);
             let value = rawData[logIndex] || 0;
-            const frequencyBoost = 1 + (i / barCount) * 2.5;
-            const smoothing = Math.sin((i / barCount) * Math.PI) * 0.7 + 0.3;
+            const frequencyBoost = 1 + Math.pow(i / barCount, 2) * 1.5 + Math.random() * 0.2;
+            const smoothing = Math.sin((i / barCount) * Math.PI) * 0.6 + 0.4;
             enhanced[i] = Math.min(255, value * frequencyBoost * smoothing);
         }
         return enhanced;
     };
     
-    const smoothFrequencyData = (current: number[], previous: number[], smoothingFactor: number = 0.8) => {
+    const smoothFrequencyData = (current: number[], previous: number[], smoothingFactor: number = 0.7) => {
         if (!previous || previous.length !== current.length) {
             return current;
         }
@@ -312,7 +312,7 @@ export function MediaCaptureDialog({
 
       for (let i = 0; i < barCount; i++) {
           const value = smoothedData[i] || 0;
-          const normalizedValue = value / 256;
+          const normalizedValue = value / 256; // Value is between 0 and 1
           const barHeight = canvas.height * normalizedValue;
           
           const x = i * barWidth + barSpacing/2;
@@ -321,7 +321,7 @@ export function MediaCaptureDialog({
           const gradient = ctx.createLinearGradient(x, canvas.height, x, y);
           gradient.addColorStop(0, secondaryColor);
           gradient.addColorStop(0.5, primaryColor);
-          gradient.addColorStop(1, `hsla(${primaryHsl} / 0.6)`);
+          gradient.addColorStop(1, `hsla(${primaryHsl} / 0.4)`);
           
           ctx.fillStyle = gradient;
           ctx.fillRect(x, y, effectiveBarWidth, barHeight);
@@ -505,16 +505,26 @@ export function MediaCaptureDialog({
                     <Button onClick={takePhoto} className="w-48 h-12 text-lg" disabled={!hasPermission}>Take Photo</Button>
                 </div>
             )}
-            {(mode === 'video' || mode === 'voice') && (
+            {(mode === 'video') && (
                  <div className="flex w-full justify-center gap-4">
                     <Button variant="outline" onClick={() => handleClose()} className="w-48 h-12 text-lg" disabled={!hasPermission}>
-                        Cancel
+                        Cancel Scan
                     </Button>
                     {!hideStopButton && (
                       <Button onClick={stopAndProcessRecording} disabled={!hasStarted || !hasPermission} className="w-48 h-12 text-lg">
                         Stop & Save
                       </Button>
                     )}
+                </div>
+            )}
+            {(mode === 'voice') && (
+                 <div className="flex w-full justify-center gap-4">
+                    <Button variant="outline" onClick={() => handleClose()} className="w-48 h-12 text-lg" disabled={!hasPermission}>
+                        Cancel
+                    </Button>
+                     <Button onClick={stopAndProcessRecording} disabled={!hasStarted || !hasPermission} className="w-48 h-12 text-lg">
+                        Stop & Save
+                      </Button>
                 </div>
             )}
         </DialogFooter>
