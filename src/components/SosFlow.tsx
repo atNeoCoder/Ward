@@ -59,9 +59,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
 
             if (videoRef.current) {
                 videoRef.current.srcObject = stream;
-                videoRef.current.onloadedmetadata = () => {
-                  videoRef.current?.play().catch(e => console.error("Video play failed:", e));
-                };
+                // Defer playing to onloadedmetadata event listener to avoid race conditions
             }
             
             setStage('scanning'); // Move to scanning stage immediately after getting permission
@@ -144,6 +142,27 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
     }
     return () => clearTimeout(timer);
   }, [stage, countdown, hasCameraPermission]);
+  
+  useEffect(() => {
+    const videoElement = videoRef.current;
+    if (stage === 'scanning' && videoElement && videoElement.srcObject) {
+      const handleCanPlay = () => {
+        videoElement.play().catch(e => console.error("Video play failed:", e));
+      };
+      
+      videoElement.addEventListener('canplay', handleCanPlay);
+
+      // Sometimes canplay doesn't fire if the video is already ready
+      if (videoElement.readyState >= 3) { // HAVE_FUTURE_DATA
+        handleCanPlay();
+      }
+
+      return () => {
+        videoElement.removeEventListener('canplay', handleCanPlay);
+      };
+    }
+  }, [stage]);
+
 
   useEffect(() => {
     // Cleanup stream on component unmount
@@ -160,7 +179,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
         {stage === 'scanning' && (
             <>
                 <div className="w-full max-w-md aspect-video rounded-md overflow-hidden mb-4 hud-border border-destructive/50">
-                    <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+                    <video ref={videoRef} className="w-full h-full object-cover bg-black" muted playsInline />
                 </div>
                 
                 {hasCameraPermission === false && (
@@ -186,7 +205,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
                 <Loader2 className="h-16 w-16 animate-spin text-glow-destructive" />
                 <p className="mt-4 font-headline text-2xl">ANALYZING THREATS...</p>
                 <p className="text-muted-foreground">The AI is assessing your immediate environment.</p>
-                <p className="mt-2 text-sm text-foreground/50">Using model: {isOnline ? 'Gemini' : 'Gemma'}</p>
+                <p className="mt-2 text-sm text-foreground/50">Using model: {isOnline ? 'GEMINI' : 'GEMMA'}</p>
             </div>
         )}
       </div>
@@ -200,7 +219,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
                 <BotMessageSquare className="h-10 w-10 text-destructive text-glow-destructive" />
                 <div>
                     <CardTitle className="font-headline text-3xl text-destructive text-glow-destructive">Emergency Assessment</CardTitle>
-                    <CardDescription className="text-destructive/80">Immediate AI-generated survival tips. Model: {isOnline ? 'Gemini' : 'Gemma'}</CardDescription>
+                    <CardDescription className="text-destructive/80">Immediate AI-generated survival tips. Model: {isOnline ? 'GEMINI' : 'GEMMA'}</CardDescription>
                 </div>
             </CardHeader>
             <CardContent className="space-y-6">
