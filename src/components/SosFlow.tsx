@@ -65,7 +65,9 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
         setHasCameraPermission(true);
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
-          videoRef.current.play().catch(e => console.error("Video play failed:", e));
+          videoRef.current.onloadedmetadata = () => {
+            videoRef.current?.play().catch(e => console.error("Video play failed:", e));
+          }
         }
         startRecording(stream);
       } catch (error) {
