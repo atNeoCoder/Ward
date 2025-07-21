@@ -63,33 +63,47 @@ export default function Home() {
   return (
     <div className="flex flex-col h-svh bg-background font-body text-foreground/90 overflow-hidden">
       <StatusBar isOnline={isOnline} />
-      <main className="flex-grow flex flex-col overflow-hidden relative p-2 md:p-4 gap-2 md:gap-4">
-        
-        {isActionActive && (
-           <div className="flex-shrink-0">
-             <CommandModule
-                isShrunken={true}
-                onSosClick={handleSos}
-                onAnalysisClick={handleAnalysis}
-             />
-           </div>
-        )}
-
-        <Feed
-          activeFlow={view}
-          dataItems={dataItems}
-          setDataItems={setDataItems}
-          addDataItem={addDataItem}
-          isOnline={isOnline}
-          onSosComplete={handleReset}
-        />
-        
-        {!isActionActive && (
-          <CommandModule
-            isShrunken={false}
-            onSosClick={handleSos}
-            onAnalysisClick={handleAnalysis}
-          />
+      
+      <main className="flex-1 flex flex-col overflow-hidden p-2 md:p-4 gap-2 md:gap-4 relative">
+        {isActionActive ? (
+          <>
+            <div className="flex-shrink-0">
+                <CommandModule
+                    isShrunken={true}
+                    onSosClick={handleSos}
+                    onAnalysisClick={handleAnalysis}
+                />
+            </div>
+            <Feed
+                activeFlow={view}
+                dataItems={dataItems}
+                setDataItems={setDataItems}
+                addDataItem={addDataItem}
+                isOnline={isOnline}
+                onSosComplete={handleReset}
+            />
+          </>
+        ) : (
+          <>
+            {/* Static layout for 'ready' view */}
+            <div className="absolute top-2 md:top-4 left-2 md:left-4 right-2 md:right-4">
+                 <Feed
+                    activeFlow={view}
+                    dataItems={dataItems}
+                    setDataItems={setDataItems}
+                    addDataItem={addDataItem}
+                    isOnline={isOnline}
+                    onSosComplete={handleReset}
+                />
+            </div>
+            <div className="flex-1 flex flex-col pt-28 md:pt-32">
+                <CommandModule
+                    isShrunken={false}
+                    onSosClick={handleSos}
+                    onAnalysisClick={handleAnalysis}
+                />
+            </div>
+          </>
         )}
       </main>
     </div>
