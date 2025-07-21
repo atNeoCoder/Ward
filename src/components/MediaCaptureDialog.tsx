@@ -169,11 +169,12 @@ export function MediaCaptureDialog({
   useEffect(() => {
     if (!open) return;
 
-    const hasPermission = (mode === 'video' || mode === 'photo') 
-      ? hasCameraPermission !== false 
-      : hasMicPermission !== false;
+    const hasCamera = hasCameraPermission !== false && hasCameraPermission !== null;
+    const hasMic = hasMicPermission !== false && hasMicPermission !== null;
 
-    if (hasPermission && (hasCameraPermission !== null || hasMicPermission !== null)) {
+    const hasRequiredPermission = (mode === 'photo' || mode === 'video') ? hasCamera : hasMic;
+
+    if (hasRequiredPermission) {
       if (countdown <= 0) {
         stopCountdown();
         if (mode === 'video' || mode === 'voice') {
@@ -346,6 +347,8 @@ export function MediaCaptureDialog({
 
   const showVideo = mode === 'photo' || mode === 'video';
   const hasStarted = (mode === 'video' && countdown < VIDEO_CAPTURE_DURATION_SECONDS) || (mode === 'voice' && countdown < VOICE_CAPTURE_DURATION_SECONDS);
+
+  const hasPermission = (mode === 'photo' || mode === 'video') ? hasCameraPermission !== false : hasMicPermission !== false;
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleCancel()}>
