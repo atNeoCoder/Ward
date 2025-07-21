@@ -19,10 +19,10 @@ interface AnalysisFlowProps {
   setDataItems: React.Dispatch<React.SetStateAction<DataItem[]>>;
   addDataItem: (item: Omit<DataItem, 'id'>) => void;
   isOnline: boolean;
+  setLoading: (isLoading: boolean) => void;
 }
 
-export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }: AnalysisFlowProps) {
-  const [isLoading, setIsLoading] = useState(false);
+export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline, setLoading }: AnalysisFlowProps) {
   const [currentText, setCurrentText] = useState('');
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
@@ -87,7 +87,7 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }:
       return;
     }
 
-    setIsLoading(true);
+    setLoading(true);
 
     const input: SurvivalReportInput = {
       photoDataUris: dataItems.filter(d => d.type === 'photo').map(d => d.content),
@@ -112,7 +112,7 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }:
         variant: 'destructive',
       });
     } finally {
-        setIsLoading(false);
+        setLoading(false);
     }
   };
   

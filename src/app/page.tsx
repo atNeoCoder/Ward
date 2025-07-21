@@ -36,7 +36,7 @@ export default function Home() {
         ...item
       };
       // Add new item to the top of the list
-      return [newItem, ...prevItems.filter(i => i.type !== 'hint')];
+      return [newItem, ...prevItems];
     });
   }, []);
 
@@ -68,10 +68,11 @@ export default function Home() {
       case 'analysis':
         return (
           <AnalysisFlow
-            dataItems={dataItems.filter(i => i.type !== 'result')}
+            dataItems={dataItems.filter(i => ['photo', 'video', 'text', 'voice'].includes(i.type))}
             setDataItems={setDataItems}
             addDataItem={addDataItem}
             isOnline={isOnline}
+            setLoading={(isLoading) => setActiveFlow(isLoading ? 'loading' : 'analysis')}
           />
         );
        case 'loading':
@@ -88,17 +89,19 @@ export default function Home() {
       case 'ready':
       default:
         // When ready, we show the command module. The layout CSS handles the sizing.
-        return <CommandModule
-                  isFeedExpanded={isFeedExpanded}
-                  onSosClick={() => handleFlowStart('sos')}
-                  onAnalysisClick={() => handleFlowStart('analysis')}
-                />;
+        return null;
     }
   };
 
-  // The SOS flow and loading screens are full-screen overlays.
-  if (activeFlow === 'sos' || activeFlow === 'loading') {
-    return renderActiveFlow();
+  if (activeFlow === 'sos') {
+    return (
+      <SosFlow
+        onComplete={resetFlow}
+        addDataItem={addDataItem}
+        isOnline={isOnline}
+        setLoading={(isLoading) => setActiveFlow(isLoading ? 'loading' : 'sos')}
+      />
+    );
   }
 
   return (
@@ -120,26 +123,37 @@ export default function Home() {
 
         {/* This container holds the active flow OR the large command module */}
         <div className={cn(
-          "flex flex-col transition-all duration-500 min-h-0",
-          // When feed is collapsed, this area grows to fill space
-          !isFeedExpanded ? "flex-1" : "flex-shrink-0",
-          // When a flow is active, it needs to be scrollable
-          activeFlow === 'analysis' && "flex-1 overflow-y-auto"
+            "flex flex-col transition-all duration-500 min-h-0",
+            // When feed is collapsed, this area grows to fill space
+            !isFeedExpanded && activeFlow === 'ready' ? "flex-1" : "flex-shrink-0",
+             // When a flow is active, it needs to be scrollable
+            activeFlow === 'analysis' && "flex-1 overflow-y-auto"
         )}>
            {activeFlow === 'analysis' ? (
              <AnalysisFlow
-                dataItems={dataItems.filter(i => i.type !== 'result')}
+                dataItems={dataItems.filter(i => ['photo', 'video', 'text', 'voice'].includes(i.type))}
                 setDataItems={setDataItems}
                 addDataItem={addDataItem}
                 isOnline={isOnline}
+                setLoading={(isLoading) => setActiveFlow(isLoading ? 'loading' : 'analysis')}
               />
-           ) : (
-            <CommandModule
-              isFeedExpanded={isFeedExpanded}
-              onSosClick={() => handleFlowStart('sos')}
-              onAnalysisClick={() => handleFlowStart('analysis')}
-            />
-          )}
+           ) : activeFlow === 'loading' ? (
+              <div className="w-full h-full flex flex-col items-center justify-center bg-black/50 rounded-lg hud-border border-primary/50 animate-in fade-in p-4">
+                <div className="flex flex-col items-center justify-center h-full text-center text-primary">
+                  <Loader2 className="h-16 w-16 animate-spin text-glow-primary" />
+                  <p className="mt-4 font-headline text-2xl">GENERATING REPORT...</p>
+                  <p className="text-muted-foreground">The AI is processing collected data.</p>
+                  <p className="mt-2 text-sm text-foreground/50">Using model: {isOnline ? 'GEMINI' : 'GEMMA'}</p>
+                </div>
+              </div>
+            ) : (
+              <CommandModule
+                isFeedExpanded={isFeedExpanded}
+                onSosClick={() => handleFlowStart('sos')}
+                onAnalysisClick={() => handleFlowStart('analysis')}
+              />
+            )
+          }
         </div>
         
         {/* Always show compact command module at the bottom if in analysis flow */}
