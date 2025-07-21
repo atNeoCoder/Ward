@@ -103,14 +103,15 @@ export default function Home() {
 
         <div className={cn(
             "flex flex-col overflow-y-auto",
-            isFeedExpanded ? 'hidden' : 'flex-1 min-h-0'
+            isFeedExpanded ? 'hidden' : 'flex-1 min-h-0',
+             activeFlow !== 'ready' && 'flex-1'
         )}>
            {renderActiveFlow()}
         </div>
 
         <div className={cn(
             "flex-shrink-0",
-            activeFlow === 'ready' && !isFeedExpanded && 'flex-1 flex flex-col min-h-0'
+             activeFlow === 'ready' && !isFeedExpanded && 'flex-1 flex flex-col min-h-0'
         )}>
             <CommandModule
               isFeedExpanded={activeFlow !== 'ready' || isFeedExpanded}
