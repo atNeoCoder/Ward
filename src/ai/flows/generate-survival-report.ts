@@ -6,11 +6,30 @@
  * @exports generateSurvivalReport - A function that triggers the survival report generation flow.
  * @exports SurvivalReportInput - The input type for the generateSurvivalReport function.
  * @exports SurvivalReportOutput - The output type for the generateSurvivalReport function.
+ * @exports DistressSignalInputSchema - The Zod schema for the distress signal input.
+ * @exports DistressSignalInput - The input type for the sendDistressSignal function.
+ * @exports DistressSignalOutput - The output type for the sendDistressSignal function.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
+// Schema for the distress signal service
+export const DistressSignalInputSchema = z.object({
+  videoDataUri: z.string().describe('A video of the surroundings as a data URI.'),
+  // In a real scenario, you'd also send location, user ID, etc.
+});
+export type DistressSignalInput = z.infer<typeof DistressSignalInputSchema>;
+
+export const DistressSignalOutputSchema = z.object({
+  success: z.boolean(),
+  confirmationId: z.string(),
+  message: z.string(),
+});
+export type DistressSignalOutput = z.infer<typeof DistressSignalOutputSchema>;
+
+
+// Schemas for the survival report generation flow
 const SurvivalReportInputSchema = z.object({
   photoDataUris: z
     .array(z.string())

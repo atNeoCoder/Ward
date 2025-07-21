@@ -1,22 +1,21 @@
 
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import type { SurvivalReportOutput } from '@/ai/flows/generate-survival-report';
-import { generateSurvivalReport } from '@/ai/flows/generate-survival-report';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2 } from 'lucide-react';
 import type { DataItem } from './Feed';
 import { MediaCaptureDialog } from './MediaCaptureDialog';
+import { generateSurvivalReport } from '@/ai/flows/generate-survival-report';
+import { sendDistressSignal } from '@/services/rescue';
+import type { DistressSignalInput, DistressSignalOutput } from '@/ai/flows/generate-survival-report';
 
 interface SosFlowProps {
   onComplete: () => void;
   addDataItem: (item: Omit<DataItem, 'id'>) => void;
   isOnline: boolean;
+  setLoading: (isLoading: boolean) => void;
 }
 
-export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
-  const [isLoading, setIsLoading] = useState(false);
+export function SosFlow({ onComplete, addDataItem, isOnline, setLoading }: SosFlowProps) {
   const { toast } = useToast();
 
   const handleVideoCaptured = async (videoDataUri: string | null) => {
@@ -25,7 +24,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
       return;
     }
 
-    setIsLoading(true);
+    setLoading(true);
 
     const sosDataItem: Omit<DataItem, 'id'> = {
       type: 'video',
@@ -35,6 +34,16 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
     addDataItem(sosDataItem);
 
     try {
+      // Step 1: Simulate sending distress signal
+      const rescueResponse = await sendDistressSignal({ videoDataUri });
+      const rescueDataItem: Omit<DataItem, 'id'> = {
+        type: 'hint', // Use hint to make it stand out
+        content: `<span class="text-destructive font-semibold">DISTRESS SIGNAL SENT</span>. Confirmation ID: ${rescueResponse.confirmationId}. Awaiting analysis.`,
+        name: 'Distress Signal Confirmation'
+      };
+      addDataItem(rescueDataItem);
+
+      // Step 2: Generate survival report
       const analysisResult = await generateSurvivalReport(
         {
           videoDataUris: [videoDataUri],
@@ -49,37 +58,27 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
         resultData: analysisResult,
       };
       addDataItem(resultItem);
+
     } catch (error) {
-      console.error('SOS Analysis failed:', error);
+      console.error('SOS Flow failed:', error);
       toast({
-        title: 'Analysis Failed',
-        description: 'Could not generate emergency assessment. Please check your connection.',
+        title: 'SOS Flow Failed',
+        description: 'Could not complete the emergency protocol. Please check your connection and try again.',
         variant: 'destructive',
       });
     } finally {
-      setIsLoading(false);
+      setLoading(false);
       onComplete();
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="w-full h-full flex flex-col items-center justify-center bg-black/50 rounded-lg hud-border border-destructive animate-in fade-in p-4">
-        <div className="flex flex-col items-center justify-center h-full text-center text-destructive">
-          <Loader2 className="h-16 w-16 animate-spin text-glow-destructive" />
-          <p className="mt-4 font-headline text-2xl">ANALYZING THREATS...</p>
-          <p className="text-muted-foreground">The AI is assessing your immediate environment.</p>
-          <p className="mt-2 text-sm text-foreground/50">Using model: {isOnline ? 'GEMINI' : 'GEMMA'}</p>
-        </div>
-      </div>
-    );
-  }
-
+  // The entire flow is now handled within the MediaCaptureDialog callbacks.
+  // This component just triggers the dialog.
   return (
     <MediaCaptureDialog
       mode="video"
       open={true} // The presence of SosFlow component triggers the dialog
-      onClose={onComplete}
+      onClose={onComplete} // If user closes dialog, complete the flow
       onCapture={handleVideoCaptured}
       title="SOS Scan"
       description="This will begin a 5-second video recording for threats and resources. This is a simulation and will NOT contact emergency services."
