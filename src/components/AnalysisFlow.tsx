@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import type { SurvivalReportInput, SurvivalReportOutput } from '@/ai/flows/generate-survival-report';
 import { generateSurvivalReport } from '@/ai/flows/generate-survival-report';
 import { Button } from '@/components/ui/button';
@@ -10,8 +10,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Trash2, Video } from 'lucide-react';
 import type { DataItem } from './Feed';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import Image from 'next/image';
+import { MediaCaptureDialog } from './MediaCaptureDialog';
 
 interface AnalysisFlowProps {
   dataItems: DataItem[];
@@ -28,40 +29,6 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }:
   const [viewingItem, setViewingItem] = useState<DataItem | null>(null);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    let stream: MediaStream | null = null;
-    if (isCameraOpen) {
-      const getCameraPermission = async () => {
-        try {
-          stream = await navigator.mediaDevices.getUserMedia({ video: true });
-          if (videoRef.current) {
-            videoRef.current.srcObject = stream;
-            videoRef.current.play();
-          }
-        } catch (error) {
-          console.error('Error accessing camera:', error);
-          toast({
-            variant: 'destructive',
-            title: 'Camera Access Denied',
-            description: 'Please enable camera permissions in your browser settings.',
-          });
-          setIsCameraOpen(false);
-        }
-      };
-      getCameraPermission();
-    }
-    
-    return () => {
-        if(videoRef.current && videoRef.current.srcObject) {
-            const stream = videoRef.current.srcObject as MediaStream;
-            stream.getTracks().forEach(track => track.stop());
-            videoRef.current.srcObject = null;
-        }
-    }
-  }, [isCameraOpen, toast]);
 
   const handleAddItem = (type: DataItem['type'], content: string, name?: string) => {
     if (type === 'text' && !content.trim()) return;
@@ -95,21 +62,13 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }:
     }
   };
   
-  const takePhoto = () => {
-    if (videoRef.current && canvasRef.current) {
-        const video = videoRef.current;
-        const canvas = canvasRef.current;
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        const context = canvas.getContext('2d');
-        if(context) {
-            context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
-            const dataUri = canvas.toDataURL('image/jpeg');
-            handleAddItem('photo', dataUri, `Snapshot - ${new Date().toLocaleString()}`);
-            setIsCameraOpen(false);
-        }
+  const handlePhotoCaptured = (photoDataUri: string | null) => {
+    setIsCameraOpen(false); // Close the dialog regardless of outcome
+    if(photoDataUri) {
+      handleAddItem('photo', photoDataUri, `Snapshot - ${new Date().toLocaleString()}`);
     }
   }
+
 
   const removeItem = (id: string) => {
     setDataItems(prevItems => prevItems.filter(item => item.id !== id));
@@ -163,6 +122,18 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }:
 
   return (
     <div className="space-y-4 animate-in fade-in">
+        {isCameraOpen && (
+            <MediaCaptureDialog 
+                mode="photo"
+                open={isCameraOpen}
+                onClose={() => setIsCameraOpen(false)}
+                onCapture={handlePhotoCaptured}
+                title="Take Photo"
+                description="The camera will close in 5 seconds if no action is taken."
+                helperText="Capture a clear image of your surroundings or items of interest."
+            />
+        )}
+
         {analysisResults.length > 0 && (
             <div className="space-y-4">
                 {analysisResults.map(resultItem => {
@@ -236,22 +207,6 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }:
           </CardContent>
         </Card>
       </div>
-
-      <Dialog open={isCameraOpen} onOpenChange={setIsCameraOpen}>
-        <DialogContent className="max-w-3xl hud-border">
-            <DialogHeader>
-                <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">Camera</DialogTitle>
-            </DialogHeader>
-            <div className='relative'>
-                <video ref={videoRef} className="w-full aspect-video rounded-md bg-black" autoPlay muted playsInline />
-                <canvas ref={canvasRef} className="hidden"></canvas>
-            </div>
-            <DialogFooter>
-                <Button variant="outline" onClick={() => setIsCameraOpen(false)}>Cancel</Button>
-                <Button onClick={takePhoto}>Take Photo</Button>
-            </DialogFooter>
-        </DialogContent>
-      </Dialog>
       
        <Dialog open={isViewerOpen} onOpenChange={setIsViewerOpen}>
         <DialogContent className="max-w-4xl w-full hud-border">

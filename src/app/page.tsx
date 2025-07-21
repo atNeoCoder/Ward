@@ -70,8 +70,7 @@ export default function Home() {
           <SosFlow 
             addDataItem={addDataItem} 
             isOnline={isOnline} 
-            onComplete={handleFlowComplete} 
-            setIsScanning={setIsSosScanning}
+            onComplete={handleFlowComplete}
           />
         );
       case 'analysis':
@@ -89,31 +88,10 @@ export default function Home() {
       default:
         // When ready, the main content area is for the large command module
         // If feed is expanded, this area will be empty (flex-grow-0)
-        return (
-            <div className={cn("flex-1 flex flex-col", isFeedExpanded ? "flex-grow-0" : "min-h-0")}>
-              <CommandModule
-                  isFeedExpanded={isFeedExpanded || activeFlow !== 'ready'}
-                  onSosClick={() => handleFlowStart('sos')}
-                  onAnalysisClick={() => handleFlowStart('analysis')}
-              />
-            </div>
-        );
+        return null;
     }
   };
 
-  // If SOS flow is in scanning/loading stage, render it exclusively.
-  if (isSosScanning) {
-    return (
-      <div className="flex flex-col h-svh bg-background">
-        <SosFlow 
-          addDataItem={addDataItem} 
-          isOnline={isOnline} 
-          onComplete={handleFlowComplete} 
-          setIsScanning={setIsSosScanning}
-        />
-      </div>
-    );
-  }
 
   return (
     <div className="flex flex-col h-svh bg-background font-body text-foreground/90 overflow-hidden">
@@ -141,15 +119,13 @@ export default function Home() {
         </div>
         
         {/* CommandModule is rendered at the bottom only when a flow is active */}
-        {activeFlow !== 'ready' && (
-            <div className="flex-shrink-0">
-                <CommandModule
-                    isFeedExpanded={true} // It should always be compact when a flow is active
-                    onSosClick={() => handleFlowStart('sos')}
-                    onAnalysisClick={() => handleFlowStart('analysis')}
-                />
-            </div>
-        )}
+        <div className="flex-shrink-0">
+            <CommandModule
+                isFeedExpanded={isFeedExpanded || activeFlow !== 'ready'}
+                onSosClick={() => handleFlowStart('sos')}
+                onAnalysisClick={() => handleFlowStart('analysis')}
+            />
+        </div>
       </main>
     </div>
   );

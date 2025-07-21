@@ -1,0 +1,213 @@
+
+'use client';
+
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
+import { Move } from 'lucide-react';
+import { Alert, AlertTitle, AlertDescription as AlertDesc } from './ui/alert';
+
+const CAPTURE_DURATION_SECONDS = 5;
+
+interface MediaCaptureDialogProps {
+  mode: 'photo' | 'video';
+  open: boolean;
+  onClose: () => void;
+  onCapture: (dataUri: string | null) => void;
+  title: string;
+  description: string;
+  helperText: string;
+}
+
+export function MediaCaptureDialog({
+  mode,
+  open,
+  onClose,
+  onCapture,
+  title,
+  description,
+  helperText,
+}: MediaCaptureDialogProps) {
+  const [countdown, setCountdown] = useState(CAPTURE_DURATION_SECONDS);
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const { toast } = useToast();
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordedChunksRef = useRef<Blob[]>([]);
+
+  const handleClose = useCallback(() => {
+    // Stop camera stream tracks
+    if (videoRef.current?.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream;
+      stream.getTracks().forEach((track) => track.stop());
+      videoRef.current.srcObject = null;
+    }
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
+        mediaRecorderRef.current.stop();
+    }
+    mediaRecorderRef.current = null;
+    onClose();
+  }, [onClose]);
+  
+  // Request camera permission and set up stream
+  useEffect(() => {
+    if (!open) return;
+
+    let stream: MediaStream | null = null;
+    const getCamera = async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        setHasCameraPermission(true);
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.onloadedmetadata = () => {
+            videoRef.current?.play().catch((e) => console.error("Video play failed:", e));
+          };
+        }
+        if (mode === 'video') {
+            startRecording(stream);
+        }
+      } catch (error) {
+        console.error('Error accessing camera:', error);
+        setHasCameraPermission(false);
+        toast({
+          variant: 'destructive',
+          title: 'Camera Access Denied',
+          description: 'Please enable camera permissions in your browser settings.',
+        });
+        // Close and signal no capture on error
+        onCapture(null);
+        handleClose();
+      }
+    };
+
+    getCamera();
+
+    return () => {
+      stream?.getTracks().forEach((track) => track.stop());
+    };
+  }, [open, mode, toast, handleClose, onCapture]);
+  
+  // Countdown timer effect
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (open && hasCameraPermission) {
+      if (countdown <= 0) {
+        if (mode === 'video') {
+          // Video recording stops itself via onstop handler
+          if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
+              mediaRecorderRef.current.stop();
+          }
+        } else {
+            // Photo or timeout, just close
+            onCapture(null);
+            handleClose();
+        }
+      } else {
+        timer = setTimeout(() => setCountdown((c) => c - 1), 1000);
+      }
+    }
+    return () => clearTimeout(timer);
+  }, [open, countdown, hasCameraPermission, handleClose, onCapture, mode]);
+
+  const startRecording = (stream: MediaStream) => {
+    mediaRecorderRef.current = new MediaRecorder(stream);
+    recordedChunksRef.current = [];
+
+    mediaRecorderRef.current.ondataavailable = (event) => {
+      if (event.data.size > 0) {
+        recordedChunksRef.current.push(event.data);
+      }
+    };
+
+    mediaRecorderRef.current.onstop = () => {
+      if (recordedChunksRef.current.length === 0) {
+        onCapture(null); // No data was recorded
+        handleClose();
+        return;
+      }
+      const videoBlob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
+      recordedChunksRef.current = [];
+      const reader = new FileReader();
+      reader.readAsDataURL(videoBlob);
+      reader.onloadend = () => {
+        const base64Video = reader.result as string;
+        onCapture(base64Video);
+        handleClose();
+      };
+      reader.onerror = () => {
+        onCapture(null);
+        handleClose();
+      }
+    };
+
+    mediaRecorderRef.current.start();
+  };
+
+  const takePhoto = () => {
+    if (videoRef.current && canvasRef.current) {
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext('2d');
+      if (context) {
+        context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
+        const dataUri = canvas.toDataURL('image/jpeg');
+        onCapture(dataUri);
+        handleClose();
+      } else {
+        onCapture(null);
+        handleClose();
+      }
+    }
+  };
+  
+  const getActionName = () => {
+    if (mode === 'photo') return 'Take Photo';
+    if (countdown > 0) return `Recording... ${countdown}`;
+    return 'Processing...';
+  }
+
+
+  return (
+    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleClose()}>
+      <DialogContent className="max-w-3xl hud-border">
+        <DialogHeader>
+          <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">{title}</DialogTitle>
+          <DialogDescription className="text-muted-foreground">{description}</DialogDescription>
+        </DialogHeader>
+        <div className="relative">
+          <div className="w-full max-w-md aspect-video rounded-md overflow-hidden mx-auto hud-border border-destructive/50">
+            <video ref={videoRef} className="w-full h-full object-cover bg-black" muted playsInline />
+            <canvas ref={canvasRef} className="hidden"></canvas>
+          </div>
+          <div className="flex items-center gap-3 text-foreground/80 bg-black/30 p-3 rounded-lg border border-border max-w-md text-center mt-4 mx-auto">
+            <Move className="h-8 w-8 text-primary flex-shrink-0" />
+            <p className="text-sm">{helperText}</p>
+          </div>
+          {hasCameraPermission === false && (
+            <Alert variant="destructive" className="mt-4 max-w-md mx-auto">
+              <AlertTitle>Camera Access Required</AlertTitle>
+              <AlertDesc>
+                Please allow camera access in your browser to use this feature. You may need to refresh the page.
+              </AlertDesc>
+            </Alert>
+          )}
+          <div className="absolute top-4 right-4 font-mono text-4xl text-destructive text-glow-destructive tabular-nums bg-black/50 px-2 py-1 rounded-md">
+            {countdown}
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => { onCapture(null); handleClose(); }}>
+            Cancel
+          </Button>
+          {mode === 'photo' && <Button onClick={takePhoto}>Take Photo</Button>}
+          {mode === 'video' && <Button disabled>{getActionName()}</Button>}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
