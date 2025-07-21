@@ -121,6 +121,7 @@ const generateSurvivalReportFlow = ai.defineFlow(
     const toolCalls = llmResponse.toolCalls(broadcastShortRangeDistressSignal);
     if (toolCalls.length > 0) {
       const firstCall = toolCalls[0];
+      // The tool's output contains the message to be displayed.
       const message = firstCall.output.message;
       // We append this information to the output schema.
       // The schema was updated to include this optional field.
