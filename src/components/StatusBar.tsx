@@ -21,8 +21,19 @@ export function StatusBar({ onReset, showReset, isOnline }: StatusBarProps) {
           "font-mono text-xs md:text-sm",
            isOnline ? "text-primary/80" : "text-destructive/80"
         )}>
-          <span>CONN: {isOnline ? 'ONLINE' : 'OFFLINE'}</span>
-          <span className="ml-2 md:ml-4">AI: {isOnline ? 'GEMINI' : 'GEMMA'}</span>
+           {isOnline ? (
+              <>
+                <span>INTERNET: ON</span>
+                <span className="ml-2 md:ml-4">MOBILE: ON</span>
+                <span className="ml-2 md:ml-4">AI: GEMINI</span>
+              </>
+            ) : (
+              <>
+                <span>INTERNET: OFF</span>
+                <span className="ml-2 md:ml-4">MOBILE: OFF</span>
+                <span className="ml-2 md:ml-4">AI: GEMMA</span>
+              </>
+            )}
         </div>
       </div>
       <div className="flex items-center gap-4">
