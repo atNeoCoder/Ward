@@ -90,29 +90,10 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                 </ul>
               </div>
 
-              <DialogFooter className="flex-col !justify-start items-start gap-4 pt-4 border-t border-border">
-                <h3 className="font-headline text-lg text-destructive">Danger Zone</h3>
-                 <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                        <Button variant="destructive" className="w-full sm:w-auto">
-                            <Trash2 className="mr-2 h-4 w-4"/> Reset Application Data
-                        </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent className="hud-border border-destructive">
-                      <AlertDialogHeader>
-                        <AlertDialogTitle className="font-headline text-2xl text-destructive text-glow-destructive">Confirm Application Reset</AlertDialogTitle>
-                        <AlertDialogDescription>
-                           This action is irreversible and will permanently delete all recorded data and reset the application to its initial state. Only proceed if you are starting a new scenario.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleReset} className="bg-destructive hover:bg-destructive/90">
-                            Confirm Reset
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
+              <DialogFooter>
+                 <DialogClose asChild>
+                    <Button variant="outline">Close</Button>
+                </DialogClose>
               </DialogFooter>
             </DialogContent>
           </Dialog>
@@ -246,6 +227,30 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                                 </DialogContent>
                             </Dialog>
                         </div>
+                         <div className="space-y-2 pt-4 border-t border-border">
+                            <h3 className="font-headline text-lg text-destructive">Danger Zone</h3>
+                            <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <Button variant="destructive" className="w-full">
+                                        <Trash2 className="mr-2 h-4 w-4"/> Reset Application Data
+                                    </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent className="hud-border border-destructive">
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle className="font-headline text-2xl text-destructive text-glow-destructive">Confirm Application Reset</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                    This action is irreversible and will permanently delete all recorded data and reset the application to its initial state. Only proceed if you are starting a new scenario.
+                                    </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction onClick={handleReset} className="bg-destructive hover:bg-destructive/90">
+                                        Confirm Reset
+                                    </AlertDialogAction>
+                                </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                        </div>
                     </div>
 
                     <DialogFooter>
@@ -265,5 +270,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
     </>
   );
 }
+
+    
 
     
