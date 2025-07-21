@@ -154,7 +154,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
 
                              <Dialog open={isAddContactOpen} onOpenChange={setIsAddContactOpen}>
                                 <DialogTrigger asChild>
-                                    <Button variant="outline" className="w-full" disabled={trustedContacts.length >= 5}>
+                                    <Button variant="default" className="w-full" disabled={trustedContacts.length >= 5}>
                                         <UserPlus className="mr-2" /> Add Trusted Contact
                                     </Button>
                                 </DialogTrigger>
