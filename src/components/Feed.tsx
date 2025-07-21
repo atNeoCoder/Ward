@@ -40,18 +40,25 @@ export function Feed({ activeFlow, dataItems, isExpanded, setIsExpanded }: FeedP
 
   const displayedItems = isExpanded ? dataItems : dataItems.slice(0, 1);
 
-  // When not expanded and not in a flow, we show nothing to prevent layout shifts.
-  if (!isExpanded && activeFlow === 'ready') {
+  // This is the compact view, always show it unless it's expanded
+  if (!isExpanded) {
      return (
         <div className="w-full bg-black/20 hud-border rounded-lg flex flex-col">
              <div className="p-4">
-                 {dataItems.filter(item => item.type === 'hint').slice(0,1).map(item => (
+                 {/* Always show the latest item, which might be a hint or a real entry */}
+                 {dataItems.slice(0,1).map(item => (
                    <div key={item.id} className="flex items-start gap-2 text-primary/80">
                          {renderIcon(item.type)}
-                         <p
-                           className="text-sm font-mono flex-grow"
-                           dangerouslySetInnerHTML={{ __html: item.content }}
-                         />
+                         {item.type === 'hint' ? (
+                            <p
+                                className="text-sm font-mono flex-grow"
+                                dangerouslySetInnerHTML={{ __html: item.content }}
+                            />
+                         ) : (
+                            <p className="text-sm font-mono truncate flex-grow">
+                                {item.name || `${item.type.charAt(0).toUpperCase() + item.type.slice(1)} Entry`}
+                            </p>
+                         )}
                        </div>
                 ))}
             </div>
@@ -67,19 +74,19 @@ export function Feed({ activeFlow, dataItems, isExpanded, setIsExpanded }: FeedP
      )
   }
 
+  // This is the expanded view
   return (
     <div
       className={cn(
         'w-full bg-black/20 hud-border rounded-lg flex flex-col transition-all duration-500 ease-in-out',
-        // If expanded or a flow is active, it should grow
-        isExpanded || activeFlow !== 'ready' ? 'flex-grow min-h-0' : 'flex-shrink-0',
+        'flex-grow min-h-0', // Always grow when expanded
       )}
     >
       <div
         ref={feedRef}
         className={cn(
           "w-full transition-all duration-500 ease-in-out overflow-y-auto min-h-0 p-2 md:p-4",
-          isExpanded || activeFlow !== 'ready' ? 'flex-grow' : 'flex-shrink-0'
+          'flex-grow' // Always grow when expanded
         )}
       >
         <div className={cn("animate-in fade-in space-y-4")}>
@@ -107,11 +114,11 @@ export function Feed({ activeFlow, dataItems, isExpanded, setIsExpanded }: FeedP
         </div>
       </div>
       
-       {hasContent && (isExpanded || activeFlow !== 'ready') && (
+       {hasContent && (
          <div className="flex-shrink-0 border-t border-border/50 p-1 flex justify-center">
-            <Button variant="ghost" size="sm" onClick={() => setIsExpanded(!isExpanded)} className="text-muted-foreground w-full">
-                {isExpanded ? <ChevronsUp className="mr-2" /> : <ChevronsDown className="mr-2" />}
-                {isExpanded ? 'Collapse Log' : 'Expand Log'}
+            <Button variant="ghost" size="sm" onClick={() => setIsExpanded(false)} className="text-muted-foreground w-full">
+                <ChevronsUp className="mr-2" />
+                Collapse Log
             </Button>
         </div>
        )}
