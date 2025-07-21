@@ -40,15 +40,15 @@ export function Feed({ activeFlow, dataItems, setDataItems, addDataItem, isOnlin
         'w-full transition-all duration-500 ease-in-out overflow-y-auto hud-border rounded-lg',
         isActionActive
           ? 'flex-grow bg-black/20'
-          : 'h-24 flex-shrink-0 bg-transparent',
-        !isActionActive && hints.length === 0 ? 'hidden' : 'flex'
+          : 'h-24 flex-shrink-0 bg-transparent flex flex-col justify-end', // Use flexbox to push content down
+        !isActionActive && hints.length === 0 ? 'hidden' : '' // Remove outer flex when not needed
       )}
     >
-      <div className="container mx-auto max-w-4xl h-full p-2 md:p-4 w-full">
+      <div className="container mx-auto max-w-4xl w-full p-2 md:p-4">
         {activeFlow === 'sos' && <SosFlow addDataItem={addDataItem} isOnline={isOnline} onComplete={onSosComplete} />}
         {activeFlow === 'analysis' && <AnalysisFlow dataItems={dataItems} setDataItems={setDataItems} isOnline={isOnline} addDataItem={addDataItem} scrollToTop={scrollToTop}/>}
         {activeFlow === 'ready' && (
-           <div className="flex flex-col justify-end h-full animate-in fade-in">
+           <div className="animate-in fade-in">
               {hints.map(item => (
                 <div key={item.id} className="flex items-start gap-2 text-primary/80">
                   <Info className="h-4 w-4 flex-shrink-0 mt-1" />
