@@ -6,21 +6,17 @@ import { AlertTriangle, BotMessageSquare } from 'lucide-react';
 
 interface CommandModuleProps {
   isFeedExpanded: boolean;
-  activeFlow: 'ready' | 'sos' | 'analysis';
   onSosClick: () => void;
   onAnalysisClick: () => void;
 }
 
 export function CommandModule({
   isFeedExpanded,
-  activeFlow,
   onSosClick,
   onAnalysisClick,
 }: CommandModuleProps) {
 
-  const isShrunken = isFeedExpanded || activeFlow !== 'ready';
-
-  if (isShrunken) {
+  if (isFeedExpanded) {
     return (
         <div className="flex w-full gap-2 md:gap-4 animate-in fade-in duration-500">
             <button

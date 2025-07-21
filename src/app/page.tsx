@@ -30,7 +30,7 @@ export default function Home() {
 
   const handleFlowStart = (flow: 'sos' | 'analysis') => {
     setActiveFlow(flow);
-    setIsFeedExpanded(true); // Always expand on flow start
+    setIsFeedExpanded(false); // Collapse feed when starting a flow for better focus
   };
   
   const handleFlowComplete = () => {
@@ -49,7 +49,7 @@ export default function Home() {
     });
   };
   
-  const handleLogReset = () => {
+  const handleReset = () => {
     setDataItems([
         {
           id: 'hint-reset',
@@ -63,29 +63,27 @@ export default function Home() {
 
   return (
     <div className="flex flex-col h-svh bg-background font-body text-foreground/90 overflow-hidden">
-      <StatusBar isOnline={isOnline} onLogReset={handleLogReset} />
+      <StatusBar onReset={handleReset} isOnline={isOnline} />
 
       <main className="flex-1 flex flex-col overflow-hidden p-2 md:p-4 gap-2 md:gap-4">
         {/* Feed is always visible at the top */}
         <div className={cn(
             "flex-shrink-0", 
-            (isFeedExpanded || activeFlow !== 'ready') && "flex-grow min-h-0"
+            isFeedExpanded && "flex-grow min-h-0"
         )}>
           <Feed
             dataItems={dataItems}
             isExpanded={isFeedExpanded}
             setIsExpanded={setIsFeedExpanded}
-            activeFlow={activeFlow}
           />
         </div>
 
         {/* Main content area for flows or the command module */}
         <div className={cn("flex flex-col overflow-y-auto",
-            (isFeedExpanded || activeFlow !== 'ready') ? 'flex-shrink-0' : 'flex-1'
+            isFeedExpanded ? 'hidden' : 'flex-1'
         )}>
           {activeFlow === 'ready' && (
              <CommandModule
-              activeFlow={activeFlow}
               isFeedExpanded={isFeedExpanded}
               onSosClick={() => handleFlowStart('sos')}
               onAnalysisClick={() => handleFlowStart('analysis')}
@@ -107,6 +105,15 @@ export default function Home() {
             />
           )}
         </div>
+         {activeFlow !== 'ready' && !isFeedExpanded && (
+            <div className="flex-shrink-0 mt-auto">
+               <CommandModule
+                isFeedExpanded={true} // Force shrunken view
+                onSosClick={() => handleFlowStart('sos')}
+                onAnalysisClick={() => handleFlowStart('analysis')}
+              />
+            </div>
+        )}
       </main>
     </div>
   );

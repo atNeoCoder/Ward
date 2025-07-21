@@ -15,7 +15,6 @@ export type DataItem = {
 };
 
 interface FeedProps {
-  activeFlow: 'ready' | 'sos' | 'analysis';
   dataItems: DataItem[];
   isExpanded: boolean;
   setIsExpanded: React.Dispatch<React.SetStateAction<boolean>>;
@@ -32,12 +31,12 @@ const renderIcon = (type: DataItem['type']) => {
     }
 }
 
-export function Feed({ activeFlow, dataItems, isExpanded, setIsExpanded }: FeedProps) {
+export function Feed({ dataItems, isExpanded, setIsExpanded }: FeedProps) {
   const feedRef = useRef<HTMLDivElement>(null);
   
   const hasContent = dataItems.length > 0;
 
-  // This is the compact view, always show it unless it's expanded
+  // This is the compact view
   if (!isExpanded) {
      return (
         <div className="w-full bg-black/20 hud-border rounded-lg flex flex-col">
