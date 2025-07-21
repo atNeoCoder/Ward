@@ -14,12 +14,23 @@ import { IncomingTransmissionDialog } from '@/components/IncomingTransmissionDia
 
 
 const RESCUE_MESSAGES = [
-  'Signal received. Dispatching assessment drone. Stand by.',
-  'Rescue team en route. Estimated arrival: 4 hours. Conserve resources.',
-  'Weather cell detected in your area. Seek immediate shelter.',
-  'Drone overhead. Visual confirmation established. Moving to extraction phase.',
-  'Extraction point designated: 2km North of your position. Proceed with caution.',
+  { type: 'rescue', content: 'Signal received. Dispatching assessment drone. Stand by.' },
+  { type: 'rescue', content: 'Rescue team en route. Estimated arrival: 4 hours. Conserve resources.' },
+  { type: 'rescue', content: 'Drone overhead. Visual confirmation established. Moving to extraction phase.' },
+  { type: 'rescue', content: 'Extraction point designated: 2km North of your position. Proceed with caution.' },
 ];
+
+const CITY_ALERT_MESSAGES = [
+    { type: 'alert', content: 'Weather Alert: Severe thunderstorm warning issued for your area. Seek shelter immediately.' },
+    { type: 'alert', content: 'Evacuation Order: A mandatory evacuation has been ordered for your sector. Proceed to designated shelter zones.' },
+    { type: 'alert', content: 'Air Quality Warning: Hazardous airborne particles detected. Wear filtration masks if available and stay indoors.' },
+    { type: 'alert', content: 'Infrastructure Update: Main bridge to the south has collapsed. All routes redirected through sector Gamma.' },
+    { type: 'alert', content: 'All-Clear: The previous air quality warning has been lifted. It is now safe to be outdoors.' },
+    { type: 'alert', content: 'Flood Warning: Flash flooding is imminent. Move to higher ground immediately.' },
+];
+
+const ALL_MESSAGES = [...RESCUE_MESSAGES, ...CITY_ALERT_MESSAGES];
+
 
 export default function Home() {
   const [activeFlow, setActiveFlow] = useState<'ready' | 'sos' | 'analysis'>('ready');
@@ -68,19 +79,22 @@ export default function Home() {
     const interval = setInterval(() => {
       if (activeFlow !== 'ready') return; // Don't show during active flows
 
-      const messageContent = RESCUE_MESSAGES[Math.floor(Math.random() * RESCUE_MESSAGES.length)];
-      const title = "INCOMING TRANSMISSION: GOOD NEWS!";
+      const { type, content } = ALL_MESSAGES[Math.floor(Math.random() * ALL_MESSAGES.length)];
+      
+      const title = type === 'rescue' 
+        ? "INCOMING TRANSMISSION: RESCUE UPDATE" 
+        : "CITY-WIDE ALERT: URGENT";
       
       // Add to feed
       const newItem: Omit<DataItem, 'id' | 'timestamp'> = {
         type: 'hint',
-        content: `<span class="text-destructive font-semibold">INCOMING TRANSMISSION</span>: ${messageContent}`,
-        name: 'Rescue Update'
+        content: `<span class="text-destructive font-semibold">${title}</span>: ${content}`,
+        name: type === 'rescue' ? 'Rescue Update' : 'City Alert'
       };
       addDataItem(newItem);
 
       // Show dialog
-      setTransmission({ title, message: messageContent });
+      setTransmission({ title, message: content });
 
     }, 60000); // 60 seconds for testing, can be changed to 5-10 minutes
 
