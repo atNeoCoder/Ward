@@ -360,7 +360,7 @@ export function AnalysisFlow({
                         {item.type === 'voice' && <Music className="h-6 w-6 text-accent" />}
                         {item.type === 'text' && <FileText className="h-6 w-6 text-accent" />}
                       </div>
-                      <div className="flex-1 min-w-0">
+                      <div className="flex-1 min-w-0 text-left">
                         <p className="truncate font-semibold text-sm">{item.name || 'Data Item'}</p>
                         {item.type === 'text' && <p className="text-xs text-muted-foreground truncate">{item.content}</p>}
                         {item.type !== 'text' && <p className="text-xs text-muted-foreground truncate">{item.type.charAt(0).toUpperCase() + item.type.slice(1)} Data</p>}
@@ -456,7 +456,7 @@ export function AnalysisFlow({
                         <div className="flex-shrink-0 h-12 w-16 bg-black rounded-sm flex items-center justify-center">
                           <BotMessageSquare className="h-6 w-6 text-primary" />
                         </div>
-                        <div className="flex-1 min-w-0">
+                        <div className="flex-1 min-w-0 text-left">
                           <p className="truncate font-semibold text-sm">{item.name || 'Analysis Report'}</p>
                           <p className="text-xs text-muted-foreground truncate">{item.content}</p>
                         </div>
