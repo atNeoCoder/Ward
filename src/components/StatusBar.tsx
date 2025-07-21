@@ -97,7 +97,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                      <DialogHeader>
                         <DialogTitle className="font-headline text-3xl text-primary text-glow-primary">Ward: Survival AI</DialogTitle>
                          <p className="font-headline text-lg text-destructive text-glow-destructive pt-1">
-                          Salvation comes to the prepared.
+                          Salvation comes to the prepared
                         </p>
                     </DialogHeader>
                     
@@ -110,9 +110,9 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                              <h3 className="font-headline text-accent text-lg flex items-center gap-2 mb-2">
                                 <span>Powered by</span>
                                 <Image src="/Unseen_logo.svg" alt="UNSEEN ENGINE Logo" width={16} height={16} />
-                                <span>UNSEEN ENGINE</span>
+                                <span className="font-bold">UNSEEN ENGINE</span>
                             </h3>
-                            <p className="text-xs text-muted-foreground">
+                             <p className="text-xs text-muted-foreground">
                                 UNSEEN ENGINE unites deep learning and Monte Carlo simulation into a single platform. We build and train custom neural networks to generate realistic synthetic datasets for robotics and computer-vision. For Ward, our engine delivers one-click risk analytics with AI-powered data cleansing and auto-parameter tuning.
                             </p>
                         </div>
@@ -291,5 +291,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
     </>
   );
 }
+
+    
 
     
