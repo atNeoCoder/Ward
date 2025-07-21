@@ -47,6 +47,7 @@ export function MediaCaptureDialog({
   }, []);
 
   const cleanup = useCallback(() => {
+    console.log("Cleanup called");
     stopCountdown();
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
@@ -59,6 +60,7 @@ export function MediaCaptureDialog({
       mediaRecorderRef.current.stop();
     }
     mediaRecorderRef.current = null;
+    recordedChunksRef.current = [];
   }, [stopCountdown]);
 
 
@@ -68,20 +70,29 @@ export function MediaCaptureDialog({
   }, [cleanup, onClose]);
 
   const handleCancel = useCallback(() => {
+    console.log("Cancel initiated");
     onCapture(null); // Explicitly signal that capture was cancelled
     handleClose();
   }, [onCapture, handleClose]);
 
   // Request camera permission and set up stream
   useEffect(() => {
-    if (!open) return;
-
+    if (!open) {
+      cleanup();
+      return;
+    }
+    
+    let isCancelled = false;
     setCountdown(CAPTURE_DURATION_SECONDS);
     setHasCameraPermission(null);
 
     const getCamera = async () => {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        if (isCancelled) {
+            stream.getTracks().forEach(track => track.stop());
+            return;
+        };
         streamRef.current = stream;
         setHasCameraPermission(true);
 
@@ -109,9 +120,11 @@ export function MediaCaptureDialog({
     getCamera();
 
     return () => {
+      isCancelled = true;
       cleanup();
     };
-  }, [open, mode, toast, handleCancel, cleanup]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
   
   // Countdown timer effect
   useEffect(() => {
@@ -144,22 +157,28 @@ export function MediaCaptureDialog({
     };
 
     mediaRecorderRef.current.onstop = () => {
+      // If no chunks were recorded, it implies cancellation or an issue.
       if (recordedChunksRef.current.length === 0) {
         onCapture(null);
-      } else {
-        const videoBlob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
-        recordedChunksRef.current = [];
-        const reader = new FileReader();
-        reader.readAsDataURL(videoBlob);
-        reader.onloadend = () => {
-          const base64Video = reader.result as string;
-          onCapture(base64Video);
-        };
-        reader.onerror = () => {
-          onCapture(null);
-        }
+        handleClose();
+        return;
       }
-      handleClose();
+      
+      const videoBlob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
+      recordedChunksRef.current = [];
+      const reader = new FileReader();
+      reader.readAsDataURL(videoBlob);
+      
+      reader.onloadend = () => {
+        const base64Video = reader.result as string;
+        onCapture(base64Video);
+        handleClose();
+      };
+      
+      reader.onerror = () => {
+        onCapture(null);
+        handleClose();
+      }
     };
 
     mediaRecorderRef.current.start();
@@ -185,11 +204,14 @@ export function MediaCaptureDialog({
     }
   };
   
-  const getActionName = () => {
-    if (mode === 'photo') return 'Take Photo';
-    if (countdown > 0) return `Recording... ${countdown}`;
-    return 'Processing...';
+  const getActionText = () => {
+    if (mode === 'video') {
+        if (countdown > 0) return `RECORDING...`;
+        return 'PROCESSING...';
+    }
+    return `PHOTO MODE`;
   }
+
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleCancel()}>
@@ -198,33 +220,45 @@ export function MediaCaptureDialog({
           <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">{title}</DialogTitle>
           <DialogDescription className="text-muted-foreground">{description}</DialogDescription>
         </DialogHeader>
-        <div className="relative">
-          <div className="w-full max-w-md aspect-video rounded-md overflow-hidden mx-auto hud-border border-destructive/50">
-            <video ref={videoRef} className="w-full h-full object-cover bg-black" muted playsInline />
-            <canvas ref={canvasRef} className="hidden"></canvas>
-          </div>
-          <div className="flex items-center gap-3 text-foreground/80 bg-black/30 p-3 rounded-lg border border-border max-w-md text-center mt-4 mx-auto">
-            <Move className="h-8 w-8 text-primary flex-shrink-0" />
-            <p className="text-sm">{helperText}</p>
-          </div>
-          {hasCameraPermission === false && (
-            <Alert variant="destructive" className="mt-4 max-w-md mx-auto">
-              <AlertTitle>Camera Access Required</AlertTitle>
-              <AlertDesc>
-                Please allow camera access in your browser to use this feature. You may need to refresh the page.
-              </AlertDesc>
-            </Alert>
-          )}
-          <div className="absolute top-4 right-4 font-mono text-4xl text-destructive text-glow-destructive tabular-nums bg-black/50 px-2 py-1 rounded-md">
-            {countdown}
-          </div>
+        
+        <div className="flex flex-col items-center gap-4">
+            <div className="relative w-full max-w-md aspect-video rounded-md overflow-hidden mx-auto hud-border border-destructive/50">
+                <video ref={videoRef} className="w-full h-full object-cover bg-black" muted playsInline />
+                <canvas ref={canvasRef} className="hidden"></canvas>
+            </div>
+
+            <div className="font-mono text-7xl text-destructive text-glow-destructive tabular-nums bg-black/50 px-4 py-2 rounded-md">
+                {countdown}
+            </div>
+            
+             <p className="font-headline text-lg text-primary">{getActionText()}</p>
+            
+            <div className="flex items-center gap-3 text-foreground/80 bg-black/30 p-3 rounded-lg border border-border max-w-md text-center mx-auto">
+                <Move className="h-8 w-8 text-primary flex-shrink-0" />
+                <p className="text-sm">{helperText}</p>
+            </div>
+
+            {hasCameraPermission === false && (
+                <Alert variant="destructive" className="mt-4 max-w-md mx-auto">
+                <AlertTitle>Camera Access Required</AlertTitle>
+                <AlertDesc>
+                    Please allow camera access in your browser to use this feature. You may need to refresh the page.
+                </AlertDesc>
+                </Alert>
+            )}
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={handleCancel}>
-            Cancel
-          </Button>
-          {mode === 'photo' && <Button onClick={takePhoto}>Take Photo</Button>}
-          {mode === 'video' && <Button disabled>{getActionName()}</Button>}
+
+        <DialogFooter className="mt-4">
+            {mode === 'photo' ? (
+                <>
+                    <Button variant="outline" onClick={handleCancel}>Cancel</Button>
+                    <Button onClick={takePhoto}>Take Photo</Button>
+                </>
+            ) : (
+                 <Button variant="outline" className="w-full" onClick={handleCancel}>
+                    Cancel Scan
+                 </Button>
+            )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
