@@ -103,7 +103,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading }: SosFl
       onClose={onComplete} // If user closes dialog via 'x', ESC, or Cancel button, this will be called.
       onCapture={handleVideoCaptured}
       title="SOS Scan"
-      // No stopButtonText is passed, so the button will be hidden in SOS mode for simplicity.
+      hideStopButton={true}
     />
   );
 }

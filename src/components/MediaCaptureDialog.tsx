@@ -19,7 +19,7 @@ interface MediaCaptureDialogProps {
   onClose: () => void;
   onCapture: (dataUri: string | null) => void;
   title: string;
-  stopButtonText?: string;
+  hideStopButton?: boolean;
 }
 
 export function MediaCaptureDialog({
@@ -28,7 +28,7 @@ export function MediaCaptureDialog({
   onClose,
   onCapture,
   title,
-  stopButtonText,
+  hideStopButton = false,
 }: MediaCaptureDialogProps) {
   const [countdown, setCountdown] = useState(0);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
@@ -46,7 +46,7 @@ export function MediaCaptureDialog({
   const visualizerFrameRef = useRef<number | null>(null);
   const isCancelledRef = useRef(false);
 
-  const hasPermission = (mode === 'photo' || mode === 'video') ? hasCameraPermission !== false : hasMicPermission !== false;
+  const hasPermission = (mode === 'photo' || mode === 'video') ? hasCameraPermission : hasMicPermission;
 
   const stopCountdown = useCallback(() => {
     if (countdownTimerRef.current) {
@@ -217,22 +217,19 @@ export function MediaCaptureDialog({
         canvasCtx.fillStyle = 'hsl(var(--background))';
         canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
         
-        const barWidth = (canvas.width / (bufferLength * 0.7)); 
+        const barWidth = (canvas.width / bufferLength); 
         let barHeight;
         let x = 0;
         
-        const startIndex = Math.floor(bufferLength * 0.1);
-        const endIndex = Math.floor(bufferLength * 0.8);
-
-        for(let i = startIndex; i < endIndex; i++) {
-            barHeight = dataArray[i];
+        for(let i = 0; i < bufferLength; i++) {
+            barHeight = dataArray[i] / 2;
             
-            const lightness = 30 + (barHeight / 255) * 40; // from 30% to 70%
+            const lightness = 30 + (barHeight / 128) * 40; // from 30% to 70%
             
             canvasCtx.fillStyle = `hsl(${h}, ${s}%, ${lightness}%)`;
             canvasCtx.fillRect(x, (canvas.height - barHeight) / 2, barWidth, barHeight);
             
-            x += barWidth + 2;
+            x += barWidth + 1;
         }
     };
     draw();
@@ -407,9 +404,9 @@ export function MediaCaptureDialog({
                     <Button variant="outline" onClick={() => handleClose()} className="w-48 h-12 text-lg" disabled={!hasPermission}>
                         Cancel Scan
                     </Button>
-                    {stopButtonText && (
+                    {!hideStopButton && (
                       <Button onClick={stopAndProcessRecording} disabled={!hasStarted || !hasPermission} className="w-48 h-12 text-lg">
-                        {stopButtonText}
+                        Stop & Save
                       </Button>
                     )}
                 </div>
