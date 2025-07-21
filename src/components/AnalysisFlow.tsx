@@ -98,13 +98,22 @@ export function AnalysisFlow({ dataItems, addDataItem, isOnline, setLoading, isL
         resultData: analysisResult,
       };
       addDataItem(resultItem);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Analysis failed:', error);
-      toast({
-        title: 'Analysis Failed',
-        description: 'Could not generate survival report. Please try again.',
-        variant: 'destructive',
-      });
+      const errorMessage = error.message || 'An unknown error occurred.';
+      if (errorMessage.includes('429')) {
+         toast({
+          title: 'API Rate Limit Exceeded',
+          description: 'You have exceeded the request limit for the online model. Please switch to Offline Mode in settings and try again.',
+          variant: 'destructive',
+        });
+      } else {
+        toast({
+          title: 'Analysis Failed',
+          description: 'Could not generate survival report. Please try again.',
+          variant: 'destructive',
+        });
+      }
     } finally {
         setLoading(false);
     }

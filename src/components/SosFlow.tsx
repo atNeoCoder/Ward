@@ -51,13 +51,22 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading }: SosFl
       };
       addDataItem(resultItem);
 
-    } catch (error) {
+    } catch (error: any) {
       console.error('SOS Flow failed:', error);
-      toast({
-        title: 'SOS Flow Failed',
-        description: 'Could not complete the emergency protocol. Please check your connection and try again.',
-        variant: 'destructive',
-      });
+      const errorMessage = error.message || 'An unknown error occurred.';
+      if (errorMessage.includes('429')) {
+         toast({
+          title: 'API Rate Limit Exceeded',
+          description: 'You have exceeded the request limit for the online model. Please switch to Offline Mode in settings and try again.',
+          variant: 'destructive',
+        });
+      } else {
+         toast({
+          title: 'SOS Flow Failed',
+          description: 'Could not complete the emergency protocol. Please check your connection and try again.',
+          variant: 'destructive',
+        });
+      }
     } finally {
       setLoading(false);
       onComplete();
