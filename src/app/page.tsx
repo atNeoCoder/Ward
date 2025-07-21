@@ -64,7 +64,7 @@ export default function Home() {
     <div className="flex flex-col h-svh bg-background font-body text-foreground/90 overflow-hidden">
       <StatusBar isOnline={isOnline} />
       
-      <main className="flex-1 flex flex-col overflow-hidden p-2 md:p-4 gap-2 md:gap-4 relative">
+      <main className="flex-1 flex flex-col overflow-hidden p-2 md:p-4 gap-2 md:gap-4">
         {isActionActive ? (
           <>
             <div className="flex-shrink-0">
@@ -85,8 +85,7 @@ export default function Home() {
           </>
         ) : (
           <>
-            {/* Static layout for 'ready' view */}
-            <div className="absolute top-2 md:top-4 left-2 md:left-4 right-2 md:right-4">
+            <div className="flex-shrink-0">
                  <Feed
                     activeFlow={view}
                     dataItems={dataItems}
@@ -96,7 +95,7 @@ export default function Home() {
                     onSosComplete={handleReset}
                 />
             </div>
-            <div className="flex-1 flex flex-col pt-28 md:pt-32">
+            <div className="flex-1 flex flex-col">
                 <CommandModule
                     isShrunken={false}
                     onSosClick={handleSos}
