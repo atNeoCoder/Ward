@@ -45,6 +45,7 @@ export const SurvivalReportOutputSchema = z.object({
   resourceForecasts: z.string().describe('Forecasts of available resources.'),
   environmentalRiskAssessments: z.string().describe('Assessments of environmental risks.'),
   survivalRecommendations: z.string().describe('Actionable survival recommendations.'),
+  distressSignalBroadcasted: z.string().optional().describe('A confirmation message if the short-range distress signal was activated.'),
 });
 
 export type SurvivalReportOutput = z.infer<typeof SurvivalReportOutputSchema>;

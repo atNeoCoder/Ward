@@ -8,13 +8,14 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Video, Trash2, AlertTriangle } from 'lucide-react';
+import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Video, Trash2, AlertTriangle, Wifi } from 'lucide-react';
 import type { DataItem } from './Feed';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import Image from 'next/image';
 import { MediaCaptureDialog } from './MediaCaptureDialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
 import { ScrollArea } from './ui/scroll-area';
+import { Alert, AlertDescription as AlertDesc, AlertTitle as AlertTitleUi } from './ui/alert';
 
 
 interface AnalysisFlowProps {
@@ -156,6 +157,15 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
                                 </div>
                             </CardHeader>
                             <CardContent className="space-y-6">
+                                {result.distressSignalBroadcasted && (
+                                    <Alert variant="destructive" className="border-destructive/80 bg-destructive/10">
+                                        <AlertTriangle className="h-5 w-5" />
+                                        <AlertTitleUi className="font-headline text-lg text-destructive text-glow-destructive">Local Distress Beacon Activated</AlertTitleUi>
+                                        <AlertDesc className="text-destructive/80">
+                                            {result.distressSignalBroadcasted}
+                                        </AlertDesc>
+                                    </Alert>
+                                )}
                                 <div>
                                     <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Resource Forecasts</h3>
                                     <p className="text-foreground/80 whitespace-pre-wrap">{result.resourceForecasts}</p>

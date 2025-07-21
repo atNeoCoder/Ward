@@ -3,7 +3,8 @@
 
 /**
  * @fileOverview This file defines the Genkit flow for generating a survival report based on user-provided data.
- * It includes a fallback mechanism to switch between online and offline models if one fails.
+ * It includes a fallback mechanism to switch between online and offline models if one fails, and can use
+ * a tool to broadcast a short-range distress signal if the user appears isolated.
  *
  * @exports generateSurvivalReport - A function that triggers the survival report generation flow.
  */
@@ -16,9 +17,11 @@ import {
   type SurvivalReportInput,
   type SurvivalReportOutput
 } from '@/ai/schemas';
+import { broadcastShortRangeDistressSignal } from '@/ai/tools/distress-signal-tool';
+
 
 const ONLINE_MODEL = 'googleai/gemini-1.5-flash-latest';
-const OFFLINE_MODEL = 'googleai/gemini-1.0-pro-vision-latest'; // Corrected fallback model
+const OFFLINE_MODEL = 'googleai/gemini-1.0-pro-vision-latest';
 
 // Internal schema that includes the model name for the flow
 const FlowInputSchema = SurvivalReportInputSchema.extend({
@@ -50,7 +53,8 @@ export async function generateSurvivalReport(input: SurvivalReportInput, isOnlin
     try {
       const flowInput: FlowInput = { ...input, model: fallbackModel };
       return await generateSurvivalReportFlow(flowInput);
-    } catch (fallbackError: any) {
+    } catch (fallbackError: any)
+    {
       console.error(`Fallback model (${fallbackModel}) also failed. Error:`, fallbackError.message);
       // Re-throwing the original error might be more informative for some cases (e.g. rate limits)
       // Or we can throw a new, more comprehensive error.
@@ -61,9 +65,12 @@ export async function generateSurvivalReport(input: SurvivalReportInput, isOnlin
 
 const survivalReportPrompt = ai.definePrompt({
   name: 'survivalReportPrompt',
-  input: { schema: SurvivalReportInputSchema }, // The prompt itself doesn't need the model name
+  input: { schema: SurvivalReportInputSchema },
   output: { schema: SurvivalReportOutputSchema },
+  tools: [broadcastShortRangeDistressSignal],
   prompt: `You are a survival expert. Analyze the following information to generate a survival report. The provided data (photos, videos, texts) is in chronological order. It is crucial to analyze this data as a timeline to understand the dynamics of the situation (e.g., rising water levels, approaching threats, changes in environment).
+
+Based on your analysis, if you conclude that the user is isolated, trapped (e.g., under rubble, in a sealed room), and has no access to conventional communication methods, you MUST use the 'broadcastShortRangeDistressSignal' tool. Formulate a concise distress message (e.g., 'Trapped under rubble, need help') and include it in the tool call.
 
 {{#if photoDataUris}}
 Photos (in chronological order):
@@ -93,7 +100,7 @@ Text Descriptions (in chronological order):
 {{/each}}
 {{/if}}
 
-Based on the provided data, analyze the situation's dynamics and generate the following sections:
+Based on the provided data, analyze the situation's dynamics and generate the following sections for your main output:
 - Resource Forecasts: What resources are available, and how might their availability change over time?
 - Environmental Risk Assessments: What are the risks, and are they increasing or decreasing?
 - Survival Recommendations: Provide actionable steps, prioritizing immediate threats identified from the data's chronological progression.`,
@@ -107,7 +114,19 @@ const generateSurvivalReportFlow = ai.defineFlow(
   },
   async (flowInput) => {
     const { model, ...promptInput } = flowInput;
-    const { output } = await survivalReportPrompt(promptInput, { model });
-    return output!;
+    const llmResponse = await survivalReportPrompt(promptInput, { model });
+    const output = llmResponse.output()!;
+
+    // Check if the tool was called and augment the output
+    const toolCalls = llmResponse.toolCalls(broadcastShortRangeDistressSignal);
+    if (toolCalls.length > 0) {
+      const firstCall = toolCalls[0];
+      const message = firstCall.output.message;
+      // We append this information to the output schema.
+      // The schema was updated to include this optional field.
+      output.distressSignalBroadcasted = message;
+    }
+
+    return output;
   }
 );
