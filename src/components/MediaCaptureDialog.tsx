@@ -8,7 +8,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Move } from 'lucide-react';
 import { Alert, AlertTitle, AlertDescription as AlertDesc } from './ui/alert';
 
-const CAPTURE_DURATION_SECONDS = 5;
+const VIDEO_CAPTURE_DURATION_SECONDS = 5;
+const PHOTO_CAPTURE_TIMEOUT_SECONDS = 30;
 
 interface MediaCaptureDialogProps {
   mode: 'photo' | 'video';
@@ -29,7 +30,7 @@ export function MediaCaptureDialog({
   description,
   helperText,
 }: MediaCaptureDialogProps) {
-  const [countdown, setCountdown] = useState(CAPTURE_DURATION_SECONDS);
+  const [countdown, setCountdown] = useState(VIDEO_CAPTURE_DURATION_SECONDS);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const { toast } = useToast();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -82,7 +83,7 @@ export function MediaCaptureDialog({
     }
     
     isCancelledRef.current = false; // Reset cancellation flag on open
-    setCountdown(CAPTURE_DURATION_SECONDS);
+    setCountdown(mode === 'video' ? VIDEO_CAPTURE_DURATION_SECONDS : PHOTO_CAPTURE_TIMEOUT_SECONDS);
     setHasCameraPermission(null);
 
     const getCamera = async () => {
@@ -133,10 +134,10 @@ export function MediaCaptureDialog({
           if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
               mediaRecorderRef.current.stop();
           }
-        } else {
+        } else { // Photo mode timeout
             toast({
                 title: 'Photo Canceled',
-                description: 'No photo was taken within the time limit.',
+                description: 'Camera was closed due to inactivity.',
                 variant: 'default'
             })
             handleCancel();
@@ -217,24 +218,34 @@ export function MediaCaptureDialog({
     }
     return `PHOTO MODE`;
   }
+  
+  const getDescription = () => {
+      if (mode === 'video') {
+          return `This will begin a 5-second video recording for threats and resources. This is a simulation and will NOT contact emergency services.`;
+      }
+      return `The camera will close automatically after 30 seconds of inactivity.`;
+  }
+
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleCancel()}>
       <DialogContent className="max-w-3xl hud-border">
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">{title}</DialogTitle>
-          <DialogDescription className="text-muted-foreground">{description}</DialogDescription>
+          <DialogDescription className="text-muted-foreground">{getDescription()}</DialogDescription>
         </DialogHeader>
         
         <div className="flex flex-col items-center gap-4">
-            <div className="relative w-full max-w-md aspect-video rounded-md overflow-hidden mx-auto hud-border border-destructive/50">
+            <div className="relative w-full max-w-md aspect-video rounded-md overflow-hidden mx-auto hud-border border-primary/50">
                 <video ref={videoRef} className="w-full h-full object-cover bg-black" muted playsInline />
                 <canvas ref={canvasRef} className="hidden"></canvas>
             </div>
 
-            <div className="font-mono text-7xl text-destructive text-glow-destructive tabular-nums bg-black/50 px-4 py-2 rounded-md">
-                {countdown}
-            </div>
+            {mode === 'video' && (
+                <div className="font-mono text-7xl text-destructive text-glow-destructive tabular-nums bg-black/50 px-4 py-2 rounded-md">
+                    {countdown}
+                </div>
+            )}
             
              <p className="font-headline text-lg text-primary">{getActionText()}</p>
             
