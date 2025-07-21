@@ -6,7 +6,6 @@ import type { DataItem } from './Feed';
 import { MediaCaptureDialog } from './MediaCaptureDialog';
 import { generateSurvivalReport } from '@/ai/flows/generate-survival-report';
 import { sendDistressSignal } from '@/services/rescue';
-import type { SurvivalReportOutput } from '@/ai/schemas';
 
 interface SosFlowProps {
   onComplete: () => void;
@@ -25,13 +24,6 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading }: SosFl
     }
 
     setLoading(true);
-
-    const sosDataItem: Omit<DataItem, 'id'> = {
-      type: 'video',
-      content: videoDataUri,
-      name: `SOS Scan - ${new Date().toLocaleString()}`,
-    };
-    addDataItem(sosDataItem);
 
     try {
       // Step 1: Simulate sending distress signal

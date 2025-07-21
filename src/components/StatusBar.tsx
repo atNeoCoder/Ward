@@ -2,7 +2,7 @@
 'use client';
 
 import { useState } from 'react';
-import { BatteryFull, Settings, AlertTriangle, UserPlus, Trash2, User } from 'lucide-react';
+import { BatteryFull, Settings, AlertTriangle, UserPlus, Trash2, User, Wifi, WifiOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 import {
@@ -19,10 +19,12 @@ import {
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from './ui/dialog';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
+import { Switch } from './ui/switch';
 
 
 interface StatusBarProps {
   isOnline: boolean;
+  setIsOnline: (isOnline: boolean) => void;
   onReset: () => void;
 }
 
@@ -32,7 +34,7 @@ interface TrustedContact {
   contact: string;
 }
 
-export function StatusBar({ isOnline, onReset }: StatusBarProps) {
+export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
   const [trustedContacts, setTrustedContacts] = useState<TrustedContact[]>([]);
   const [newContactName, setNewContactName] = useState('');
@@ -106,8 +108,32 @@ export function StatusBar({ isOnline, onReset }: StatusBarProps) {
                     </DialogHeader>
                     
                     <div className="space-y-4 py-4">
+                        {/* Connection Mode Section */}
+                        <div className="space-y-3">
+                           <h3 className="text-lg font-headline text-accent">Connection Mode</h3>
+                            <div className="flex items-center justify-between bg-input p-3 rounded-md">
+                               <div className='flex items-center gap-2'>
+                                  {isOnline ? <Wifi className="h-5 w-5 text-primary" /> : <WifiOff className="h-5 w-5 text-destructive" />}
+                                  <div>
+                                    <Label htmlFor="online-mode" className={cn("font-semibold", isOnline ? "text-primary" : "text-destructive")}>
+                                      {isOnline ? "Online Mode" : "Offline Mode"}
+                                    </Label>
+                                    <p className="text-xs text-muted-foreground">
+                                      {isOnline ? "Using Gemini model via API." : "Using local Gemma model."}
+                                    </p>
+                                  </div>
+                               </div>
+                                <Switch
+                                    id="online-mode"
+                                    checked={isOnline}
+                                    onCheckedChange={setIsOnline}
+                                />
+                            </div>
+                        </div>
+
+
                         {/* Trusted Contacts Section */}
-                        <div className="space-y-2">
+                        <div className="space-y-2 pt-4 border-t border-border">
                            <h3 className="text-lg font-headline text-accent">Trusted Contacts ({trustedContacts.length}/5)</h3>
                             <div className="space-y-2 max-h-48 overflow-y-auto pr-2">
                                 {trustedContacts.length > 0 ? trustedContacts.map(contact => (

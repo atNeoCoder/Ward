@@ -16,13 +16,13 @@ import { MediaCaptureDialog } from './MediaCaptureDialog';
 
 interface AnalysisFlowProps {
   dataItems: DataItem[];
-  setDataItems: React.Dispatch<React.SetStateAction<DataItem[]>>;
   addDataItem: (item: Omit<DataItem, 'id'>) => void;
   isOnline: boolean;
   setLoading: (isLoading: boolean) => void;
+  isLoading: boolean;
 }
 
-export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline, setLoading }: AnalysisFlowProps) {
+export function AnalysisFlow({ dataItems, addDataItem, isOnline, setLoading, isLoading }: AnalysisFlowProps) {
   const [currentText, setCurrentText] = useState('');
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
@@ -68,12 +68,6 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline, s
       handleAddItem('photo', photoDataUri, `Snapshot - ${new Date().toLocaleString()}`);
     }
   }
-
-
-  const removeItem = (id: string) => {
-    setDataItems(prevItems => prevItems.filter(item => item.id !== id));
-  };
-
 
   const handleAnalyze = async () => {
     const collectedData = dataItems.filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type));
@@ -146,9 +140,6 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline, s
                                     <CardTitle className="font-headline text-3xl text-primary text-glow-primary">Survival Analysis</CardTitle>
                                     <CardDescription className="text-muted-foreground">AI-generated assessment. Using model: {isOnline ? 'Gemini' : 'Gemma'}</CardDescription>
                                 </div>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" onClick={() => removeItem(resultItem.id)}>
-                                    <Trash2 className="h-4 w-4 text-destructive" />
-                                </Button>
                             </CardHeader>
                             <CardContent className="space-y-6">
                                 <div>
@@ -249,9 +240,6 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline, s
                     <p className="truncate font-semibold text-sm">{item.name || 'Data Item'}</p>
                     {item.type === 'text' && <p className="text-xs text-muted-foreground truncate">{item.content}</p>}
                   </div>
-                  <Button variant="ghost" size="icon" className="h-6 w-6 opacity-50 group-hover:opacity-100 flex-shrink-0" onClick={() => removeItem(item.id)}>
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  </Button>
                 </li>
               ))}
             </ul>
