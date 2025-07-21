@@ -52,6 +52,10 @@ export default function Home() {
     });
   }, []);
   
+  const handleDeleteItem = useCallback((id: string) => {
+    setDataItems(prevItems => prevItems.filter(item => item.id !== id));
+  }, []);
+
   const handleFlowStart = (flow: 'sos' | 'analysis') => {
     setActiveFlow(flow);
     // Keep feed collapsed by default when switching flows
@@ -114,6 +118,7 @@ export default function Home() {
         <AnalysisFlow
           dataItems={dataItems.filter(i => ['photo', 'video', 'text', 'voice', 'result'].includes(i.type))}
           addDataItem={addDataItem}
+          deleteDataItem={handleDeleteItem}
           isOnline={isOnline}
           setLoading={setIsLoading}
           isLoading={isLoading}

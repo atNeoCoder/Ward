@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Video } from 'lucide-react';
+import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Video, Trash2 } from 'lucide-react';
 import type { DataItem } from './Feed';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import Image from 'next/image';
@@ -17,12 +17,13 @@ import { MediaCaptureDialog } from './MediaCaptureDialog';
 interface AnalysisFlowProps {
   dataItems: DataItem[];
   addDataItem: (item: Omit<DataItem, 'id' | 'timestamp'>) => void;
+  deleteDataItem: (id: string) => void;
   isOnline: boolean;
   setLoading: (isLoading: boolean) => void;
   isLoading: boolean;
 }
 
-export function AnalysisFlow({ dataItems, addDataItem, isOnline, setLoading, isLoading }: AnalysisFlowProps) {
+export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline, setLoading, isLoading }: AnalysisFlowProps) {
   const [currentText, setCurrentText] = useState('');
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
@@ -133,7 +134,7 @@ export function AnalysisFlow({ dataItems, addDataItem, isOnline, setLoading, isL
                 onClose={() => setIsCameraOpen(false)}
                 onCapture={handlePhotoCaptured}
                 title="Take Photo"
-                description="The camera will close in 5 seconds if no action is taken."
+                description="The camera will close in 30 seconds if no action is taken."
                 helperText="Capture a clear image of your surroundings or items of interest."
             />
         )}
@@ -235,7 +236,7 @@ export function AnalysisFlow({ dataItems, addDataItem, isOnline, setLoading, isL
             {collectedDataForDisplay.length > 0 ? (
               <ul className="space-y-3 max-h-60 overflow-y-auto pr-2">
                 {collectedDataForDisplay.map((item) => (
-                  <li key={item.id} className="flex items-start gap-3 bg-input/70 p-2 rounded-md group">
+                  <li key={item.id} className="flex items-center gap-3 bg-input/70 p-2 rounded-md group">
                     <button
                       className="flex-shrink-0 h-12 w-16 bg-black rounded-sm flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity"
                       onClick={() => handleViewItem(item)}
@@ -250,6 +251,15 @@ export function AnalysisFlow({ dataItems, addDataItem, isOnline, setLoading, isL
                       <p className="truncate font-semibold text-sm">{item.name || 'Data Item'}</p>
                       {item.type === 'text' && <p className="text-xs text-muted-foreground truncate">{item.content}</p>}
                     </div>
+                     <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                        onClick={() => deleteDataItem(item.id)}
+                        aria-label={`Delete ${item.name || 'item'}`}
+                    >
+                        <Trash2 className="h-4 w-4" />
+                    </Button>
                   </li>
                 ))}
               </ul>
