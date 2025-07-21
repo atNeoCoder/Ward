@@ -39,6 +39,7 @@ export default function Home() {
   const [isFeedExpanded, setIsFeedExpanded] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [transmission, setTransmission] = useState<{ title: string; message: string } | null>(null);
+  const [viewingItem, setViewingItem] = useState<DataItem | null>(null);
   const { toast } = useToast();
 
 
@@ -54,13 +55,13 @@ export default function Home() {
   }, []);
   
   const addDataItem = useCallback((item: Omit<DataItem, 'id' | 'timestamp'>) => {
-    setDataItems(prevItems => {
-      const newItem: DataItem = {
+    const newItem: DataItem = {
         id: `data-${Date.now()}-${Math.random()}`,
         timestamp: Date.now(),
         ...item
-      };
-      
+    };
+
+    setDataItems(prevItems => {
       const initialHintIndex = prevItems.findIndex(i => i.id.startsWith('hint-'));
       if (initialHintIndex !== -1) {
         const otherItems = [...prevItems];
@@ -72,6 +73,16 @@ export default function Home() {
       }
       return [newItem, ...prevItems];
     });
+
+    return newItem; // Return the newly created item
+  }, []);
+
+  const handleViewItem = useCallback((item: DataItem | null) => {
+    if (item && ['photo', 'video', 'text', 'voice', 'result'].includes(item.type)) {
+      setViewingItem(item);
+    } else {
+      setViewingItem(null);
+    }
   }, []);
 
   // Effect for rescue messages simulation
@@ -143,6 +154,7 @@ export default function Home() {
           addDataItem={addDataItem}
           isOnline={isOnline}
           setLoading={setIsLoading}
+          onAnalysisComplete={handleViewItem}
         />
       );
     }
@@ -167,6 +179,8 @@ export default function Home() {
           isOnline={isOnline}
           setLoading={setIsLoading}
           isLoading={isLoading}
+          viewingItem={viewingItem}
+          onViewItem={handleViewItem}
         />
       );
     }

@@ -21,39 +21,41 @@ import { Alert, AlertDescription as AlertDesc, AlertTitle as AlertTitleUi } from
 
 interface AnalysisFlowProps {
   dataItems: DataItem[];
-  addDataItem: (item: Omit<DataItem, 'id', 'timestamp'>) => void;
+  addDataItem: (item: Omit<DataItem, 'id', 'timestamp'>) => DataItem;
   deleteDataItem: (id: string) => void;
   isOnline: boolean;
   setLoading: (isLoading: boolean) => void;
   isLoading: boolean;
+  viewingItem: DataItem | null;
+  onViewItem: (item: DataItem | null) => void;
 }
 
-export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline, setLoading, isLoading }: AnalysisFlowProps) {
+export function AnalysisFlow({ 
+  dataItems, 
+  addDataItem, 
+  deleteDataItem, 
+  isOnline, 
+  setLoading, 
+  isLoading,
+  viewingItem,
+  onViewItem,
+}: AnalysisFlowProps) {
   const [currentText, setCurrentText] = useState('');
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isVideoOpen, setIsVideoOpen] = useState(false);
   const [isMicOpen, setIsMicOpen] = useState(false);
-  const [isViewerOpen, setIsViewerOpen] = useState(false);
-  const [viewingItem, setViewingItem] = useState<DataItem | null>(null);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleAddItem = (type: DataItem['type'], content: string, name?: string) => {
     if (type === 'text' && !content.trim()) return;
-    const newItem: Omit<DataItem, 'id' | 'timestamp'> = { type, content, name };
+    const newItem: Omit<DataItem, 'id', 'timestamp'> = { type, content, name };
     addDataItem(newItem);
     if (type === 'text') {
       setCurrentText('');
     }
   };
   
-  const handleViewItem = (item: DataItem) => {
-    if (['photo', 'video', 'text', 'voice', 'result'].includes(item.type)) {
-      setViewingItem(item);
-      setIsViewerOpen(true);
-    }
-  };
-
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
@@ -168,7 +170,8 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
         name: `Analysis Report - ${new Date().toLocaleString()}`,
         resultData: analysisResult,
       };
-      addDataItem(resultItem);
+      const newItem = addDataItem(resultItem);
+      onViewItem(newItem); // Automatically view the new analysis
     } catch (error: any) {
       console.error('Analysis failed:', error);
       const errorMessage = error.message || 'An unknown error occurred.';
@@ -309,23 +312,23 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
           </Card>
         </div>
         
-        <Dialog open={isViewerOpen} onOpenChange={setIsViewerOpen}>
+        <Dialog open={!!viewingItem} onOpenChange={(isOpen) => !isOpen && onViewItem(null)}>
           <DialogContent className="max-w-4xl w-full hud-border">
             <DialogHeader>
               <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">{viewingItem?.name || 'Artifact Viewer'}</DialogTitle>
                {viewingItem?.type === 'result' && <DialogDescription>This is a generated survival report.</DialogDescription>}
             </DialogHeader>
             <div className="mt-4 max-h-[80vh] overflow-auto">
-              {viewingItem?.type === 'photo' && (
+              {viewingItem?.type === 'photo' && viewingItem.content && (
                 <Image src={viewingItem.content} alt={viewingItem.name || 'Photo'} width={1920} height={1080} className="rounded-md w-full h-auto object-contain" />
               )}
-              {viewingItem?.type === 'video' && (
+              {viewingItem?.type === 'video' && viewingItem.content && (
                 <video src={viewingItem.content} controls autoPlay className="w-full rounded-md" />
               )}
-              {viewingItem?.type === 'voice' && (
+              {viewingItem?.type === 'voice' && viewingItem.content && (
                   <audio src={viewingItem.content} controls autoPlay className="w-full" />
               )}
-               {viewingItem?.type === 'text' && (
+               {viewingItem?.type === 'text' && viewingItem.content && (
                 <ScrollArea className="h-full max-h-[70vh] p-4 bg-input rounded-md">
                    <p className="text-foreground/90 whitespace-pre-wrap">{viewingItem.content}</p>
                 </ScrollArea>
@@ -347,20 +350,22 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
                 {collectedDataForDisplay.map((item) => (
                   <li key={item.id} className="flex items-center gap-3 bg-input/70 p-2 rounded-md group">
                     <button
-                      className="flex-shrink-0 h-12 w-16 bg-black rounded-sm flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity"
-                      onClick={() => handleViewItem(item)}
+                      className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer hover:opacity-80 transition-opacity"
+                      onClick={() => onViewItem(item)}
                       aria-label={`View ${item.name || item.type}`}
                     >
-                      {item.type === 'photo' && <Image src={item.content} alt={item.name || 'Photo preview'} width={64} height={48} className="object-cover h-12 w-16 rounded-sm" />}
-                      {item.type === 'video' && <Video className="h-6 w-6 text-accent" />}
-                      {item.type === 'voice' && <Music className="h-6 w-6 text-accent" />}
-                      {item.type === 'text' && <FileText className="h-6 w-6 text-accent" />}
+                      <div className="flex-shrink-0 h-12 w-16 bg-black rounded-sm flex items-center justify-center">
+                        {item.type === 'photo' && <Image src={item.content} alt={item.name || 'Photo preview'} width={64} height={48} className="object-cover h-12 w-16 rounded-sm" />}
+                        {item.type === 'video' && <Video className="h-6 w-6 text-accent" />}
+                        {item.type === 'voice' && <Music className="h-6 w-6 text-accent" />}
+                        {item.type === 'text' && <FileText className="h-6 w-6 text-accent" />}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="truncate font-semibold text-sm">{item.name || 'Data Item'}</p>
+                        {item.type === 'text' && <p className="text-xs text-muted-foreground truncate">{item.content}</p>}
+                        {item.type !== 'text' && <p className="text-xs text-muted-foreground truncate">{item.type.charAt(0).toUpperCase() + item.type.slice(1)} Data</p>}
+                      </div>
                     </button>
-                    <div className="flex-1 min-w-0">
-                      <p className="truncate font-semibold text-sm">{item.name || 'Data Item'}</p>
-                      {item.type === 'text' && <p className="text-xs text-muted-foreground truncate">{item.content}</p>}
-                       {item.type !== 'text' && <p className="text-xs text-muted-foreground truncate">{item.type.charAt(0).toUpperCase() + item.type.slice(1)} Data</p>}
-                    </div>
                     <div className="flex items-center">
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
@@ -443,23 +448,20 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
                 <ul className="space-y-3 max-h-60 overflow-y-auto pr-2">
                   {analysisResultsForDisplay.map((item) => (
                     <li key={item.id} className="flex items-center gap-3 bg-input/70 p-2 rounded-md group">
-                      <div className="flex-shrink-0 h-12 w-16 bg-black rounded-sm flex items-center justify-center">
-                        <BotMessageSquare className="h-6 w-6 text-primary" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="truncate font-semibold text-sm">{item.name || 'Analysis Report'}</p>
-                        <p className="text-xs text-muted-foreground truncate">{item.content}</p>
-                      </div>
+                      <button
+                        className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer hover:opacity-80 transition-opacity"
+                        onClick={() => onViewItem(item)}
+                        aria-label={`View ${item.name || item.type}`}
+                      >
+                        <div className="flex-shrink-0 h-12 w-16 bg-black rounded-sm flex items-center justify-center">
+                          <BotMessageSquare className="h-6 w-6 text-primary" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="truncate font-semibold text-sm">{item.name || 'Analysis Report'}</p>
+                          <p className="text-xs text-muted-foreground truncate">{item.content}</p>
+                        </div>
+                      </button>
                       <div className="flex items-center">
-                          <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 text-muted-foreground hover:text-primary"
-                              onClick={() => handleViewItem(item)}
-                              aria-label={`View ${item.name || 'report'}`}
-                          >
-                              <Eye className="h-4 w-4" />
-                          </Button>
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
                               <Button

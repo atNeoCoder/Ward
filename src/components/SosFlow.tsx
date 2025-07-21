@@ -9,12 +9,13 @@ import { sendDistressSignal } from '@/services/rescue';
 
 interface SosFlowProps {
   onComplete: () => void;
-  addDataItem: (item: Omit<DataItem, 'id', 'timestamp'>) => void;
+  addDataItem: (item: Omit<DataItem, 'id', 'timestamp'>) => DataItem;
   isOnline: boolean;
   setLoading: (isLoading: boolean) => void;
+  onAnalysisComplete: (item: DataItem) => void;
 }
 
-export function SosFlow({ onComplete, addDataItem, isOnline, setLoading }: SosFlowProps) {
+export function SosFlow({ onComplete, addDataItem, isOnline, setLoading, onAnalysisComplete }: SosFlowProps) {
   const { toast } = useToast();
 
   const handleVideoCaptured = async (videoDataUri: string | null) => {
@@ -59,8 +60,10 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading }: SosFl
           type: 'result',
           content: 'Emergency Assessment Complete',
           resultData: analysisResult,
+          name: `SOS Analysis - ${new Date().toLocaleString()}`,
         };
-        addDataItem(resultItem);
+        const newItem = addDataItem(resultItem);
+        onAnalysisComplete(newItem); // Automatically show the new report
 
       } catch (analysisError: any) {
         // This catch block handles failures specifically from the AI analysis.
