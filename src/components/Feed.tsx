@@ -76,14 +76,14 @@ export function Feed({ activeFlow, dataItems, isExpanded, setIsExpanded }: FeedP
     <div
       className={cn(
         'w-full bg-black/20 hud-border rounded-lg flex flex-col transition-all duration-500 ease-in-out',
-        'flex-grow min-h-0', // Always grow when expanded
+        'h-full' // Ensure the component takes full height of its container
       )}
     >
       <div
         ref={feedRef}
         className={cn(
           "w-full transition-all duration-500 ease-in-out overflow-y-auto min-h-0 p-2 md:p-4",
-          'flex-grow' // Always grow when expanded
+          'flex-grow' // This makes the content area grow
         )}
       >
         <div className={cn("animate-in fade-in space-y-4")}>
