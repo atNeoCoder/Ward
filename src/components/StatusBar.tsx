@@ -82,10 +82,6 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
               
               <div className="text-sm text-muted-foreground space-y-2 my-4">
                 <p>
-                  This application is for demonstration purposes only and is
-                  <span className="font-bold text-destructive"> NOT intended for use in real emergencies.</span>
-                </p>
-                <p>
                   Core technologies:
                 </p>
                 <ul className="list-disc pl-5 text-foreground/80">
