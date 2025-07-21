@@ -83,6 +83,7 @@ export function MediaCaptureDialog({
   }, [stopCountdown]);
 
   const handleClose = useCallback((captured = false) => {
+    isCancelledRef.current = true;
     if (!captured) {
         onCapture(null);
     }
@@ -155,35 +156,35 @@ export function MediaCaptureDialog({
 
     getMedia();
 
-    return () => {
-      cleanup();
-    };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   
   // Countdown timer effect
   useEffect(() => {
-    if (!open) return;
-
-    if (hasPermission) {
-      if (countdown <= 0) {
+    if (!open || !hasPermission) {
         stopCountdown();
-        if (mode === 'video' || mode === 'voice') {
-          stopAndProcessRecording();
-        } else { // Photo mode timeout
-            toast({
-                title: 'Photo Canceled',
-                description: 'Camera was closed due to inactivity.',
-                variant: 'default'
-            })
-            handleClose();
-        }
-      } else {
-        countdownTimerRef.current = setTimeout(() => setCountdown((c) => c - 1), 1000);
+        return;
+    };
+
+    if (countdown <= 0) {
+      stopCountdown();
+      if (mode === 'video' || mode === 'voice') {
+        stopAndProcessRecording();
+      } else { // Photo mode timeout
+          toast({
+              title: 'Photo Canceled',
+              description: 'Camera was closed due to inactivity.',
+              variant: 'default'
+          })
+          handleClose();
       }
+    } else {
+      countdownTimerRef.current = setTimeout(() => setCountdown((c) => c - 1), 1000);
     }
+
     return () => stopCountdown();
-  }, [open, countdown, hasPermission, mode, toast, stopCountdown, handleClose]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, countdown, hasPermission, mode]);
 
 
   const setupAudioVisualizer = (stream: MediaStream) => {
@@ -338,7 +339,7 @@ export function MediaCaptureDialog({
   const hasStarted = (mode === 'video' && countdown < VIDEO_CAPTURE_DURATION_SECONDS) || (mode === 'voice' && countdown < VOICE_CAPTURE_DURATION_SECONDS);
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleClose()}>
+    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) handleClose(); }}>
       <DialogContent className="max-w-3xl hud-border">
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">{title}</DialogTitle>
@@ -399,14 +400,13 @@ export function MediaCaptureDialog({
                     <Button onClick={takePhoto} className="w-48 h-12 text-lg" disabled={!hasPermission}>Take Photo</Button>
                 </div>
             )}
-            {mode === 'video' && (
+            {(mode === 'video' || mode === 'voice') && (
                  <Button variant="outline" onClick={() => handleClose()} className="w-48 h-12 text-lg" disabled={!hasPermission}>
-                    Cancel Scan
+                    {mode === 'video' ? 'Cancel Scan' : 'Cancel'}
                  </Button>
             )}
             {mode === 'voice' && (
                 <div className="flex w-full justify-center gap-4">
-                    <Button variant="outline" onClick={() => handleClose()} className="w-32 h-12 text-lg">Cancel</Button>
                     <Button onClick={stopAndProcessRecording} disabled={!hasStarted || !hasPermission} className="w-48 h-12 text-lg">
                        Stop & Save
                     </Button>
