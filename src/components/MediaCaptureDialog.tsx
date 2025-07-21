@@ -5,7 +5,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, Move, Mic } from 'lucide-react';
+import { Camera, Move, Mic, Video } from 'lucide-react';
 import { Alert, AlertTitle, AlertDescription as AlertDesc } from './ui/alert';
 
 const VIDEO_CAPTURE_DURATION_SECONDS = 10;
@@ -43,6 +43,7 @@ export function MediaCaptureDialog({
   const streamRef = useRef<MediaStream | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
+  const dataArrayRef = useRef<Uint8Array | null>(null);
   const visualizerFrameRef = useRef<number | null>(null);
   const isCancelledRef = useRef(false);
 
@@ -65,6 +66,8 @@ export function MediaCaptureDialog({
         audioContextRef.current.close();
     }
      audioContextRef.current = null;
+     analyserRef.current = null;
+     dataArrayRef.current = null;
 
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
@@ -157,7 +160,9 @@ export function MediaCaptureDialog({
     };
 
     getMedia();
-
+    return () => {
+      cleanup();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   
@@ -173,7 +178,6 @@ export function MediaCaptureDialog({
       if (mode === 'video' || mode === 'voice') {
         stopAndProcessRecording();
       } else if (mode === 'photo') { 
-          // Only auto-close if the user hasn't taken a photo yet.
           if (!isCancelledRef.current) {
             toast({
                 title: 'Photo Canceled',
@@ -203,41 +207,87 @@ export function MediaCaptureDialog({
     const source = audioContext.createMediaStreamSource(stream);
     source.connect(analyser);
 
-    analyser.fftSize = 256;
+    analyser.fftSize = 128; // 128 gives 64 data points
     const bufferLength = analyser.frequencyBinCount;
-    const dataArray = new Uint8Array(bufferLength);
+    dataArrayRef.current = new Uint8Array(bufferLength);
+    
     const canvas = audioVisualizerRef.current;
     const canvasCtx = canvas.getContext('2d');
     
-    const primaryColorHsl = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
-    const [h, s] = primaryColorHsl.split(' ').map(parseFloat);
+    if (!canvasCtx) return;
+
+    const primaryHsl = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+    const secondaryHsl = getComputedStyle(document.documentElement).getPropertyValue('--secondary').trim();
+    const primaryColor = `hsl(${primaryHsl})`;
+    const secondaryColor = `hsl(${secondaryHsl})`;
 
     const draw = () => {
-        if (!analyserRef.current || !canvasCtx || !audioVisualizerRef.current) return;
-        visualizerFrameRef.current = requestAnimationFrame(draw);
-        analyserRef.current.getByteFrequencyData(dataArray);
-
-        canvasCtx.fillStyle = 'hsl(var(--background))';
-        canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
-
-        const numBars = 32; // We'll draw 32 bars on each side of the center
-        const barWidth = (canvas.width / 2) / numBars;
-        const centerX = canvas.width / 2;
-        
-        // Draw mirrored bars
-        for (let i = 0; i < numBars; i++) {
-            // We take the first numBars of frequency data, as they are the most visually active for voice.
-            const barHeight = (dataArray[i] / 255) * canvas.height * 1.2;
-            
-            // Make color brighter based on height
-            const lightness = 30 + (barHeight / canvas.height) * 40; // from 30% to 70%
-            canvasCtx.fillStyle = `hsl(${h}, ${s}%, ${lightness}%)`;
-
-            // Draw right bar
-            canvasCtx.fillRect(centerX + (i * barWidth), (canvas.height - barHeight) / 2, barWidth - 1, barHeight);
-            // Draw left (mirrored) bar
-            canvasCtx.fillRect(centerX - ((i + 1) * barWidth), (canvas.height - barHeight) / 2, barWidth - 1, barHeight);
+        if (!analyserRef.current || !canvasCtx || !audioVisualizerRef.current || !dataArrayRef.current) {
+             if (visualizerFrameRef.current) cancelAnimationFrame(visualizerFrameRef.current);
+             return;
         }
+
+        visualizerFrameRef.current = requestAnimationFrame(draw);
+        
+        analyserRef.current.getByteFrequencyData(dataArrayRef.current);
+
+        // --- Start of User Provided Code Adaptation ---
+        const canvas = audioVisualizerRef.current;
+        const ctx = canvasCtx;
+        
+        // Setup background
+        ctx.fillStyle = 'hsl(var(--background))';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        // Draw grid
+        ctx.strokeStyle = `${primaryColor}33`; // Use primary color with alpha
+        ctx.lineWidth = 0.5;
+        
+        // Horizontal grid lines
+        const gridRows = 8;
+        for (let i = 1; i < gridRows; i++) {
+            const y = i * (canvas.height / gridRows);
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(canvas.width, y);
+            ctx.stroke();
+        }
+
+        // Draw frequency bars
+        const barCount = analyserRef.current.frequencyBinCount; // Use all 64 points
+        const barWidth = canvas.width / barCount;
+        const barSpacing = barWidth * 0.15;
+        const effectiveBarWidth = barWidth - barSpacing;
+
+        const frequencyData = Array.from(dataArrayRef.current);
+
+        // Draw bars
+        for (let i = 0; i < barCount; i++) {
+            const value = frequencyData[i] || 0;
+            const normalizedValue = value / 256;
+            const barHeight = canvas.height * normalizedValue;
+            
+            const x = i * barWidth + barSpacing / 2;
+            const y = canvas.height - barHeight;
+            
+            // Create gradient for each bar
+            const gradient = ctx.createLinearGradient(x, canvas.height, x, y);
+            gradient.addColorStop(0, secondaryColor);
+            gradient.addColorStop(0.5, primaryColor);
+            gradient.addColorStop(1, `${primaryColor}99`);
+            
+            ctx.fillStyle = gradient;
+            ctx.fillRect(x, y, effectiveBarWidth, barHeight);
+            
+            // Add peak indicator if bar has significant height
+            if(barHeight > 5) {
+                const peakHeight = 2;
+                const peakY = y - peakHeight - 1;
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(x, peakY < 0 ? 0 : peakY, effectiveBarWidth, peakHeight);
+            }
+        }
+        // --- End of User Provided Code Adaptation ---
     };
     draw();
   }
@@ -356,14 +406,14 @@ export function MediaCaptureDialog({
         
         <div className="flex flex-col items-center gap-4">
             {showVideo && (
-              <div className="relative w-full max-w-md aspect-video rounded-md overflow-hidden mx-auto hud-border border-primary/50">
+              <div className="relative w-full max-w-xl aspect-video rounded-md overflow-hidden mx-auto hud-border border-primary/50">
                   <video ref={videoRef} className="w-full h-full object-cover bg-black" muted playsInline />
                   <canvas ref={canvasRef} className="hidden"></canvas>
               </div>
             )}
              {mode === 'voice' && (
-                <div className="relative w-full max-w-md h-24 rounded-md overflow-hidden mx-auto hud-border border-primary/50 bg-black flex items-center justify-center p-2">
-                    <canvas ref={audioVisualizerRef} className="w-full h-full" />
+                <div className="relative w-full max-w-xl h-40 rounded-md overflow-hidden mx-auto hud-border border-primary/50 bg-black flex items-center justify-center p-2">
+                    <canvas ref={audioVisualizerRef} className="w-full h-full" width="500" height="150"/>
                 </div>
             )}
 
@@ -376,15 +426,15 @@ export function MediaCaptureDialog({
             
             <p className="font-headline text-lg text-primary">{getActionText()}</p>
             
-            <div className="flex items-center gap-3 text-foreground/80 bg-black/30 p-3 rounded-lg border border-border max-w-md text-center mx-auto">
-                {mode === 'video' && <Move className="h-8 w-8 text-primary flex-shrink-0" />}
+            <div className="flex items-center gap-3 text-foreground/80 bg-black/30 p-3 rounded-lg border border-border max-w-xl text-center mx-auto">
+                {mode === 'video' && <Video className="h-8 w-8 text-primary flex-shrink-0" />}
                 {mode === 'photo' && <Camera className="h-8 w-8 text-primary flex-shrink-0" />}
                 {mode === 'voice' && <Mic className="h-8 w-8 text-primary flex-shrink-0" />}
                 <p className="text-sm">{getHelperText()}</p>
             </div>
 
             {hasCameraPermission === false && (
-                <Alert variant="destructive" className="mt-4 max-w-md mx-auto">
+                <Alert variant="destructive" className="mt-4 max-w-xl mx-auto">
                 <AlertTitle>Camera Access Required</AlertTitle>
                 <AlertDesc>
                     Please allow camera access in your browser to use this feature. You may need to refresh the page.
@@ -392,7 +442,7 @@ export function MediaCaptureDialog({
                 </Alert>
             )}
             {hasMicPermission === false && (
-                <Alert variant="destructive" className="mt-4 max-w-md mx-auto">
+                <Alert variant="destructive" className="mt-4 max-w-xl mx-auto">
                 <AlertTitle>Microphone Access Required</AlertTitle>
                 <AlertDesc>
                     Please allow microphone access in your browser to use this feature. You may need to refresh the page.
