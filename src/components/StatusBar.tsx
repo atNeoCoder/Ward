@@ -16,14 +16,14 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from './ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from './ui/dialog';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 
 
 interface StatusBarProps {
   isOnline: boolean;
-  onLogReset: () => void;
+  onReset: () => void;
 }
 
 interface TrustedContact {
@@ -32,7 +32,7 @@ interface TrustedContact {
   contact: string;
 }
 
-export function StatusBar({ isOnline, onLogReset }: StatusBarProps) {
+export function StatusBar({ isOnline, onReset }: StatusBarProps) {
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
   const [trustedContacts, setTrustedContacts] = useState<TrustedContact[]>([]);
   const [newContactName, setNewContactName] = useState('');
@@ -41,7 +41,7 @@ export function StatusBar({ isOnline, onLogReset }: StatusBarProps) {
 
 
   const handleReset = () => {
-    onLogReset();
+    onReset();
     setIsResetDialogOpen(false);
   }
 
@@ -66,7 +66,7 @@ export function StatusBar({ isOnline, onLogReset }: StatusBarProps) {
     <>
       <header className="flex items-center justify-between p-2 md:px-3 w-full h-14 flex-shrink-0 text-muted-foreground hud-border border-t-0 border-x-0">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" className="p-0 h-auto hover:bg-transparent" onClick={onLogReset}>
+          <Button variant="ghost" className="p-0 h-auto hover:bg-transparent" onClick={onReset}>
               <h1 className="font-headline text-lg text-glow-primary text-primary">
               WARD
               </h1>

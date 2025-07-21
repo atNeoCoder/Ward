@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -42,13 +43,18 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
     setStage('confirm');
     setCountdown(SCAN_DURATION_SECONDS);
     setResult(null);
-    if (mediaRecorderRef.current?.stream) {
-        mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
+
+    // Stop camera stream tracks
+    if (videoRef.current?.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream;
+      stream.getTracks().forEach(track => track.stop());
+      videoRef.current.srcObject = null;
     }
-    mediaRecorderRef.current = null;
-    if (videoRef.current) {
-        videoRef.current.srcObject = null;
+    
+    if (mediaRecorderRef.current) {
+        mediaRecorderRef.current = null;
     }
+    
     if (shouldExit) {
         onComplete();
     }
@@ -124,8 +130,15 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
                     videoDataUris: [base64Video],
                     textDescriptions: ["User initiated an emergency SOS scan of their immediate surroundings."],
                 }, isOnline);
-                setResult(analysisResult);
-                setStage('result');
+
+                const resultItem: Omit<DataItem, 'id'> = {
+                  type: 'result',
+                  content: 'Emergency Assessment Complete',
+                  resultData: analysisResult,
+                };
+                addDataItem(resultItem);
+                
+                resetFlow(true); // Go back to main screen after adding data
             } catch (error) {
                 console.error('SOS Analysis failed:', error);
                 toast({
@@ -160,8 +173,9 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
   useEffect(() => {
     // Cleanup stream on component unmount
     return () => {
-        if (mediaRecorderRef.current?.stream) {
-            mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
+        if (videoRef.current?.srcObject) {
+            const stream = videoRef.current.srcObject as MediaStream;
+            stream.getTracks().forEach(track => track.stop());
         }
     };
   }, []);
@@ -212,36 +226,10 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
     );
   }
 
-  if (stage === 'result' && result) {
-    return (
-         <Card className="bg-transparent border-destructive/50 hud-border animate-in fade-in">
-             <CardHeader className="flex flex-row items-center gap-4">
-                <BotMessageSquare className="h-10 w-10 text-destructive text-glow-destructive" />
-                <div>
-                    <CardTitle className="font-headline text-3xl text-destructive text-glow-destructive">Emergency Assessment</CardTitle>
-                    <CardDescription className="text-destructive/80">Immediate AI-generated survival tips. Model: {isOnline ? 'GEMINI' : 'GEMMA'}</CardDescription>
-                </div>
-            </CardHeader>
-            <CardContent className="space-y-6">
-                 <div>
-                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Resource Forecasts</h3>
-                    <p className="text-foreground/80 whitespace-pre-wrap">{result.resourceForecasts}</p>
-                </div>
-                <div>
-                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Environmental Risk Assessments</h3>
-                    <p className="text-foreground/80 whitespace-pre-wrap">{result.environmentalRiskAssessments}</p>
-                </div>
-                <div>
-                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Survival Recommendations</h3>
-                    <p className="text-foreground/80 whitespace-pre-wrap">{result.survivalRecommendations}</p>
-                </div>
-                <Button onClick={() => resetFlow(true)} className="w-full mt-6" variant="destructive">
-                    Acknowledge and Close
-                </Button>
-            </CardContent>
-        </Card>
-    );
-}
+  // Result stage is removed from here and handled by the Feed component on the main page.
+  if (stage === 'result') {
+    return null; 
+  }
 
   return (
     <div className="flex items-center justify-center h-full">

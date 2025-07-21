@@ -43,7 +43,9 @@ export default function Home() {
         id: `data-${Date.now()}-${Math.random()}`,
         ...item
       };
-      return [newItem, ...prevItems.filter(i => i.type !== 'hint')];
+      // Filter out hints and results before adding new item, they will be re-added or handled separately
+      const existingData = prevItems.filter(i => i.type !== 'hint');
+      return [newItem, ...existingData];
     });
   };
   
@@ -80,6 +82,7 @@ export default function Home() {
         );
       case 'ready':
       default:
+        // In ready state, this area is effectively empty, allowing CommandModule to expand.
         return null;
     }
   };
@@ -90,8 +93,9 @@ export default function Home() {
       <StatusBar onReset={handleReset} isOnline={isOnline} />
 
       <main className="flex-1 flex flex-col overflow-hidden p-2 md:p-4 gap-2 md:gap-4">
+        {/* Feed container */}
         <div className={cn(
-          "flex-shrink-0", 
+          "flex-shrink-0 transition-all duration-500", 
           isFeedExpanded && "flex-grow min-h-0"
         )}>
           <Feed
@@ -101,23 +105,36 @@ export default function Home() {
           />
         </div>
 
+        {/* This container holds the active flow (SOS/Analysis) OR lets the CommandModule expand */}
         <div className={cn(
-          "flex-1 min-h-0", // This container now takes up the remaining space
-          isFeedExpanded ? 'hidden' : 'flex flex-col' // It's hidden when feed is expanded, otherwise it's a flex container
+          "flex-1 flex flex-col min-h-0", // Always a flex container that can grow/shrink
+          (activeFlow !== 'ready' || isFeedExpanded) && "overflow-y-auto" // Add scroll only when flow is active or feed is expanded
         )}>
-          {activeFlow === 'ready' ? (
-            <CommandModule
-              isFeedExpanded={isFeedExpanded}
-              onSosClick={() => handleFlowStart('sos')}
-              onAnalysisClick={() => handleFlowStart('analysis')}
-            />
-          ) : (
-            <div className="overflow-y-auto min-h-0">
-              {renderActiveFlow()}
-            </div>
-          )}
+           {activeFlow !== 'ready' ? renderActiveFlow() : (
+              // When in ready state, this div is just a flex container for CommandModule to grow
+             <div className={cn(
+                "flex-1 flex flex-col",
+                isFeedExpanded ? "flex-grow-0 flex-shrink-0" : "min-h-0"
+             )}>
+                <CommandModule
+                    isFeedExpanded={isFeedExpanded || activeFlow !== 'ready'}
+                    onSosClick={() => handleFlowStart('sos')}
+                    onAnalysisClick={() => handleFlowStart('analysis')}
+                />
+             </div>
+           )}
         </div>
         
+        {/* CommandModule is rendered at the bottom when a flow is active */}
+        {activeFlow !== 'ready' && (
+            <div className="flex-shrink-0">
+                <CommandModule
+                    isFeedExpanded={true}
+                    onSosClick={() => handleFlowStart('sos')}
+                    onAnalysisClick={() => handleFlowStart('analysis')}
+                />
+            </div>
+        )}
       </main>
     </div>
   );
