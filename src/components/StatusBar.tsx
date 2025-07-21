@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { BatteryFull, Settings, AlertTriangle, UserPlus, Trash2, User, Wifi, WifiOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button, buttonVariants } from './ui/button';
+import { Button } from './ui/button';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -265,3 +265,5 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
     </>
   );
 }
+
+    
