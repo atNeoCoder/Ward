@@ -30,6 +30,13 @@ const SurvivalReportInputSchema = z.object({
 
 export type SurvivalReportInput = z.infer<typeof SurvivalReportInputSchema>;
 
+// Internal schema that includes the model name for the flow
+const FlowInputSchema = SurvivalReportInputSchema.extend({
+  model: z.string(),
+});
+type FlowInput = z.infer<typeof FlowInputSchema>;
+
+
 const SurvivalReportOutputSchema = z.object({
   resourceForecasts: z.string().describe('Forecasts of available resources.'),
   environmentalRiskAssessments: z.string().describe('Assessments of environmental risks.'),
@@ -40,12 +47,13 @@ export type SurvivalReportOutput = z.infer<typeof SurvivalReportOutputSchema>;
 
 export async function generateSurvivalReport(input: SurvivalReportInput, isOnline: boolean): Promise<SurvivalReportOutput> {
   const model = isOnline ? 'googleai/gemini-2.0-flash-preview' : 'googleai/gemma-3n-4b-multimodal';
-  return generateSurvivalReportFlow(input, model);
+  const flowInput: FlowInput = { ...input, model };
+  return generateSurvivalReportFlow(flowInput);
 }
 
 const survivalReportPrompt = ai.definePrompt({
   name: 'survivalReportPrompt',
-  input: { schema: SurvivalReportInputSchema },
+  input: { schema: SurvivalReportInputSchema }, // The prompt itself doesn't need the model name
   output: { schema: SurvivalReportOutputSchema },
   prompt: `You are a survival expert. Analyze the following information to generate a survival report.
 
@@ -86,11 +94,12 @@ Based on the provided data, generate the following sections:
 const generateSurvivalReportFlow = ai.defineFlow(
   {
     name: 'generateSurvivalReportFlow',
-    inputSchema: SurvivalReportInputSchema,
+    inputSchema: FlowInputSchema,
     outputSchema: SurvivalReportOutputSchema,
   },
-  async (input, model: string) => {
-    const { output } = await survivalReportPrompt(input, { model });
+  async (flowInput) => {
+    const { model, ...promptInput } = flowInput;
+    const { output } = await survivalReportPrompt(promptInput, { model });
     return output!;
   }
 );
