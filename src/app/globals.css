@@ -4,11 +4,11 @@
 
 @layer base {
   :root {
-    --background: 0 0% 3.1%;
+    --background: 244 18% 13%;
     --foreground: 180 100% 95%;
-    --card: 0 0% 3.9%;
+    --card: 244 18% 15%;
     --card-foreground: 180 100% 95%;
-    --popover: 0 0% 3.9%;
+    --popover: 244 18% 15%;
     --popover-foreground: 180 100% 95%;
     --primary: 180 100% 50%;
     --primary-foreground: 0 0% 3.9%;
@@ -27,11 +27,11 @@
   }
 
   .dark {
-    --background: 0 0% 3.1%;
+    --background: 244 18% 13%;
     --foreground: 180 100% 95%;
-    --card: 0 0% 3.9%;
+    --card: 244 18% 15%;
     --card-foreground: 180 100% 95%;
-    --popover: 0 0% 3.9%;
+    --popover: 244 18% 15%;
     --popover-foreground: 180 100% 95%;
     --primary: 180 100% 50%;
     --primary-foreground: 0 0% 3.9%;
