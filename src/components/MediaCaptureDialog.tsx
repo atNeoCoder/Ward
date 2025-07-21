@@ -227,7 +227,7 @@ export function MediaCaptureDialog({
     analyser.fftSize = 256; 
     const bufferLength = analyser.frequencyBinCount;
     dataArrayRef.current = new Uint8Array(bufferLength);
-    prevFrequencyDataRef.current = [];
+    prevFrequencyDataRef.current = new Array(64).fill(0);
     
     const canvas = audioVisualizerRef.current;
     const canvasCtx = canvas.getContext('2d');
@@ -242,37 +242,42 @@ export function MediaCaptureDialog({
     const barCount = 64;
 
     const getLogFrequencyIndex = (barIndex: number, totalBars: number, fftSize: number, sampleRate: number) => {
-        const minFreq = 20;
-        const maxFreq = sampleRate / 2;
-        const logMin = Math.log(minFreq);
-        const logMax = Math.log(maxFreq);
-        const logFreq = logMin + (barIndex / totalBars) * (logMax - logMin);
-        const frequency = Math.exp(logFreq);
-        return Math.round((frequency / maxFreq) * (fftSize / 2));
+      const minFreq = 20;
+      const maxFreq = sampleRate / 2;
+      const logMin = Math.log(minFreq);
+      const logMax = Math.log(maxFreq);
+      const logFreq = logMin + (barIndex / totalBars) * (logMax - logMin);
+      const frequency = Math.exp(logFreq);
+      const index = Math.round((frequency / maxFreq) * (fftSize / 2));
+      return Math.min(index, fftSize/2 - 1); // Ensure index is within bounds
     };
     
     const enhanceFrequencyData = (rawData: Uint8Array) => {
-        const enhanced = new Array(barCount);
-        for (let i = 0; i < barCount; i++) {
-            const logIndex = getLogFrequencyIndex(i, barCount, analyser.fftSize, audioContext.sampleRate);
-            let value = rawData[logIndex] || 0;
-            const frequencyBoost = 1 + Math.pow(i / barCount, 2) * 1.5 + Math.random() * 0.2;
-            const smoothing = Math.sin((i / barCount) * Math.PI) * 0.6 + 0.4;
-            enhanced[i] = Math.min(255, value * frequencyBoost * smoothing);
-        }
-        return enhanced;
+      const enhanced = new Array(barCount);
+      for (let i = 0; i < barCount; i++) {
+        const logIndex = getLogFrequencyIndex(i, barCount, analyser.fftSize, audioContext.sampleRate);
+        let value = rawData[logIndex] || 0;
+  
+        // If value is below noise floor, treat as 0
+        if (value < 5) value = 0;
+  
+        const frequencyBoost = 1 + Math.pow(i / barCount, 2) * 1.5;
+        const smoothing = Math.sin((i / barCount) * Math.PI) * 0.6 + 0.4;
+        const randomFactor = Math.random() * 5;
+        enhanced[i] = Math.min(255, (value * frequencyBoost * smoothing) + (value > 0 ? randomFactor : 0) );
+      }
+      return enhanced;
     };
     
     const smoothFrequencyData = (current: number[], previous: number[], smoothingFactor: number = 0.7) => {
-        if (!previous || previous.length !== current.length) {
-            return current;
-        }
-        return current.map((value, i) => {
-            const prev = previous[i] || 0;
-            return prev * smoothingFactor + value * (1 - smoothingFactor);
-        });
+      if (!previous || previous.length !== current.length) {
+        return current;
+      }
+      return current.map((value, i) => {
+        const prev = previous[i] || 0;
+        return prev * smoothingFactor + value * (1 - smoothingFactor);
+      });
     };
-
 
     const draw = () => {
       if (!analyserRef.current || !canvasCtx || !audioVisualizerRef.current || !dataArrayRef.current) {
@@ -312,9 +317,10 @@ export function MediaCaptureDialog({
 
       for (let i = 0; i < barCount; i++) {
           const value = smoothedData[i] || 0;
-          const normalizedValue = value / 256; // Value is between 0 and 1
-          const barHeight = canvas.height * normalizedValue;
-          
+          const normalizedValue = Math.min(1, value / 256); // Strict normalization
+          let barHeight = canvas.height * normalizedValue;
+          barHeight = Math.min(barHeight, canvas.height); // Extra safety cap
+
           const x = i * barWidth + barSpacing/2;
           const y = canvas.height - barHeight;
 
