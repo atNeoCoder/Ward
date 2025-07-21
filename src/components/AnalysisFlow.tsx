@@ -13,6 +13,8 @@ import type { DataItem } from './Feed';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import Image from 'next/image';
 import { MediaCaptureDialog } from './MediaCaptureDialog';
+import { CommandModule } from './CommandModule';
+import { cn } from '@/lib/utils';
 
 interface AnalysisFlowProps {
   dataItems: DataItem[];
@@ -20,9 +22,12 @@ interface AnalysisFlowProps {
   isOnline: boolean;
   setLoading: (isLoading: boolean) => void;
   isLoading: boolean;
+  isFeedExpanded: boolean;
+  onSosClick: () => void;
+  onAnalysisClick: () => void;
 }
 
-export function AnalysisFlow({ dataItems, addDataItem, isOnline, setLoading, isLoading }: AnalysisFlowProps) {
+export function AnalysisFlow({ dataItems, addDataItem, isOnline, setLoading, isLoading, isFeedExpanded, onSosClick, onAnalysisClick }: AnalysisFlowProps) {
   const [currentText, setCurrentText] = useState('');
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isViewerOpen, setIsViewerOpen] = useState(false);
@@ -124,7 +129,8 @@ export function AnalysisFlow({ dataItems, addDataItem, isOnline, setLoading, isL
 
 
   return (
-    <div className="space-y-4 animate-in fade-in">
+    <div className="flex flex-col h-full overflow-hidden">
+      <div className="flex-1 overflow-y-auto space-y-4 pr-2 animate-in fade-in">
         {isCameraOpen && (
             <MediaCaptureDialog 
                 mode="photo"
@@ -170,97 +176,110 @@ export function AnalysisFlow({ dataItems, addDataItem, isOnline, setLoading, isL
             </div>
         )}
 
-      <h2 className="font-headline text-3xl text-primary text-glow-primary pt-6">Data Collection</h2>
-      <p className="text-muted-foreground">Add photos, videos, voice memos, and text descriptions of your surroundings for analysis.</p>
+        <h2 className="font-headline text-3xl text-primary text-glow-primary pt-6">Data Collection</h2>
+        <p className="text-muted-foreground">Add photos, videos, voice memos, and text descriptions of your surroundings for analysis.</p>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card className="bg-transparent hud-border">
-          <CardHeader>
-            <CardTitle className="font-headline text-xl flex items-center gap-2 text-accent text-glow-accent"><FileText /> Add Text or Voice Memo</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <Textarea
-              placeholder="Type description or transcribed voice memo..."
-              value={currentText}
-              onChange={(e) => setCurrentText(e.target.value)}
-              className="bg-input border-primary/50 min-h-[100px]"
-            />
-            <div className="flex gap-2">
-              <Button onClick={() => handleAddItem('text', currentText, 'Text Note')} className="flex-1" disabled={!currentText.trim()}><FileText className="mr-2"/> Add Text</Button>
-              <Button disabled={true} title="Voice transcription coming soon" className="flex-1"><Mic className="mr-2"/> Add Voice</Button>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Card className="bg-transparent hud-border">
+            <CardHeader>
+              <CardTitle className="font-headline text-xl flex items-center gap-2 text-accent text-glow-accent"><FileText /> Add Text or Voice Memo</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <Textarea
+                placeholder="Type description or transcribed voice memo..."
+                value={currentText}
+                onChange={(e) => setCurrentText(e.target.value)}
+                className="bg-input border-primary/50 min-h-[100px]"
+              />
+              <div className="flex gap-2">
+                <Button onClick={() => handleAddItem('text', currentText, 'Text Note')} className="flex-1" disabled={!currentText.trim()}><FileText className="mr-2"/> Add Text</Button>
+                <Button disabled={true} title="Voice transcription coming soon" className="flex-1"><Mic className="mr-2"/> Add Voice</Button>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="bg-transparent hud-border">
+            <CardHeader>
+              <CardTitle className="font-headline text-xl flex items-center gap-2 text-accent text-glow-accent"><Camera /> Add Photo</CardTitle>
+              <CardDescription className="text-muted-foreground">Take a new photo or upload an existing one.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <Button onClick={() => setIsCameraOpen(true)} className="w-full">
+                <Camera className="mr-2" /> Take Photo
+              </Button>
+              <Button onClick={() => fileInputRef.current?.click()} className="w-full">
+                <Upload className="mr-2" /> Upload from Disk
+              </Button>
+              <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden" />
+            </CardContent>
+          </Card>
+        </div>
+        
+        <Dialog open={isViewerOpen} onOpenChange={setIsViewerOpen}>
+          <DialogContent className="max-w-4xl w-full hud-border">
+            <DialogHeader>
+              <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">{viewingItem?.name || 'Artifact Viewer'}</DialogTitle>
+            </DialogHeader>
+            <div className="mt-4 max-h-[80vh] overflow-auto">
+              {viewingItem?.type === 'photo' && (
+                <Image src={viewingItem.content} alt={viewingItem.name || 'Photo'} width={1920} height={1080} className="rounded-md w-full h-auto object-contain" />
+              )}
+              {viewingItem?.type === 'video' && (
+                <video src={viewingItem.content} controls autoPlay className="w-full rounded-md" />
+              )}
             </div>
-          </CardContent>
-        </Card>
+          </DialogContent>
+        </Dialog>
+
+
         <Card className="bg-transparent hud-border">
           <CardHeader>
-            <CardTitle className="font-headline text-xl flex items-center gap-2 text-accent text-glow-accent"><Camera /> Add Photo</CardTitle>
-             <CardDescription className="text-muted-foreground">Take a new photo or upload an existing one.</CardDescription>
+            <CardTitle className="font-headline text-xl text-primary text-glow-primary">Collected Data</CardTitle>
+            <CardDescription>{collectedDataForDisplay.length} item(s) ready for analysis.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2">
-            <Button onClick={() => setIsCameraOpen(true)} className="w-full">
-              <Camera className="mr-2" /> Take Photo
-            </Button>
-            <Button onClick={() => fileInputRef.current?.click()} className="w-full">
-              <Upload className="mr-2" /> Upload from Disk
-            </Button>
-            <input type="file" ref={fileInputRef} onChange={handleFileChange} accept="image/*" className="hidden" />
+          <CardContent>
+            {collectedDataForDisplay.length > 0 ? (
+              <ul className="space-y-3 max-h-60 overflow-y-auto pr-2">
+                {collectedDataForDisplay.map((item) => (
+                  <li key={item.id} className="flex items-start gap-3 bg-input/70 p-2 rounded-md group">
+                    <button
+                      className="flex-shrink-0 h-12 w-16 bg-black rounded-sm flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity"
+                      onClick={() => handleViewItem(item)}
+                      disabled={item.type === 'text' || item.type === 'voice'}
+                      aria-label={`View ${item.name || item.type}`}
+                    >
+                      {item.type === 'photo' && <Image src={item.content} alt={item.name || 'Photo preview'} width={64} height={48} className="object-cover h-12 w-16 rounded-sm" />}
+                      {item.type === 'video' && <Video className="h-6 w-6 text-accent" />}
+                      {(item.type === 'voice' || item.type === 'text') && <FileText className="h-6 w-6 text-accent" />}
+                    </button>
+                    <div className="flex-1 min-w-0">
+                      <p className="truncate font-semibold text-sm">{item.name || 'Data Item'}</p>
+                      {item.type === 'text' && <p className="text-xs text-muted-foreground truncate">{item.content}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted-foreground text-center py-4">No data added yet.</p>
+            )}
           </CardContent>
         </Card>
+        
+        <div className="pt-4">
+            <Button onClick={handleAnalyze} size="lg" className="w-full font-headline text-xl" disabled={collectedDataForDisplay.length === 0 || isLoading}>
+            {isLoading ? <Loader2 className="animate-spin" /> : 'Analyze Collected Data'}
+            </Button>
+        </div>
+
       </div>
-      
-       <Dialog open={isViewerOpen} onOpenChange={setIsViewerOpen}>
-        <DialogContent className="max-w-4xl w-full hud-border">
-          <DialogHeader>
-            <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">{viewingItem?.name || 'Artifact Viewer'}</DialogTitle>
-          </DialogHeader>
-          <div className="mt-4 max-h-[80vh] overflow-auto">
-            {viewingItem?.type === 'photo' && (
-              <Image src={viewingItem.content} alt={viewingItem.name || 'Photo'} width={1920} height={1080} className="rounded-md w-full h-auto object-contain" />
-            )}
-            {viewingItem?.type === 'video' && (
-              <video src={viewingItem.content} controls autoPlay className="w-full rounded-md" />
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
 
+      <div className={cn("flex-shrink-0 pt-2", !isFeedExpanded && "hidden")}>
+           <CommandModule
+              isFeedExpanded={isFeedExpanded}
+              onSosClick={onSosClick}
+              onAnalysisClick={onAnalysisClick}
+            />
+      </div>
 
-      <Card className="bg-transparent hud-border">
-        <CardHeader>
-          <CardTitle className="font-headline text-xl text-primary text-glow-primary">Collected Data</CardTitle>
-          <CardDescription>{collectedDataForDisplay.length} item(s) ready for analysis.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {collectedDataForDisplay.length > 0 ? (
-            <ul className="space-y-3 max-h-60 overflow-y-auto pr-2">
-              {collectedDataForDisplay.map((item) => (
-                <li key={item.id} className="flex items-start gap-3 bg-input/70 p-2 rounded-md group">
-                   <button
-                    className="flex-shrink-0 h-12 w-16 bg-black rounded-sm flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity"
-                    onClick={() => handleViewItem(item)}
-                    disabled={item.type === 'text' || item.type === 'voice'}
-                    aria-label={`View ${item.name || item.type}`}
-                  >
-                    {item.type === 'photo' && <Image src={item.content} alt={item.name || 'Photo preview'} width={64} height={48} className="object-cover h-12 w-16 rounded-sm" />}
-                    {item.type === 'video' && <Video className="h-6 w-6 text-accent" />}
-                    {(item.type === 'voice' || item.type === 'text') && <FileText className="h-6 w-6 text-accent" />}
-                  </button>
-                  <div className="flex-1 min-w-0">
-                    <p className="truncate font-semibold text-sm">{item.name || 'Data Item'}</p>
-                    {item.type === 'text' && <p className="text-xs text-muted-foreground truncate">{item.content}</p>}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-muted-foreground text-center py-4">No data added yet.</p>
-          )}
-        </CardContent>
-      </Card>
-      
-      <Button onClick={handleAnalyze} size="lg" className="w-full font-headline text-xl" disabled={collectedDataForDisplay.length === 0 || isLoading}>
-        {isLoading ? <Loader2 className="animate-spin" /> : 'Analyze Collected Data'}
-      </Button>
     </div>
   );
 }

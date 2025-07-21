@@ -71,11 +71,14 @@ export default function Home() {
       case 'analysis':
         return (
           <AnalysisFlow
-            dataItems={dataItems.filter(i => ['photo', 'video', 'text', 'voice'].includes(i.type))}
+            dataItems={dataItems.filter(i => ['photo', 'video', 'text', 'voice', 'result'].includes(i.type))}
             addDataItem={addDataItem}
             isOnline={isOnline}
             setLoading={setIsLoading}
             isLoading={isLoading}
+            isFeedExpanded={isFeedExpanded}
+            onSosClick={() => handleFlowStart('sos')}
+            onAnalysisClick={() => handleFlowStart('analysis')}
           />
         );
        case 'loading':
@@ -115,8 +118,8 @@ export default function Home() {
 
         <div className={cn(
             "flex flex-col transition-all duration-500 min-h-0",
-            !isFeedExpanded && activeFlow === 'ready' ? "flex-1" : "flex-shrink-0",
-            activeFlow !== 'ready' && "flex-1 overflow-y-auto"
+             activeFlow === 'ready' && !isFeedExpanded ? "flex-1" : "flex-shrink-0",
+             activeFlow !== 'ready' && "flex-1"
         )}>
            {activeFlow !== 'ready' ? (
               renderActiveFlow()
@@ -130,7 +133,7 @@ export default function Home() {
                 </div>
               </div>
             ) : (
-             <div className="flex-grow flex flex-col">
+             <div className={cn("flex-grow flex flex-col", activeFlow === 'ready' && 'h-full')}>
                  <CommandModule
                     isFeedExpanded={isFeedExpanded}
                     onSosClick={() => handleFlowStart('sos')}

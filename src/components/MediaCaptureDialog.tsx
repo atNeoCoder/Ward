@@ -36,8 +36,17 @@ export function MediaCaptureDialog({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
+  const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const stopCountdown = () => {
+    if (countdownTimerRef.current) {
+        clearTimeout(countdownTimerRef.current);
+        countdownTimerRef.current = null;
+    }
+  }
 
   const handleClose = useCallback(() => {
+    stopCountdown();
     // Stop camera stream tracks
     if (videoRef.current?.srcObject) {
       const stream = videoRef.current.srcObject as MediaStream;
@@ -54,6 +63,10 @@ export function MediaCaptureDialog({
   // Request camera permission and set up stream
   useEffect(() => {
     if (!open) return;
+
+    // Reset state for new dialog opening
+    setCountdown(CAPTURE_DURATION_SECONDS);
+    setHasCameraPermission(null);
 
     let stream: MediaStream | null = null;
     const getCamera = async () => {
@@ -87,29 +100,30 @@ export function MediaCaptureDialog({
 
     return () => {
       stream?.getTracks().forEach((track) => track.stop());
+      stopCountdown();
     };
   }, [open, mode, toast, handleClose, onCapture]);
   
   // Countdown timer effect
   useEffect(() => {
-    let timer: NodeJS.Timeout;
     if (open && hasCameraPermission) {
       if (countdown <= 0) {
+        stopCountdown();
         if (mode === 'video') {
           // Video recording stops itself via onstop handler
           if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
               mediaRecorderRef.current.stop();
           }
         } else {
-            // Photo or timeout, just close
+            // Timeout on photo mode
             onCapture(null);
             handleClose();
         }
       } else {
-        timer = setTimeout(() => setCountdown((c) => c - 1), 1000);
+        countdownTimerRef.current = setTimeout(() => setCountdown((c) => c - 1), 1000);
       }
     }
-    return () => clearTimeout(timer);
+    return () => stopCountdown();
   }, [open, countdown, hasCameraPermission, handleClose, onCapture, mode]);
 
   const startRecording = (stream: MediaStream) => {
@@ -147,6 +161,7 @@ export function MediaCaptureDialog({
   };
 
   const takePhoto = () => {
+    stopCountdown();
     if (videoRef.current && canvasRef.current) {
       const video = videoRef.current;
       const canvas = canvasRef.current;
@@ -165,6 +180,11 @@ export function MediaCaptureDialog({
     }
   };
   
+  const handleCancel = () => {
+    onCapture(null);
+    handleClose();
+  }
+
   const getActionName = () => {
     if (mode === 'photo') return 'Take Photo';
     if (countdown > 0) return `Recording... ${countdown}`;
@@ -173,7 +193,7 @@ export function MediaCaptureDialog({
 
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleClose()}>
+    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleCancel()}>
       <DialogContent className="max-w-3xl hud-border">
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">{title}</DialogTitle>
@@ -201,7 +221,7 @@ export function MediaCaptureDialog({
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => { onCapture(null); handleClose(); }}>
+          <Button variant="outline" onClick={handleCancel}>
             Cancel
           </Button>
           {mode === 'photo' && <Button onClick={takePhoto}>Take Photo</Button>}

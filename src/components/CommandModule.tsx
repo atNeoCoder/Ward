@@ -50,7 +50,7 @@ export function CommandModule({
   return (
     <div
       className={cn(
-        'flex flex-col w-full transition-all duration-700 ease-in-out gap-2 flex-grow'
+        'flex flex-col w-full transition-all duration-700 ease-in-out gap-2 flex-grow h-full'
       )}
     >
       <button
