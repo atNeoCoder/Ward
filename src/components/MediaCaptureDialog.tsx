@@ -5,7 +5,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, Move, Mic, Video } from 'lucide-react';
+import { Camera, Mic, Video } from 'lucide-react';
 import { Alert, AlertTitle, AlertDescription as AlertDesc } from './ui/alert';
 
 const VIDEO_CAPTURE_DURATION_SECONDS = 10;
@@ -237,7 +237,7 @@ export function MediaCaptureDialog({
         ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         
-        ctx.strokeStyle = `hsla(${primaryHsl}, 0.2)`;
+        ctx.strokeStyle = `hsla(${primaryHsl} / 0.2)`;
         ctx.lineWidth = 1;
         
         const gridRows = 8;
@@ -267,7 +267,7 @@ export function MediaCaptureDialog({
             const gradient = ctx.createLinearGradient(x, canvas.height, x, y);
             gradient.addColorStop(0, secondaryColor);
             gradient.addColorStop(0.5, primaryColor);
-            gradient.addColorStop(1, `hsla(${primaryHsl}, 0.4)`);
+            gradient.addColorStop(1, `hsla(${primaryHsl} / 0.4)`);
             
             ctx.fillStyle = gradient;
             ctx.fillRect(x, y, effectiveBarWidth, barHeight);
