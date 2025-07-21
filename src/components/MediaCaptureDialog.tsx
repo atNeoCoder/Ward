@@ -45,9 +45,8 @@ export function MediaCaptureDialog({
       countdownTimerRef.current = null;
     }
   }, []);
-
+  
   const cleanup = useCallback(() => {
-    console.log("Cleanup called");
     stopCountdown();
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
@@ -63,14 +62,12 @@ export function MediaCaptureDialog({
     recordedChunksRef.current = [];
   }, [stopCountdown]);
 
-
   const handleClose = useCallback(() => {
     cleanup();
     onClose();
   }, [cleanup, onClose]);
 
   const handleCancel = useCallback(() => {
-    console.log("Cancel initiated");
     onCapture(null); // Explicitly signal that capture was cancelled
     handleClose();
   }, [onCapture, handleClose]);
@@ -88,7 +85,7 @@ export function MediaCaptureDialog({
 
     const getCamera = async () => {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: mode === 'video' });
         if (isCancelled) {
             stream.getTracks().forEach(track => track.stop());
             return;
@@ -123,7 +120,7 @@ export function MediaCaptureDialog({
       isCancelled = true;
       cleanup();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   
   // Countdown timer effect
@@ -137,6 +134,11 @@ export function MediaCaptureDialog({
           }
         } else {
             // Timeout on photo mode is treated as a cancellation
+            toast({
+                title: 'Photo Canceled',
+                description: 'No photo was taken within the time limit.',
+                variant: 'default'
+            })
             handleCancel();
         }
       } else {
@@ -144,7 +146,7 @@ export function MediaCaptureDialog({
       }
     }
     return () => stopCountdown();
-  }, [open, countdown, hasCameraPermission, mode, stopCountdown, handleCancel]);
+  }, [open, countdown, hasCameraPermission, mode, stopCountdown, handleCancel, toast]);
 
   const startRecording = (stream: MediaStream) => {
     mediaRecorderRef.current = new MediaRecorder(stream);
@@ -157,7 +159,6 @@ export function MediaCaptureDialog({
     };
 
     mediaRecorderRef.current.onstop = () => {
-      // If no chunks were recorded, it implies cancellation or an issue.
       if (recordedChunksRef.current.length === 0) {
         onCapture(null);
         handleClose();
@@ -212,7 +213,6 @@ export function MediaCaptureDialog({
     return `PHOTO MODE`;
   }
 
-
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleCancel()}>
       <DialogContent className="max-w-3xl hud-border">
@@ -248,14 +248,14 @@ export function MediaCaptureDialog({
             )}
         </div>
 
-        <DialogFooter className="mt-4">
+        <DialogFooter className="mt-4 flex-row justify-center">
             {mode === 'photo' ? (
-                <div className="flex w-full justify-end gap-2">
-                    <Button variant="outline" onClick={handleCancel}>Cancel</Button>
-                    <Button onClick={takePhoto}>Take Photo</Button>
+                <div className="flex w-full justify-center gap-4">
+                    <Button variant="outline" onClick={handleCancel} className="w-32 h-12 text-lg">Cancel</Button>
+                    <Button onClick={takePhoto} className="w-48 h-12 text-lg">Take Photo</Button>
                 </div>
             ) : (
-                 <Button variant="outline" size="lg" className="w-full max-w-xs mx-auto" onClick={handleCancel}>
+                 <Button variant="outline" onClick={handleCancel} className="w-48 h-12 text-lg">
                     Cancel Scan
                  </Button>
             )}
