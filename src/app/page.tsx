@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react';
 import { CommandModule } from '@/components/CommandModule';
 import { Feed, DataItem } from '@/components/Feed';
 import { StatusBar } from '@/components/StatusBar';
-import { cn } from '@/lib/utils';
 
 export default function Home() {
   const [view, setView] = useState<'ready' | 'sos' | 'analysis'>('ready');
@@ -19,7 +18,7 @@ export default function Home() {
         {
           id: 'hint-1',
           type: 'hint',
-          content: 'STATUS: Ready. Press SOS SCAN for immediate analysis or SURVIVAL ANALYSIS for manual data collection.\nLAST TRANSMISSION: None. SYSTEM NOMINAL.',
+          content: 'STATUS: <span class="text-accent font-semibold">Ready</span>. Press <span class="text-destructive font-semibold">SOS SCAN</span> for immediate analysis or <span class="text-primary font-semibold">SURVIVAL ANALYSIS</span> for manual data collection.<br/>LAST TRANSMISSION: <span class="text-accent font-semibold">None. SYSTEM NOMINAL.</span>',
         },
         ...prev.filter(item => item.type !== 'hint')
       ]);
@@ -84,8 +83,8 @@ export default function Home() {
             />
           </>
         ) : (
-          <>
-            <div className="flex-shrink-0">
+          <div className="flex-1 flex flex-col justify-end">
+             <div className="mb-auto p-2">
                  <Feed
                     activeFlow={view}
                     dataItems={dataItems}
@@ -95,14 +94,14 @@ export default function Home() {
                     onSosComplete={handleReset}
                 />
             </div>
-            <div className="flex-1 flex flex-col">
+            <div className="flex-grow flex flex-col">
                 <CommandModule
                     isShrunken={false}
                     onSosClick={handleSos}
                     onAnalysisClick={handleAnalysis}
                 />
             </div>
-          </>
+          </div>
         )}
       </main>
     </div>
