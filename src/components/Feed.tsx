@@ -42,6 +42,7 @@ const formatDate = (timestamp: number) => {
 
 export function Feed({ dataItems, isExpanded, setIsExpanded }: FeedProps) {
   const hasContent = dataItems.length > 0;
+  const hasMoreThanOneItem = dataItems.length > 1;
 
   // This is the compact view
   if (!isExpanded) {
@@ -71,10 +72,15 @@ export function Feed({ dataItems, isExpanded, setIsExpanded }: FeedProps) {
                 )}
             </div>
             {hasContent && (
-             <div className="flex-shrink-0 border-t border-border/50 p-1 flex justify-center">
+             <div className="flex-shrink-0 border-t border-border/50 p-1 flex justify-center items-center">
                 <Button variant="ghost" size="sm" onClick={() => setIsExpanded(true)} className="text-muted-foreground w-full">
                     <ChevronsDown className="mr-2" />
                     Expand Log
+                    {hasMoreThanOneItem && (
+                        <span className="ml-2 bg-accent/20 text-accent text-xs font-bold px-2 py-0.5 rounded-full">
+                           {dataItems.length - 1} MORE
+                        </span>
+                    )}
                 </Button>
             </div>
            )}
