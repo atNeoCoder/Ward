@@ -9,6 +9,15 @@ import { SosFlow } from '@/components/SosFlow';
 import { AnalysisFlow } from '@/components/AnalysisFlow';
 import { cn } from '@/lib/utils';
 import { Loader2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+
+const RESCUE_MESSAGES = [
+  'Signal received. Dispatching assessment drone. Stand by.',
+  'Rescue team en route. Estimated arrival: 4 hours. Conserve resources.',
+  'Weather cell detected in your area. Seek immediate shelter.',
+  'Drone overhead. Visual confirmation established. Moving to extraction phase.',
+  'Extraction point designated: 2km North of your position. Proceed with caution.',
+];
 
 export default function Home() {
   const [activeFlow, setActiveFlow] = useState<'ready' | 'sos' | 'analysis'>('ready');
@@ -16,6 +25,7 @@ export default function Home() {
   const [isOnline, setIsOnline] = useState(true);
   const [isFeedExpanded, setIsFeedExpanded] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
 
 
   const getInitialHint = (): DataItem => ({
@@ -28,7 +38,7 @@ export default function Home() {
   useEffect(() => {
     setDataItems([getInitialHint()]);
   }, []);
-
+  
   const addDataItem = useCallback((item: Omit<DataItem, 'id' | 'timestamp'>) => {
     setDataItems(prevItems => {
       const newItem: DataItem = {
@@ -40,17 +50,39 @@ export default function Home() {
       const initialHintIndex = prevItems.findIndex(i => i.id.startsWith('hint-'));
       if (initialHintIndex !== -1) {
         const otherItems = [...prevItems];
-        // Don't remove the initial hint, just add new items after it if it's the only item
         if (prevItems.length === 1) {
            return [newItem, prevItems[0]]
         }
-        // If there are other items, add the new one to the top (but after the hint)
          const hint = otherItems.splice(initialHintIndex, 1);
          return [newItem, ...otherItems, ...hint];
       }
       return [newItem, ...prevItems];
     });
   }, []);
+
+  // Effect for rescue messages simulation
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const messageContent = RESCUE_MESSAGES[Math.floor(Math.random() * RESCUE_MESSAGES.length)];
+      
+      const newItem: Omit<DataItem, 'id' | 'timestamp'> = {
+        type: 'hint',
+        content: `<span class="text-destructive font-semibold">INCOMING TRANSMISSION</span>: ${messageContent}`,
+        name: 'Rescue Update'
+      };
+      addDataItem(newItem);
+
+      toast({
+        title: 'Incoming Rescue Transmission',
+        description: messageContent,
+        variant: 'default',
+        duration: 10000, // 10 seconds
+      });
+
+    }, 60000); // 60 seconds for testing, can be changed to 5-10 minutes
+
+    return () => clearInterval(interval);
+  }, [addDataItem, toast]);
   
   const handleDeleteItem = useCallback((id: string) => {
     setDataItems(prevItems => prevItems.filter(item => item.id !== id));
@@ -58,7 +90,6 @@ export default function Home() {
 
   const handleFlowStart = (flow: 'sos' | 'analysis') => {
     setActiveFlow(flow);
-    // Keep feed collapsed by default when switching flows
     if (flow === 'analysis') {
       setIsFeedExpanded(false);
     }
@@ -66,7 +97,6 @@ export default function Home() {
   
   const resetFlow = useCallback(() => {
     setActiveFlow('ready');
-    // We don't reset isFeedExpanded here to allow user to view the log.
   }, []);
 
   const handleReset = useCallback(() => {
@@ -100,7 +130,6 @@ export default function Home() {
       );
     }
     
-    // In 'ready' state with collapsed feed, show big command buttons
     if (activeFlow === 'ready' && !isFeedExpanded) {
        return (
           <CommandModule
@@ -112,7 +141,6 @@ export default function Home() {
        )
     }
 
-    // In 'analysis' state, show the analysis flow UI
     if (activeFlow === 'analysis') {
       return (
         <AnalysisFlow
@@ -126,8 +154,6 @@ export default function Home() {
       );
     }
 
-    // Default to null if no specific content should be rendered in this area
-    // (e.g., when feed is expanded in 'ready' state)
     return null;
   };
 
@@ -137,7 +163,6 @@ export default function Home() {
       <StatusBar onReset={handleReset} isOnline={isOnline} setIsOnline={setIsOnline} />
 
       <main className="flex-1 flex flex-col overflow-hidden p-2 md:p-4 gap-2 md:gap-4">
-        {/* Feed Component Wrapper */}
         <div className={cn(
           "transition-all duration-500",
           isFeedExpanded ? "flex-1 min-h-0" : "flex-shrink-0"
@@ -149,27 +174,21 @@ export default function Home() {
           />
         </div>
 
-        {/* Main Content Area Wrapper */}
         <div className={cn(
             "flex flex-col transition-all duration-500 min-h-0",
-            // This area should grow if feed is NOT expanded OR if we are in analysis flow
             !isFeedExpanded || activeFlow === 'analysis' ? "flex-1" : "flex-shrink-0"
         )}>
            <div className={cn(
             "h-full flex flex-col overflow-y-auto",
-             // This structure is crucial for large buttons to work correctly
             (activeFlow !== 'analysis' && !isFeedExpanded) && 'flex-grow',
-             // Center content (like loading spinner) if it's not the analysis flow
             (activeFlow !== 'analysis' || isLoading) && 'justify-center'
           )}>
             {renderMainContent()}
           </div>
         </div>
           
-        {/* Bottom Command Module */}
         <div className={cn(
           "flex-shrink-0 pt-2",
-          // Hide if we are in initial ready state and feed is collapsed (buttons are in main content)
           (activeFlow === 'ready' && !isFeedExpanded) && "hidden",
           isLoading && "hidden"
         )}>

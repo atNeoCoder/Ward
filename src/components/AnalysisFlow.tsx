@@ -8,11 +8,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Video, Trash2 } from 'lucide-react';
+import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Video, Trash2, AlertTriangle } from 'lucide-react';
 import type { DataItem } from './Feed';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import Image from 'next/image';
 import { MediaCaptureDialog } from './MediaCaptureDialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
+
 
 interface AnalysisFlowProps {
   dataItems: DataItem[];
@@ -57,14 +59,13 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
       };
       reader.readAsDataURL(file);
     }
-     // Reset file input to allow selecting the same file again
-    if(event.target) {
+     if(event.target) {
         event.target.value = '';
     }
   };
   
   const handlePhotoCaptured = (photoDataUri: string | null) => {
-    setIsCameraOpen(false); // Close the dialog regardless of outcome
+    setIsCameraOpen(false);
     if(photoDataUri) {
       handleAddItem('photo', photoDataUri, `Snapshot - ${new Date().toLocaleString()}`);
     }
@@ -252,15 +253,33 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
                       <p className="truncate font-semibold text-sm">{item.name || 'Data Item'}</p>
                       {item.type === 'text' && <p className="text-xs text-muted-foreground truncate">{item.content}</p>}
                     </div>
-                     <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                        onClick={() => deleteDataItem(item.id)}
-                        aria-label={`Delete ${item.name || 'item'}`}
-                    >
-                        <Trash2 className="h-4 w-4" />
-                    </Button>
+                     <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                          aria-label={`Delete ${item.name || 'item'}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This action cannot be undone. This will permanently delete the item: <br/>
+                            <span className="font-semibold italic mt-2 block">"{item.name || item.type}"</span>
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => deleteDataItem(item.id)}>
+                            Continue
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                   </li>
                 ))}
               </ul>

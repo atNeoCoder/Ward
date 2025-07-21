@@ -35,7 +35,6 @@ interface TrustedContact {
 }
 
 export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
-  const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
   const [trustedContacts, setTrustedContacts] = useState<TrustedContact[]>([]);
   const [newContactName, setNewContactName] = useState('');
   const [newContactInfo, setNewContactInfo] = useState('');
@@ -44,7 +43,6 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
 
   const handleReset = () => {
     onReset();
-    setIsResetDialogOpen(false);
   }
 
   const handleAddContact = () => {
@@ -68,11 +66,28 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
     <>
       <header className="flex items-center justify-between p-2 md:px-3 w-full h-14 flex-shrink-0 text-muted-foreground hud-border border-t-0 border-x-0">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" className="p-0 h-auto hover:bg-transparent" onClick={onReset}>
-              <h1 className="font-headline text-lg text-glow-primary text-primary">
-              WARD
-              </h1>
-          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+                <Button variant="ghost" className="p-0 h-auto hover:bg-transparent">
+                  <h1 className="font-headline text-lg text-glow-primary text-primary">WARD</h1>
+                </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent className="hud-border border-destructive">
+              <AlertDialogHeader>
+                <AlertDialogTitle className="font-headline text-2xl text-destructive text-glow-destructive">Confirm Application Reset</AlertDialogTitle>
+                <AlertDialogDescription>
+                   This action is irreversible and will permanently delete all recorded data and reset the application to its initial state. Only proceed if you are starting a new scenario.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleReset} className="bg-destructive hover:bg-destructive/90">
+                    Confirm Reset
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+
           <div className={cn(
             "font-mono text-xs md:text-sm",
             isOnline ? "text-primary/80" : "text-destructive/80"
@@ -108,7 +123,6 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                     </DialogHeader>
                     
                     <div className="space-y-4 py-4">
-                        {/* Connection Mode Section */}
                         <div className="space-y-3">
                            <h3 className="text-lg font-headline text-accent">AI Model Selection</h3>
                             <RadioGroup
@@ -141,8 +155,6 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                             </RadioGroup>
                         </div>
 
-
-                        {/* Trusted Contacts Section */}
                         <div className="space-y-2 pt-4 border-t border-border">
                            <h3 className="text-lg font-headline text-accent">Trusted Contacts ({trustedContacts.length}/5)</h3>
                             <div className="space-y-2 max-h-48 overflow-y-auto pr-2">
@@ -155,9 +167,25 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                                             <p className="text-xs text-muted-foreground">{contact.contact}</p>
                                           </div>
                                         </div>
-                                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => removeContact(contact.id)}>
-                                            <Trash2 className="h-4 w-4" />
-                                        </Button>
+                                        <AlertDialog>
+                                            <AlertDialogTrigger asChild>
+                                                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive">
+                                                    <Trash2 className="h-4 w-4" />
+                                                </Button>
+                                            </AlertDialogTrigger>
+                                            <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                    <AlertDialogTitle>Delete Trusted Contact?</AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                        Are you sure you want to remove <span className="font-bold">{contact.name}</span> from your trusted contacts? This action cannot be undone.
+                                                    </AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={() => removeContact(contact.id)}>Delete</AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
+                                        </AlertDialog>
                                     </div>
                                 )) : <p className="text-sm text-muted-foreground text-center py-2">No contacts added.</p>}
                             </div>
@@ -189,34 +217,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                                 </DialogContent>
                             </Dialog>
                         </div>
-
-                        {/* Reset Log Section */}
-                         <div className="space-y-2 pt-4 border-t border-border">
-                             <h3 className="text-lg font-headline text-destructive">Critical Actions</h3>
-                             <AlertDialog open={isResetDialogOpen} onOpenChange={setIsResetDialogOpen}>
-                                <AlertDialogTrigger asChild>
-                                    <Button variant="destructive" className="w-full">
-                                        <AlertTriangle className="mr-2" /> Reset Event Log
-                                    </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent className="hud-border border-destructive">
-                                    <AlertDialogHeader>
-                                        <AlertDialogTitle className="font-headline text-2xl text-destructive text-glow-destructive">Confirm Log Reset</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                           This is a critical action. Resetting the event log is irreversible and will permanently delete all recorded data from this session. This could be dangerous if you are in an active survival situation. Only proceed if you are starting a completely new scenario.
-                                        </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                        <AlertDialogAction onClick={handleReset} className="bg-destructive hover:bg-destructive/90">
-                                            Confirm Reset
-                                        </AlertDialogAction>
-                                    </AlertDialogFooter>
-                                </AlertDialogContent>
-                            </AlertDialog>
-                        </div>
                     </div>
-
 
                     <DialogFooter>
                         <DialogClose asChild>
@@ -225,7 +226,6 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-
 
             <div className="flex items-center gap-2 md:gap-3 text-primary">
             <BatteryFull className="h-5 w-5 md:h-6 md:w-6 text-glow-primary" />
@@ -236,5 +236,3 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
     </>
   );
 }
-
-    
