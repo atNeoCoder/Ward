@@ -295,8 +295,8 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
               <CardTitle className="font-headline text-xl flex items-center gap-2 text-accent text-glow-accent"><Video /> Add Video</CardTitle>
               <CardDescription className="text-muted-foreground">Record a short video of your surroundings.</CardDescription>
             </CardHeader>
-            <CardContent className="flex flex-col">
-              <Button onClick={() => setIsVideoOpen(true)} className="w-full h-[88px]">
+            <CardContent>
+              <Button onClick={() => setIsVideoOpen(true)} className="w-full">
                 <Video className="mr-2" /> Record Video
               </Button>
             </CardContent>
@@ -316,7 +316,7 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
                 <video src={viewingItem.content} controls autoPlay className="w-full rounded-md" />
               )}
               {viewingItem?.type === 'voice' && (
-                  <audio src={viewingItem.content} controls className="w-full" />
+                  <audio src={viewingItem.content} controls autoPlay className="w-full" />
               )}
                {viewingItem?.type === 'text' && (
                 <ScrollArea className="h-full max-h-[70vh] p-4 bg-input rounded-md">

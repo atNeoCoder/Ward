@@ -44,6 +44,8 @@ export function MediaCaptureDialog({
   const visualizerFrameRef = useRef<number | null>(null);
   const isCancelledRef = useRef(false);
 
+  const hasPermission = (mode === 'photo' || mode === 'video') ? hasCameraPermission !== false : hasMicPermission !== false;
+
   const stopCountdown = useCallback(() => {
     if (countdownTimerRef.current) {
       clearTimeout(countdownTimerRef.current);
@@ -52,7 +54,6 @@ export function MediaCaptureDialog({
   }, []);
   
   const cleanup = useCallback(() => {
-    console.log("Cleanup called");
     stopCountdown();
     if (visualizerFrameRef.current) {
       cancelAnimationFrame(visualizerFrameRef.current);
@@ -81,17 +82,13 @@ export function MediaCaptureDialog({
     recordedChunksRef.current = [];
   }, [stopCountdown]);
 
-  const handleClose = useCallback(() => {
-    cleanup();
+  const handleClose = useCallback((captured = false) => {
+    if (!captured) {
+        onCapture(null);
+    }
     onClose();
-  }, [cleanup, onClose]);
+  }, [onClose, onCapture]);
 
-  const handleCancel = useCallback(() => {
-    console.log("Capture cancelled by user.");
-    isCancelledRef.current = true;
-    onCapture(null); // Explicitly signal that capture was cancelled
-    handleClose();
-  }, [onCapture, handleClose]);
 
   // Request permissions and set up stream
   useEffect(() => {
@@ -100,7 +97,7 @@ export function MediaCaptureDialog({
       return;
     }
     
-    isCancelledRef.current = false; // Reset cancellation flag on open
+    isCancelledRef.current = false;
     
     const initialCountdown = mode === 'video' ? VIDEO_CAPTURE_DURATION_SECONDS 
       : mode === 'voice' ? VOICE_CAPTURE_DURATION_SECONDS
@@ -152,14 +149,13 @@ export function MediaCaptureDialog({
           title: 'Media Access Denied',
           description: 'Please enable camera and/or microphone permissions in your browser settings.',
         });
-        handleCancel(); // Automatically cancel if permissions are denied
+        handleClose();
       }
     };
 
     getMedia();
 
     return () => {
-      // This cleanup runs when the component unmounts, or `open` becomes false
       cleanup();
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -169,12 +165,7 @@ export function MediaCaptureDialog({
   useEffect(() => {
     if (!open) return;
 
-    const hasCamera = hasCameraPermission !== false && hasCameraPermission !== null;
-    const hasMic = hasMicPermission !== false && hasMicPermission !== null;
-
-    const hasRequiredPermission = (mode === 'photo' || mode === 'video') ? hasCamera : hasMic;
-
-    if (hasRequiredPermission) {
+    if (hasPermission) {
       if (countdown <= 0) {
         stopCountdown();
         if (mode === 'video' || mode === 'voice') {
@@ -185,14 +176,14 @@ export function MediaCaptureDialog({
                 description: 'Camera was closed due to inactivity.',
                 variant: 'default'
             })
-            handleCancel();
+            handleClose();
         }
       } else {
         countdownTimerRef.current = setTimeout(() => setCountdown((c) => c - 1), 1000);
       }
     }
     return () => stopCountdown();
-  }, [open, countdown, hasCameraPermission, hasMicPermission, mode, handleCancel, toast, stopCountdown]);
+  }, [open, countdown, hasPermission, mode, toast, stopCountdown, handleClose]);
 
 
   const setupAudioVisualizer = (stream: MediaStream) => {
@@ -260,7 +251,7 @@ export function MediaCaptureDialog({
             title: "Recording Error",
             description: "Could not start recording. Your browser might not support this feature."
         })
-        handleCancel();
+        handleClose();
         return;
     }
     recordedChunksRef.current = [];
@@ -273,14 +264,12 @@ export function MediaCaptureDialog({
 
     mediaRecorderRef.current.onstop = () => {
       if (isCancelledRef.current) {
-        console.log("Recording stopped due to cancellation. No data will be processed.");
         return;
       }
       
       if (recordedChunksRef.current.length === 0) {
-        console.log("No data recorded.");
         onCapture(null);
-        handleClose();
+        handleClose(true);
         return;
       }
       
@@ -293,12 +282,12 @@ export function MediaCaptureDialog({
       reader.onloadend = () => {
         const base64Data = reader.result as string;
         onCapture(base64Data);
-        handleClose();
+        handleClose(true);
       };
       
       reader.onerror = () => {
         onCapture(null);
-        handleClose();
+        handleClose(true);
       }
     };
 
@@ -317,10 +306,10 @@ export function MediaCaptureDialog({
         context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
         const dataUri = canvas.toDataURL('image/jpeg');
         onCapture(dataUri);
-        handleClose();
+        handleClose(true);
       } else {
         onCapture(null);
-        handleClose();
+        handleClose(true);
       }
     }
   };
@@ -348,10 +337,8 @@ export function MediaCaptureDialog({
   const showVideo = mode === 'photo' || mode === 'video';
   const hasStarted = (mode === 'video' && countdown < VIDEO_CAPTURE_DURATION_SECONDS) || (mode === 'voice' && countdown < VOICE_CAPTURE_DURATION_SECONDS);
 
-  const hasPermission = (mode === 'photo' || mode === 'video') ? hasCameraPermission !== false : hasMicPermission !== false;
-
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleCancel()}>
+    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleClose()}>
       <DialogContent className="max-w-3xl hud-border">
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">{title}</DialogTitle>
@@ -372,7 +359,7 @@ export function MediaCaptureDialog({
             )}
 
 
-            {(mode === 'video' || mode === 'voice') && hasPermission !== false && (
+            {(mode === 'video' || mode === 'voice') && hasPermission && (
                 <div className="font-mono text-7xl text-destructive text-glow-destructive tabular-nums bg-black/50 px-4 py-2 rounded-md">
                     {countdown}
                 </div>
@@ -408,19 +395,19 @@ export function MediaCaptureDialog({
         <DialogFooter className="mt-4 flex-row justify-center">
             {mode === 'photo' && (
                 <div className="flex w-full justify-center gap-4">
-                    <Button variant="outline" onClick={handleCancel} className="w-32 h-12 text-lg">Cancel</Button>
-                    <Button onClick={takePhoto} className="w-48 h-12 text-lg" disabled={hasCameraPermission === false}>Take Photo</Button>
+                    <Button variant="outline" onClick={() => handleClose()} className="w-32 h-12 text-lg">Cancel</Button>
+                    <Button onClick={takePhoto} className="w-48 h-12 text-lg" disabled={!hasPermission}>Take Photo</Button>
                 </div>
             )}
             {mode === 'video' && (
-                 <Button variant="outline" onClick={handleCancel} className="w-48 h-12 text-lg" disabled={hasCameraPermission === false}>
+                 <Button variant="outline" onClick={() => handleClose()} className="w-48 h-12 text-lg" disabled={!hasPermission}>
                     Cancel Scan
                  </Button>
             )}
             {mode === 'voice' && (
                 <div className="flex w-full justify-center gap-4">
-                    <Button variant="outline" onClick={handleCancel} className="w-32 h-12 text-lg">Cancel</Button>
-                    <Button onClick={stopAndProcessRecording} disabled={!hasStarted || hasMicPermission === false} className="w-48 h-12 text-lg">
+                    <Button variant="outline" onClick={() => handleClose()} className="w-32 h-12 text-lg">Cancel</Button>
+                    <Button onClick={stopAndProcessRecording} disabled={!hasStarted || !hasPermission} className="w-48 h-12 text-lg">
                        Stop & Save
                     </Button>
                 </div>
