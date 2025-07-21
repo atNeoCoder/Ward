@@ -93,6 +93,37 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
             <Dialog>
                 <DialogTrigger asChild>
                     <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground">
+                        <Info />
+                    </Button>
+                </DialogTrigger>
+                <DialogContent className="hud-border border-primary">
+                    <DialogHeader>
+                        <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">About Ward: Survival AI</DialogTitle>
+                        <DialogDescription>
+                        This application is a survival assistant. It leverages generative AI to analyze user-provided data and provide survival recommendations.
+                        </DialogDescription>
+                    </DialogHeader>
+                    
+                    <div className="text-sm text-muted-foreground space-y-2 my-4">
+                        <p>
+                        Core technologies:
+                        </p>
+                        <ul className="list-disc pl-5 text-foreground/80">
+                        <li>AI Analysis: <span className="font-semibold text-accent">Google Gemini & Gemma</span></li>
+                        <li>Resource Simulation: <span className="font-semibold text-accent">Unseen Engine (Monte Carlo)</span></li>
+                        </ul>
+                    </div>
+
+                    <DialogFooter>
+                        <DialogClose asChild>
+                            <Button variant="outline">Close</Button>
+                        </DialogClose>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+            <Dialog>
+                <DialogTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground">
                         <Settings />
                     </Button>
                 </DialogTrigger>
@@ -196,40 +227,6 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                                         <Button variant="outline" onClick={() => setIsAddContactOpen(false)}>Cancel</Button>
                                         <Button onClick={handleAddContact}>Add Contact</Button>
                                     </DialogFooter>
-                                </DialogContent>
-                            </Dialog>
-                        </div>
-                         <div className="space-y-2 pt-4 border-t border-border">
-                            <h3 className="text-lg font-headline text-accent">About</h3>
-                             <Dialog>
-                                <DialogTrigger asChild>
-                                    <Button variant="outline" className="w-full">
-                                        <Info className="mr-2 h-4 w-4"/> About Ward
-                                    </Button>
-                                </DialogTrigger>
-                                <DialogContent className="hud-border border-primary">
-                                <DialogHeader>
-                                    <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">About Ward: Survival AI</DialogTitle>
-                                    <DialogDescription>
-                                    This application is a survival assistant. It leverages generative AI to analyze user-provided data and provide survival recommendations.
-                                    </DialogDescription>
-                                </DialogHeader>
-                                
-                                <div className="text-sm text-muted-foreground space-y-2 my-4">
-                                    <p>
-                                    Core technologies:
-                                    </p>
-                                    <ul className="list-disc pl-5 text-foreground/80">
-                                    <li>AI Analysis: <span className="font-semibold text-accent">Google Gemini & Gemma</span></li>
-                                    <li>Resource Simulation: <span className="font-semibold text-accent">Unseen Engine (Monte Carlo)</span></li>
-                                    </ul>
-                                </div>
-
-                                <DialogFooter>
-                                    <DialogClose asChild>
-                                        <Button variant="outline">Close</Button>
-                                    </DialogClose>
-                                </DialogFooter>
                                 </DialogContent>
                             </Dialog>
                         </div>
