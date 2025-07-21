@@ -4,11 +4,23 @@ import { cn } from '@/lib/utils';
 import { SosFlow } from '@/components/SosFlow';
 import { AnalysisFlow } from '@/components/AnalysisFlow';
 
+export type DataItem = {
+  id: string;
+  type: 'photo' | 'voice' | 'text' | 'video';
+  content: string;
+  name?: string;
+};
+
 interface FeedProps {
   activeFlow: 'sos' | 'analysis' | null;
+  dataItems: DataItem[];
+  setDataItems: React.Dispatch<React.SetStateAction<DataItem[]>>;
+  onSosComplete: () => void;
+  addSosData: (item: DataItem) => void;
+  isOnline: boolean;
 }
 
-export function Feed({ activeFlow }: FeedProps) {
+export function Feed({ activeFlow, dataItems, setDataItems, onSosComplete, addSosData, isOnline }: FeedProps) {
   return (
     <div
       className={cn(
@@ -19,8 +31,8 @@ export function Feed({ activeFlow }: FeedProps) {
       )}
     >
       <div className="container mx-auto max-w-4xl h-full p-2 md:p-4">
-        {activeFlow === 'sos' && <SosFlow />}
-        {activeFlow === 'analysis' && <AnalysisFlow />}
+        {activeFlow === 'sos' && <SosFlow onComplete={onSosComplete} addSosData={addSosData} isOnline={isOnline} />}
+        {activeFlow === 'analysis' && <AnalysisFlow dataItems={dataItems} setDataItems={setDataItems} isOnline={isOnline} />}
       </div>
     </div>
   );

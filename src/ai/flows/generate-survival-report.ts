@@ -14,11 +14,18 @@ import { z } from 'genkit';
 const SurvivalReportInputSchema = z.object({
   photoDataUris: z
     .array(z.string())
+    .optional()
     .describe(
       "An array of photos of the surroundings, as data URIs that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
-  voiceMemos: z.array(z.string()).describe('An array of voice memos as text.'),
-  textDescriptions: z.array(z.string()).describe('An array of text descriptions of the surroundings.'),
+  videoDataUris: z
+    .array(z.string())
+    .optional()
+    .describe(
+      "An array of videos of the surroundings, as data URIs that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+    ),
+  voiceMemos: z.array(z.string()).optional().describe('An array of voice memos as text.'),
+  textDescriptions: z.array(z.string()).optional().describe('An array of text descriptions of the surroundings.'),
 });
 
 export type SurvivalReportInput = z.infer<typeof SurvivalReportInputSchema>;
@@ -31,8 +38,9 @@ const SurvivalReportOutputSchema = z.object({
 
 export type SurvivalReportOutput = z.infer<typeof SurvivalReportOutputSchema>;
 
-export async function generateSurvivalReport(input: SurvivalReportInput): Promise<SurvivalReportOutput> {
-  return generateSurvivalReportFlow(input);
+export async function generateSurvivalReport(input: SurvivalReportInput, isOnline: boolean): Promise<SurvivalReportOutput> {
+  const model = isOnline ? 'googleai/gemini-2.0-flash-preview' : 'googleai/gemma-3n-4b-multimodal';
+  return generateSurvivalReportFlow(input, model);
 }
 
 const survivalReportPrompt = ai.definePrompt({
@@ -41,15 +49,38 @@ const survivalReportPrompt = ai.definePrompt({
   output: { schema: SurvivalReportOutputSchema },
   prompt: `You are a survival expert. Analyze the following information to generate a survival report.
 
-Photos: {{#each photoDataUris}}{{media url=this}}{{#unless @last}}\n\n{{/unless}}{{/each}}
+{{#if photoDataUris}}
+Photos:
+{{#each photoDataUris}}
+{{media url=this}}
+{{/each}}
+{{/if}}
 
-Voice Memos: {{#each voiceMemos}}{{{this}}}{{#unless @last}}\n\n{{/unless}}{{/each}}
+{{#if videoDataUris}}
+Videos:
+{{#each videoDataUris}}
+{{media url=this}}
+{{/each}}
+{{/if}}
 
-Text Descriptions: {{#each textDescriptions}}{{{this}}}{{#unless @last}}\n\n{{/unless}}{{/each}}
+{{#if voiceMemos}}
+Voice Memos:
+{{#each voiceMemos}}
+{{{this}}}
+{{/each}}
+{{/if}}
 
-Resource Forecasts:
-Environmental Risk Assessments:
-Survival Recommendations: `,
+{{#if textDescriptions}}
+Text Descriptions:
+{{#each textDescriptions}}
+{{{this}}}
+{{/each}}
+{{/if}}
+
+Based on the provided data, generate the following sections:
+- Resource Forecasts:
+- Environmental Risk Assessments:
+- Survival Recommendations:`,
 });
 
 const generateSurvivalReportFlow = ai.defineFlow(
@@ -58,8 +89,8 @@ const generateSurvivalReportFlow = ai.defineFlow(
     inputSchema: SurvivalReportInputSchema,
     outputSchema: SurvivalReportOutputSchema,
   },
-  async input => {
-    const { output } = await survivalReportPrompt(input);
+  async (input, model: string) => {
+    const { output } = await survivalReportPrompt(input, { model });
     return output!;
   }
 );
