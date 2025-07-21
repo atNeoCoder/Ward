@@ -295,7 +295,7 @@ export function AnalysisFlow({ dataItems, addDataItem, deleteDataItem, isOnline,
               <CardTitle className="font-headline text-xl flex items-center gap-2 text-accent text-glow-accent"><Video /> Add Video</CardTitle>
               <CardDescription className="text-muted-foreground">Record a short video of your surroundings.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2">
+            <CardContent className="flex flex-col">
               <Button onClick={() => setIsVideoOpen(true)} className="w-full h-[88px]">
                 <Video className="mr-2" /> Record Video
               </Button>

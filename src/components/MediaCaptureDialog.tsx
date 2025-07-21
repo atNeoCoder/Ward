@@ -28,7 +28,7 @@ export function MediaCaptureDialog({
   onCapture,
   title,
 }: MediaCaptureDialogProps) {
-  const [countdown, setCountdown] = useState(VIDEO_CAPTURE_DURATION_SECONDS);
+  const [countdown, setCountdown] = useState(0);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [hasMicPermission, setHasMicPermission] = useState<boolean | null>(null);
   const { toast } = useToast();
@@ -52,6 +52,7 @@ export function MediaCaptureDialog({
   }, []);
   
   const cleanup = useCallback(() => {
+    console.log("Cleanup called");
     stopCountdown();
     if (visualizerFrameRef.current) {
       cancelAnimationFrame(visualizerFrameRef.current);
@@ -70,7 +71,11 @@ export function MediaCaptureDialog({
         videoRef.current.srcObject = null;
     }
     if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
-      mediaRecorderRef.current.stop();
+      try {
+        mediaRecorderRef.current.stop();
+      } catch (e) {
+        console.warn("MediaRecorder already stopped:", e);
+      }
     }
     mediaRecorderRef.current = null;
     recordedChunksRef.current = [];
@@ -82,6 +87,7 @@ export function MediaCaptureDialog({
   }, [cleanup, onClose]);
 
   const handleCancel = useCallback(() => {
+    console.log("Capture cancelled by user.");
     isCancelledRef.current = true;
     onCapture(null); // Explicitly signal that capture was cancelled
     handleClose();
@@ -95,11 +101,12 @@ export function MediaCaptureDialog({
     }
     
     isCancelledRef.current = false; // Reset cancellation flag on open
-    setCountdown(
-        mode === 'video' ? VIDEO_CAPTURE_DURATION_SECONDS 
+    
+    const initialCountdown = mode === 'video' ? VIDEO_CAPTURE_DURATION_SECONDS 
       : mode === 'voice' ? VOICE_CAPTURE_DURATION_SECONDS
-      : PHOTO_CAPTURE_TIMEOUT_SECONDS
-    );
+      : PHOTO_CAPTURE_TIMEOUT_SECONDS;
+    setCountdown(initialCountdown);
+
     setHasCameraPermission(null);
     setHasMicPermission(null);
 
@@ -136,7 +143,6 @@ export function MediaCaptureDialog({
         if (mode === 'voice' && hasAudio) {
             setupAudioVisualizer(stream);
         }
-
       } catch (error) {
         console.error('Error accessing media device:', error);
         if (mode === 'photo' || mode === 'video') setHasCameraPermission(false);
@@ -153,16 +159,21 @@ export function MediaCaptureDialog({
     getMedia();
 
     return () => {
+      // This cleanup runs when the component unmounts, or `open` becomes false
       cleanup();
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, mode]);
+  }, [open]);
   
   // Countdown timer effect
   useEffect(() => {
-    const hasPermission = (mode === 'photo' || mode === 'video') ? hasCameraPermission : hasMicPermission;
+    if (!open) return;
 
-    if (open && hasPermission) {
+    const hasPermission = (mode === 'video' || mode === 'photo') 
+      ? hasCameraPermission !== false 
+      : hasMicPermission !== false;
+
+    if (hasPermission && (hasCameraPermission !== null || hasMicPermission !== null)) {
       if (countdown <= 0) {
         stopCountdown();
         if (mode === 'video' || mode === 'voice') {
@@ -180,7 +191,7 @@ export function MediaCaptureDialog({
       }
     }
     return () => stopCountdown();
-  }, [open, countdown, hasCameraPermission, hasMicPermission, mode, stopCountdown, handleCancel, toast]);
+  }, [open, countdown, hasCameraPermission, hasMicPermission, mode, handleCancel, toast, stopCountdown]);
 
 
   const setupAudioVisualizer = (stream: MediaStream) => {
@@ -211,11 +222,10 @@ export function MediaCaptureDialog({
         canvasCtx.fillStyle = 'hsl(var(--background))';
         canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
         
-        const barWidth = (canvas.width / (bufferLength * 0.7)); // Use a smaller portion of buffer for mids
+        const barWidth = (canvas.width / (bufferLength * 0.7)); 
         let barHeight;
         let x = 0;
         
-        // Skip first few bins (low bass) and last bins (high treble) to center the visualizer
         const startIndex = Math.floor(bufferLength * 0.1);
         const endIndex = Math.floor(bufferLength * 0.8);
 
@@ -225,7 +235,7 @@ export function MediaCaptureDialog({
             const lightness = 30 + (barHeight / 255) * 40; // from 30% to 70%
             
             canvasCtx.fillStyle = `hsl(${h}, ${s}%, ${lightness}%)`;
-            canvasCtx.fillRect(x, canvas.height - barHeight / 2, barWidth, barHeight);
+            canvasCtx.fillRect(x, canvas.height - barHeight / 2, barWidth, barHeight / 2);
             
             x += barWidth + 2;
         }
@@ -240,7 +250,18 @@ export function MediaCaptureDialog({
   }
 
   const startRecording = (stream: MediaStream) => {
-    mediaRecorderRef.current = new MediaRecorder(stream);
+    try {
+        mediaRecorderRef.current = new MediaRecorder(stream);
+    } catch (e) {
+        console.error("Error creating MediaRecorder:", e);
+        toast({
+            variant: 'destructive',
+            title: "Recording Error",
+            description: "Could not start recording. Your browser might not support this feature."
+        })
+        handleCancel();
+        return;
+    }
     recordedChunksRef.current = [];
 
     mediaRecorderRef.current.ondataavailable = (event) => {
@@ -256,6 +277,7 @@ export function MediaCaptureDialog({
       }
       
       if (recordedChunksRef.current.length === 0) {
+        console.log("No data recorded.");
         onCapture(null);
         handleClose();
         return;
@@ -347,13 +369,13 @@ export function MediaCaptureDialog({
             )}
 
 
-            {(mode === 'video' || mode === 'voice') && (
+            {(mode === 'video' || mode === 'voice') && hasPermission !== false && (
                 <div className="font-mono text-7xl text-destructive text-glow-destructive tabular-nums bg-black/50 px-4 py-2 rounded-md">
                     {countdown}
                 </div>
             )}
             
-             <p className="font-headline text-lg text-primary">{getActionText()}</p>
+            <p className="font-headline text-lg text-primary">{getActionText()}</p>
             
             <div className="flex items-center gap-3 text-foreground/80 bg-black/30 p-3 rounded-lg border border-border max-w-md text-center mx-auto">
                 {mode === 'video' && <Move className="h-8 w-8 text-primary flex-shrink-0" />}
@@ -384,18 +406,18 @@ export function MediaCaptureDialog({
             {mode === 'photo' && (
                 <div className="flex w-full justify-center gap-4">
                     <Button variant="outline" onClick={handleCancel} className="w-32 h-12 text-lg">Cancel</Button>
-                    <Button onClick={takePhoto} className="w-48 h-12 text-lg">Take Photo</Button>
+                    <Button onClick={takePhoto} className="w-48 h-12 text-lg" disabled={hasCameraPermission === false}>Take Photo</Button>
                 </div>
             )}
             {mode === 'video' && (
-                 <Button variant="outline" onClick={handleCancel} className="w-48 h-12 text-lg">
+                 <Button variant="outline" onClick={handleCancel} className="w-48 h-12 text-lg" disabled={hasCameraPermission === false}>
                     Cancel Scan
                  </Button>
             )}
             {mode === 'voice' && (
                 <div className="flex w-full justify-center gap-4">
                     <Button variant="outline" onClick={handleCancel} className="w-32 h-12 text-lg">Cancel</Button>
-                    <Button onClick={stopAndProcessRecording} disabled={!hasStarted} className="w-48 h-12 text-lg">
+                    <Button onClick={stopAndProcessRecording} disabled={!hasStarted || hasMicPermission === false} className="w-48 h-12 text-lg">
                        Stop & Save
                     </Button>
                 </div>
