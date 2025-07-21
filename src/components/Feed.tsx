@@ -37,11 +37,11 @@ export function Feed({ activeFlow, dataItems, setDataItems, addDataItem, isOnlin
     <div
       ref={feedRef}
       className={cn(
-        'w-full transition-all duration-500 ease-in-out overflow-y-auto hud-border rounded-lg',
+        'w-full transition-all duration-500 ease-in-out hud-border rounded-lg',
         isActionActive
-          ? 'flex-grow bg-black/20'
-          : 'h-24 flex-shrink-0 bg-transparent flex flex-col justify-end', // Use flexbox to push content down
-        !isActionActive && hints.length === 0 ? 'hidden' : '' // Remove outer flex when not needed
+          ? 'flex-grow bg-black/20 overflow-y-auto'
+          : 'h-24 flex-shrink-0 bg-transparent flex flex-col justify-end overflow-y-auto', 
+        !isActionActive && hints.length === 0 ? 'hidden' : ''
       )}
     >
       <div className="container mx-auto max-w-4xl w-full p-2 md:p-4">
