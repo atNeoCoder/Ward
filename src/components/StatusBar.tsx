@@ -119,7 +119,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
             <Dialog open={isQuoteDialogOpen} onOpenChange={setIsQuoteDialogOpen}>
                 <DialogContent className="hud-border border-primary max-w-lg">
                      <DialogHeader>
-                        <DialogTitle className="font-headline text-3xl text-primary text-glow-primary">AI Test: Quote of the Moment</DialogTitle>
+                        <DialogTitle className="font-headline text-3xl text-primary text-glow-primary">Quote of the Moment</DialogTitle>
                     </DialogHeader>
                     <div className="min-h-[100px] flex items-center justify-center">
                       {isQuoteLoading ? (
