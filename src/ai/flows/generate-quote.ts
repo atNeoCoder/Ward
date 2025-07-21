@@ -25,5 +25,5 @@ const quotePrompt = ai.definePrompt({
 
 export async function generateQuote(): Promise<QuoteOutput> {
   const llmResponse = await quotePrompt({}, { model: 'googleai/gemini-2.5-flash-lite-preview-06-17' });
-  return llmResponse.output()!;
+  return llmResponse.output!;
 }

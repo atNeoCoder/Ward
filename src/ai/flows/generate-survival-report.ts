@@ -115,7 +115,7 @@ const generateSurvivalReportFlow = ai.defineFlow(
   async (flowInput) => {
     const { model, ...promptInput } = flowInput;
     const llmResponse = await survivalReportPrompt(promptInput, { model });
-    const output = llmResponse.output()!;
+    const output = llmResponse.output!;
 
     // Check if the tool was called and augment the output
     const toolCalls = llmResponse.toolCalls(broadcastShortRangeDistressSignal);
