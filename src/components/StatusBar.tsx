@@ -13,7 +13,7 @@ export function StatusBar({ onReset, showReset, isOnline }: StatusBarProps) {
   return (
     <header className="flex items-center justify-between p-2 md:px-3 w-full h-14 flex-shrink-0 text-muted-foreground hud-border border-t-0 border-x-0">
       <div className="flex items-center gap-4">
-        <h1 className="font-headline text-2xl text-glow-primary text-primary">
+        <h1 className="font-headline text-lg text-glow-primary text-primary">
           WARD
         </h1>
         <div className={cn(
@@ -22,15 +22,15 @@ export function StatusBar({ onReset, showReset, isOnline }: StatusBarProps) {
         )}>
            {isOnline ? (
               <>
-                <span>INTERNET: <span className="font-bold">ON</span></span>
-                <span className="ml-2 md:ml-4">MOBILE: <span className="font-bold">ON</span></span>
-                <span className="ml-2 md:ml-4">AI: <span className="font-bold">GEMINI</span></span>
+                <span>INTERNET: <span className="font-black">ON</span></span>
+                <span className="ml-2 md:ml-4">MOBILE: <span className="font-black">ON</span></span>
+                <span className="ml-2 md:ml-4">AI: <span className="font-black">GEMINI</span></span>
               </>
             ) : (
               <>
-                <span>INTERNET: <span className="font-bold">OFF</span></span>
-                <span className="ml-2 md:ml-4">MOBILE: <span className="font-bold">OFF</span></span>
-                <span className="ml-2 md:ml-4">AI: <span className="font-bold">GEMMA</span></span>
+                <span>INTERNET: <span className="font-black">OFF</span></span>
+                <span className="ml-2 md:ml-4">MOBILE: <span className="font-black">OFF</span></span>
+                <span className="ml-2 md:ml-4">AI: <span className="font-black">GEMMA</span></span>
               </>
             )}
         </div>
