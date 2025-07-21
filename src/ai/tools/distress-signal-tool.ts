@@ -42,6 +42,8 @@ export const broadcastShortRangeDistressSignal = ai.defineTool(
     
     await new Promise(resolve => setTimeout(resolve, 500)); // Simulate broadcast delay
 
+    // FOR TESTING: Always return a message to test the UI.
+    // In production, this would only be returned if the AI decides to use the tool.
     return {
       success: true,
       message: `LOCAL DISTRESS SIGNAL ACTIVATED. Device is broadcasting an SOS beacon for nearby rescue teams. Message: "${input.message}"`,

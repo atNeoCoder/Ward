@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { BatteryFull, Settings, AlertTriangle, UserPlus, Trash2, User, Wifi, WifiOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button } from './ui/button';
+import { Button, buttonVariants } from './ui/button';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -66,27 +66,60 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
     <>
       <header className="flex items-center justify-between p-2 md:px-3 w-full h-14 flex-shrink-0 text-muted-foreground hud-border border-t-0 border-x-0">
         <div className="flex items-center gap-4">
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
+          <Dialog>
+            <DialogTrigger asChild>
                 <Button variant="ghost" className="p-0 h-auto hover:bg-transparent">
                   <h1 className="font-headline text-lg text-glow-primary text-primary">WARD</h1>
                 </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent className="hud-border border-destructive">
-              <AlertDialogHeader>
-                <AlertDialogTitle className="font-headline text-2xl text-destructive text-glow-destructive">Confirm Application Reset</AlertDialogTitle>
-                <AlertDialogDescription>
-                   This action is irreversible and will permanently delete all recorded data and reset the application to its initial state. Only proceed if you are starting a new scenario.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleReset} className="bg-destructive hover:bg-destructive/90">
-                    Confirm Reset
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+            </DialogTrigger>
+            <DialogContent className="hud-border border-primary">
+              <DialogHeader>
+                <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">About Ward: Survival AI</DialogTitle>
+                <DialogDescription>
+                  This application is a proof-of-concept survival assistant. It leverages generative AI to analyze user-provided data and provide survival recommendations.
+                </DialogDescription>
+              </DialogHeader>
+              
+              <div className="text-sm text-muted-foreground space-y-2 my-4">
+                <p>
+                  This application is for demonstration purposes only and is
+                  <span className="font-bold text-destructive"> NOT intended for use in real emergencies.</span>
+                </p>
+                <p>
+                  Core technologies:
+                </p>
+                <ul className="list-disc pl-5 text-foreground/80">
+                  <li>AI Analysis: <span className="font-semibold text-accent">Google Gemini & Gemma</span></li>
+                  <li>Resource Simulation: <span className="font-semibold text-accent">Unseen Engine (Monte Carlo)</span></li>
+                </ul>
+              </div>
+
+              <DialogFooter className="flex-col !justify-start items-start gap-4 pt-4 border-t border-border">
+                <h3 className="font-headline text-lg text-destructive">Danger Zone</h3>
+                 <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                        <Button variant="destructive" className="w-full sm:w-auto">
+                            <Trash2 className="mr-2 h-4 w-4"/> Reset Application Data
+                        </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent className="hud-border border-destructive">
+                      <AlertDialogHeader>
+                        <AlertDialogTitle className="font-headline text-2xl text-destructive text-glow-destructive">Confirm Application Reset</AlertDialogTitle>
+                        <AlertDialogDescription>
+                           This action is irreversible and will permanently delete all recorded data and reset the application to its initial state. Only proceed if you are starting a new scenario.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleReset} className="bg-destructive hover:bg-destructive/90">
+                            Confirm Reset
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
 
           <div className={cn(
             "font-mono text-xs md:text-sm",
