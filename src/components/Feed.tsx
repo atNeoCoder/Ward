@@ -42,8 +42,6 @@ const formatDate = (timestamp: number) => {
 
 
 export function Feed({ dataItems, isExpanded, setIsExpanded }: FeedProps) {
-  const feedRef = useRef<HTMLDivElement>(null);
-  
   const hasContent = dataItems.length > 0;
 
   // This is the compact view
@@ -94,7 +92,6 @@ export function Feed({ dataItems, isExpanded, setIsExpanded }: FeedProps) {
       )}
     >
       <ScrollArea
-        ref={feedRef}
         className={cn(
           "w-full transition-all duration-500 ease-in-out min-h-0",
           'flex-grow' // This makes the content area grow
