@@ -175,7 +175,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
                     <video ref={videoRef} className="w-full h-full object-cover bg-black" muted playsInline />
                 </div>
                 <p className="text-xs text-muted-foreground text-center mb-4 max-w-md">
-                    Перемещайте камеру, чтобы захватить панорамный обзор окружающей обстановки для наиболее точного анализа.
+                    Move the camera to capture a panoramic view of your surroundings for the most accurate analysis.
                 </p>
                 
                 {hasCameraPermission === false && (
