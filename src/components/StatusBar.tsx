@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { BatteryFull, Settings, AlertTriangle } from 'lucide-react';
+import { BatteryFull, Settings, AlertTriangle, UserPlus, Trash2, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 import {
@@ -15,6 +15,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
 
 
 interface StatusBarProps {
@@ -22,19 +25,47 @@ interface StatusBarProps {
   onLogReset: () => void;
 }
 
+interface TrustedContact {
+  id: string;
+  name: string;
+  contact: string;
+}
+
 export function StatusBar({ isOnline, onLogReset }: StatusBarProps) {
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
+  const [trustedContacts, setTrustedContacts] = useState<TrustedContact[]>([]);
+  const [newContactName, setNewContactName] = useState('');
+  const [newContactInfo, setNewContactInfo] = useState('');
+  const [isAddContactOpen, setIsAddContactOpen] = useState(false);
+
 
   const handleReset = () => {
     onLogReset();
     setIsResetDialogOpen(false);
   }
 
+  const handleAddContact = () => {
+    if (newContactName.trim() && newContactInfo.trim() && trustedContacts.length < 5) {
+      setTrustedContacts([
+        ...trustedContacts,
+        { id: `contact-${Date.now()}`, name: newContactName, contact: newContactInfo },
+      ]);
+      setNewContactName('');
+      setNewContactInfo('');
+      setIsAddContactOpen(false);
+    }
+  };
+  
+  const removeContact = (id: string) => {
+    setTrustedContacts(trustedContacts.filter(c => c.id !== id));
+  };
+
+
   return (
     <>
       <header className="flex items-center justify-between p-2 md:px-3 w-full h-14 flex-shrink-0 text-muted-foreground hud-border border-t-0 border-x-0">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" className="p-0 h-auto hover:bg-transparent" onClick={() => window.location.reload()}>
+          <Button variant="ghost" className="p-0 h-auto hover:bg-transparent" onClick={onLogReset}>
               <h1 className="font-headline text-lg text-glow-primary text-primary">
               WARD
               </h1>
@@ -59,47 +90,104 @@ export function StatusBar({ isOnline, onLogReset }: StatusBarProps) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-            <AlertDialog>
-                <AlertDialogTrigger asChild>
+            <Dialog>
+                <DialogTrigger asChild>
                     <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground">
                         <Settings />
                     </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent className="hud-border">
-                    <AlertDialogHeader>
-                        <AlertDialogTitle className="font-headline text-2xl text-primary text-glow-primary">System Settings</AlertDialogTitle>
+                </DialogTrigger>
+                <DialogContent className="hud-border max-w-md">
+                    <DialogHeader>
+                        <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">System Settings</DialogTitle>
                         <AlertDialogDescription>
-                            Use these settings to manage the application state. Changes can be critical.
+                            Manage application state and trusted contacts.
                         </AlertDialogDescription>
-                    </AlertDialogHeader>
+                    </DialogHeader>
                     
-                    <AlertDialog open={isResetDialogOpen} onOpenChange={setIsResetDialogOpen}>
-                        <AlertDialogTrigger asChild>
-                            <Button variant="destructive" className="w-full">
-                                <AlertTriangle className="mr-2" /> Reset Event Log
-                            </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent className="hud-border border-destructive">
-                            <AlertDialogHeader>
-                                <AlertDialogTitle className="font-headline text-2xl text-destructive text-glow-destructive">Confirm Log Reset</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                   This is a critical action. Resetting the event log is irreversible and will permanently delete all recorded data from this session. This could be dangerous if you are in an active survival situation. Only proceed if you are starting a completely new scenario.
-                                </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={handleReset} className="bg-destructive hover:bg-destructive/90">
-                                    Confirm Reset
-                                </AlertDialogAction>
-                            </AlertDialogFooter>
-                        </AlertDialogContent>
-                    </AlertDialog>
+                    <div className="space-y-4 py-4">
+                        {/* Trusted Contacts Section */}
+                        <div className="space-y-2">
+                           <h3 className="text-lg font-headline text-accent">Trusted Contacts ({trustedContacts.length}/5)</h3>
+                            <div className="space-y-2 max-h-48 overflow-y-auto pr-2">
+                                {trustedContacts.length > 0 ? trustedContacts.map(contact => (
+                                    <div key={contact.id} className="flex items-center justify-between bg-input p-2 rounded-md">
+                                        <div className="flex items-center gap-2">
+                                          <User className="h-5 w-5 text-muted-foreground" />
+                                          <div>
+                                            <p className="font-semibold text-sm">{contact.name}</p>
+                                            <p className="text-xs text-muted-foreground">{contact.contact}</p>
+                                          </div>
+                                        </div>
+                                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => removeContact(contact.id)}>
+                                            <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                )) : <p className="text-sm text-muted-foreground text-center py-2">No contacts added.</p>}
+                            </div>
 
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Close</AlertDialogCancel>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+                             <Dialog open={isAddContactOpen} onOpenChange={setIsAddContactOpen}>
+                                <DialogTrigger asChild>
+                                    <Button variant="outline" className="w-full" disabled={trustedContacts.length >= 5}>
+                                        <UserPlus className="mr-2" /> Add Trusted Contact
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent className="hud-border">
+                                    <DialogHeader>
+                                        <DialogTitle className="font-headline text-xl text-primary">Add New Contact</DialogTitle>
+                                    </DialogHeader>
+                                    <div className="grid gap-4 py-4">
+                                        <div className="grid grid-cols-4 items-center gap-4">
+                                            <Label htmlFor="name" className="text-right">Name</Label>
+                                            <Input id="name" value={newContactName} onChange={(e) => setNewContactName(e.target.value)} className="col-span-3" />
+                                        </div>
+                                        <div className="grid grid-cols-4 items-center gap-4">
+                                            <Label htmlFor="contact" className="text-right">Contact Info</Label>
+                                            <Input id="contact" value={newContactInfo} onChange={(e) => setNewContactInfo(e.target.value)} placeholder="e.g. Telegram @username" className="col-span-3" />
+                                        </div>
+                                    </div>
+                                    <DialogFooter>
+                                        <Button variant="outline" onClick={() => setIsAddContactOpen(false)}>Cancel</Button>
+                                        <Button onClick={handleAddContact}>Add Contact</Button>
+                                    </DialogFooter>
+                                </DialogContent>
+                            </Dialog>
+                        </div>
+
+                        {/* Reset Log Section */}
+                         <div className="space-y-2 pt-4 border-t border-border">
+                             <h3 className="text-lg font-headline text-destructive">Critical Actions</h3>
+                             <AlertDialog open={isResetDialogOpen} onOpenChange={setIsResetDialogOpen}>
+                                <AlertDialogTrigger asChild>
+                                    <Button variant="destructive" className="w-full">
+                                        <AlertTriangle className="mr-2" /> Reset Event Log
+                                    </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent className="hud-border border-destructive">
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle className="font-headline text-2xl text-destructive text-glow-destructive">Confirm Log Reset</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                           This is a critical action. Resetting the event log is irreversible and will permanently delete all recorded data from this session. This could be dangerous if you are in an active survival situation. Only proceed if you are starting a completely new scenario.
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction onClick={handleReset} className="bg-destructive hover:bg-destructive/90">
+                                            Confirm Reset
+                                        </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                        </div>
+                    </div>
+
+
+                    <DialogFooter>
+                        <DialogClose asChild>
+                            <Button variant="outline">Close</Button>
+                        </DialogClose>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
 
 
             <div className="flex items-center gap-2 md:gap-3 text-primary">
