@@ -2,7 +2,7 @@
 'use client';
 
 import { useState } from 'react';
-import { BatteryFull, Settings, AlertTriangle, UserPlus, Trash2, User, Wifi, WifiOff, Info } from 'lucide-react';
+import { BatteryFull, Settings, AlertTriangle, UserPlus, Trash2, User, Wifi, WifiOff, Info, Dna } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 import {
@@ -96,27 +96,38 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                         <Info />
                     </Button>
                 </DialogTrigger>
-                <DialogContent className="hud-border border-primary">
-                    <DialogHeader>
-                        <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">About Ward: Survival AI</DialogTitle>
-                        <DialogDescription>
-                        This application is a survival assistant. It leverages generative AI to analyze user-provided data and provide survival recommendations.
-                        </DialogDescription>
+                <DialogContent className="hud-border border-primary max-w-lg">
+                     <DialogHeader>
+                        <DialogTitle className="font-headline text-3xl text-primary text-glow-primary">Ward: Survival AI</DialogTitle>
+                         <p className="font-headline text-lg text-destructive text-glow-destructive pt-1">
+                          Salvation comes to the prepared.
+                        </p>
                     </DialogHeader>
                     
-                    <div className="text-sm text-muted-foreground space-y-2 my-4">
-                        <p>
-                        Core technologies:
+                    <div className="text-sm text-foreground/80 space-y-4 my-4">
+                       <p>
+                        Ward is a next-generation survival assistant that leverages advanced AI to provide critical analysis and recommendations in high-stakes situations. By processing real-time data from a user's surroundings, Ward becomes an indispensable partner when conventional infrastructure fails.
                         </p>
-                        <ul className="list-disc pl-5 text-foreground/80">
-                        <li>AI Analysis: <span className="font-semibold text-accent">Google Gemini & Gemma</span></li>
-                        <li>Resource Simulation: <span className="font-semibold text-accent">Unseen Engine (Monte Carlo)</span></li>
+                        
+                        <div className="p-4 rounded-lg bg-input/80 border border-border">
+                            <h3 className="font-headline text-accent text-lg flex items-center gap-2 mb-2"><Dna />Powered by UNSEEN ENGINE</h3>
+                            <p className="text-xs text-muted-foreground">
+                                UNSEEN ENGINE unites deep learning and Monte Carlo simulation into a single platform. We build and train custom neural networks to generate realistic synthetic datasets for robotics and computer-vision. For Ward, our engine delivers one-click risk analytics with AI-powered data cleansing and auto-parameter tuning.
+                            </p>
+                        </div>
+
+                         <p>
+                         Core AI analysis is performed by a dual-model system for maximum reliability:
+                        </p>
+                        <ul className="list-disc pl-5 text-foreground/80 text-xs">
+                            <li><span className="font-semibold text-primary">Online Mode:</span> Google Gemini for state-of-the-art analysis with an internet connection.</li>
+                            <li><span className="font-semibold text-destructive">Offline Mode:</span> Google Gemma for robust, on-device analysis when disconnected.</li>
                         </ul>
                     </div>
 
                     <DialogFooter>
                         <DialogClose asChild>
-                            <Button variant="outline">Close</Button>
+                            <Button>Close</Button>
                         </DialogClose>
                     </DialogFooter>
                 </DialogContent>
@@ -258,7 +269,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
 
                     <DialogFooter>
                         <DialogClose asChild>
-                            <Button variant="outline">Close</Button>
+                            <Button>Close</Button>
                         </DialogClose>
                     </DialogFooter>
                 </DialogContent>
