@@ -40,7 +40,7 @@ export function Feed({ activeFlow, dataItems, setDataItems, addDataItem, isOnlin
         'w-full transition-all duration-500 ease-in-out',
         isActionActive
           ? 'flex-grow bg-black/20 overflow-y-auto hud-border rounded-lg'
-          : 'bg-transparent overflow-y-auto', 
+          : 'flex-shrink-0 p-2 hud-border rounded-lg', 
         !isActionActive && hints.length === 0 ? 'hidden' : ''
       )}
     >
