@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import type { SurvivalReportInput, SurvivalReportOutput } from '@/ai/flows/generate-survival-report';
 import { generateSurvivalReport } from '@/ai/flows/generate-survival-report';
 import { Button } from '@/components/ui/button';
@@ -8,26 +8,59 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Trash2, Video } from 'lucide-react';
+import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Trash2, Video, X } from 'lucide-react';
 import type { DataItem } from './Feed';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog';
 
 interface AnalysisFlowProps {
   dataItems: DataItem[];
   setDataItems: React.Dispatch<React.SetStateAction<DataItem[]>>;
-  addDataItem: (item: DataItem) => void;
+  addDataItem: (item: Omit<DataItem, 'id'>) => void;
   isOnline: boolean;
 }
 
 export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }: AnalysisFlowProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [currentText, setCurrentText] = useState('');
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    if (isCameraOpen) {
+      const getCameraPermission = async () => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+            videoRef.current.play();
+          }
+        } catch (error) {
+          console.error('Error accessing camera:', error);
+          toast({
+            variant: 'destructive',
+            title: 'Camera Access Denied',
+            description: 'Please enable camera permissions in your browser settings.',
+          });
+          setIsCameraOpen(false);
+        }
+      };
+      getCameraPermission();
+    } else {
+        if(videoRef.current && videoRef.current.srcObject) {
+            const stream = videoRef.current.srcObject as MediaStream;
+            stream.getTracks().forEach(track => track.stop());
+            videoRef.current.srcObject = null;
+        }
+    }
+  }, [isCameraOpen, toast]);
 
   const handleAddItem = (type: DataItem['type'], content: string, name?: string) => {
     if (!content.trim()) return;
-    const newItem: DataItem = { id: Date.now().toString(), type, content, name };
-    setDataItems(prev => [...prev, newItem]);
+    const newItem: Omit<DataItem, 'id'> = { type, content, name };
+    addDataItem(newItem);
     if (type === 'text' || type === 'voice') {
       setCurrentText('');
     }
@@ -43,8 +76,28 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }:
       };
       reader.readAsDataURL(file);
     }
+     // Reset file input to allow selecting the same file again
+    if(event.target) {
+        event.target.value = '';
+    }
   };
   
+  const takePhoto = () => {
+    if (videoRef.current && canvasRef.current) {
+        const video = videoRef.current;
+        const canvas = canvasRef.current;
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const context = canvas.getContext('2d');
+        if(context) {
+            context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
+            const dataUri = canvas.toDataURL('image/jpeg');
+            handleAddItem('photo', dataUri, `Snapshot - ${new Date().toLocaleString()}`);
+            setIsCameraOpen(false);
+        }
+    }
+  }
+
   const removeItem = (id: string) => {
     setDataItems(prevItems => prevItems.filter(item => item.id !== id));
   };
@@ -73,8 +126,7 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }:
 
     try {
       const analysisResult = await generateSurvivalReport(input, isOnline);
-      const resultItem: DataItem = {
-        id: `result-${Date.now()}`,
+      const resultItem: Omit<DataItem, 'id'> = {
         type: 'result',
         content: 'Survival Analysis Complete',
         resultData: analysisResult,
@@ -93,6 +145,8 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }:
   };
   
   const analysisResults = dataItems.filter(item => item.type === 'result');
+  const collectedDataForDisplay = dataItems.filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type));
+
 
   return (
     <div className="space-y-4 animate-in fade-in">
@@ -148,7 +202,7 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }:
               className="bg-input border-primary/50 min-h-[100px]"
             />
             <div className="flex gap-2">
-              <Button onClick={() => handleAddItem('text', currentText, 'Text Note')} className="flex-1"><FileText className="mr-2"/> Add Text</Button>
+              <Button onClick={() => handleAddItem('text', currentText, 'Text Note')} className="flex-1" disabled={!currentText.trim()}><FileText className="mr-2"/> Add Text</Button>
               <Button disabled={true} title="Voice transcription coming soon" className="flex-1"><Mic className="mr-2"/> Add Voice</Button>
             </div>
           </CardContent>
@@ -159,7 +213,7 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }:
              <CardDescription className="text-muted-foreground">Take a new photo or upload an existing one.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
-            <Button onClick={() => toast({ title: 'Info', description: 'Taking a photo from this view will be implemented soon. Please use the SOS scan to capture live video/images for now.'})} className="w-full">
+            <Button onClick={() => setIsCameraOpen(true)} className="w-full">
               <Camera className="mr-2" /> Take Photo
             </Button>
             <Button onClick={() => fileInputRef.current?.click()} className="w-full">
@@ -170,15 +224,32 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }:
         </Card>
       </div>
 
+      <Dialog open={isCameraOpen} onOpenChange={setIsCameraOpen}>
+        <DialogContent className="max-w-3xl hud-border">
+            <DialogHeader>
+                <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">Camera</DialogTitle>
+            </DialogHeader>
+            <div className='relative'>
+                <video ref={videoRef} className="w-full aspect-video rounded-md bg-black" autoPlay muted playsInline />
+                <canvas ref={canvasRef} className="hidden"></canvas>
+            </div>
+            <DialogFooter>
+                <Button variant="outline" onClick={() => setIsCameraOpen(false)}>Cancel</Button>
+                <Button onClick={takePhoto}>Take Photo</Button>
+            </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+
       <Card className="bg-transparent hud-border">
         <CardHeader>
           <CardTitle className="font-headline text-xl text-primary text-glow-primary">Collected Data</CardTitle>
-          <CardDescription>{dataItems.filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type)).length} item(s) ready for analysis.</CardDescription>
+          <CardDescription>{collectedDataForDisplay.length} item(s) ready for analysis.</CardDescription>
         </CardHeader>
         <CardContent>
-          {dataItems.filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type)).length > 0 ? (
+          {collectedDataForDisplay.length > 0 ? (
             <ul className="space-y-2 max-h-60 overflow-y-auto pr-2">
-              {dataItems.filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type)).map((item) => (
+              {collectedDataForDisplay.map((item) => (
                 <li key={item.id} className="flex items-center gap-2 bg-input p-2 rounded-md group">
                   {item.type === 'photo' && <Camera className="h-5 w-5 text-accent" />}
                   {item.type === 'video' && <Video className="h-5 w-5 text-accent" />}
@@ -197,7 +268,7 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }:
         </CardContent>
       </Card>
       
-      <Button onClick={handleAnalyze} size="lg" className="w-full font-headline text-xl" disabled={dataItems.filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type)).length === 0 || isLoading}>
+      <Button onClick={handleAnalyze} size="lg" className="w-full font-headline text-xl" disabled={collectedDataForDisplay.length === 0 || isLoading}>
         {isLoading ? <Loader2 className="animate-spin" /> : 'Analyze Collected Data'}
       </Button>
     </div>

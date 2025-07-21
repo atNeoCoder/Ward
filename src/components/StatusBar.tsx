@@ -12,21 +12,24 @@ interface StatusBarProps {
 
 export function StatusBar({ onReset, showReset, isOnline }: StatusBarProps) {
   return (
-    <header className="flex items-center justify-between p-2 md:p-4 w-full h-16 flex-shrink-0 text-muted-foreground hud-border border-t-0 border-x-0">
+    <header className="flex items-center justify-between p-2 md:p-3 w-full h-16 flex-shrink-0 text-muted-foreground hud-border border-t-0 border-x-0">
       <div className="flex items-center gap-4">
         <h1 className="font-headline text-2xl text-glow-primary text-primary">
           WARD
         </h1>
-        <span className={cn(
-            "font-mono text-sm",
-            isOnline ? "text-primary/80 text-glow-primary/50" : "text-destructive/80 text-glow-destructive/50"
+        <div className="font-mono text-sm md:text-base flex flex-col">
+           <span className={cn(
+            isOnline ? "text-primary/80" : "text-destructive/80"
           )}>
-          [{isOnline ? 'ONLINE' : 'OFFLINE - SAFE MODE'}]
-        </span>
+            CONN: {isOnline ? 'ONLINE' : 'OFFLINE'}
+          </span>
+          <span className="text-muted-foreground">
+            AI: {isOnline ? 'GEMINI 1.5 FLASH' : 'GEMMA 3N 4B'}
+          </span>
+        </div>
       </div>
-      <div className="flex items-center gap-6">
+      <div className="flex items-center gap-4">
         <div className="flex items-center gap-3 text-primary">
-          {isOnline ? <Wifi className="h-6 w-6 text-glow-primary" /> : <WifiOff className="h-6 w-6 text-glow-destructive text-destructive" />}
           <BatteryFull className="h-6 w-6 text-glow-primary" />
           <span className="font-mono text-lg hidden md:inline">100%</span>
         </div>

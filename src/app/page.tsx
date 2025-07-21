@@ -13,21 +13,23 @@ export default function Home() {
 
   // Add initial hint message to the feed
   useEffect(() => {
-    if (view === 'ready' && dataItems.length === 0) {
-      setDataItems([
+    const hasHint = dataItems.some(item => item.type === 'hint');
+    if (view === 'ready' && !hasHint) {
+      setDataItems(prev => [
         {
           id: 'hint-1',
           type: 'hint',
           content: 'STATUS: Ready. Press SOS SCAN for immediate environmental analysis or SURVIVAL ANALYSIS for manual data collection.',
         },
+        ...prev.filter(item => item.type !== 'hint')
       ]);
     }
-    // Only run once on mount for the initial message
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [view, dataItems]);
+
 
   const handleSos = () => {
-    setDataItems([]); // Clear previous data/hints
+    // Keep existing data items, but remove hints
+    setDataItems(prev => prev.filter(item => item.type !== 'hint'));
     setView('sos');
   }
   const handleAnalysis = () => {
@@ -37,18 +39,22 @@ export default function Home() {
   }
 
   const handleReset = () => {
-    setDataItems([
-      {
-        id: 'hint-1',
-        type: 'hint',
-        content: 'STATUS: Ready. Press SOS SCAN for immediate environmental analysis or SURVIVAL ANALYSIS for manual data collection.',
-      },
-    ]);
+    // Keep all data items, just change view
     setView('ready');
   };
 
-  const addDataItem = (item: DataItem) => {
-    setDataItems(prevItems => [...prevItems, item]);
+  const addDataItem = (item: Omit<DataItem, 'id'>) => {
+    setDataItems(prevItems => {
+        const newItem: DataItem = {
+            id: `data-${Date.now()}-${Math.random()}`,
+            ...item
+        };
+        // Remove hints when real data is added
+        if(item.type !== 'hint'){
+            return [...prevItems.filter(i => i.type !== 'hint'), newItem];
+        }
+        return [...prevItems, newItem];
+    });
   };
 
   const isActionActive = view !== 'ready';
@@ -58,7 +64,6 @@ export default function Home() {
       <StatusBar onReset={handleReset} showReset={isActionActive} isOnline={isOnline} />
       <main className="flex-grow flex flex-col overflow-hidden relative p-2 md:p-4 gap-2 md:gap-4">
         
-        {/* Top-aligned CommandModule when an action is active */}
         {isActionActive && (
            <div className="flex-shrink-0">
              <CommandModule
@@ -73,12 +78,10 @@ export default function Home() {
           activeFlow={view}
           dataItems={dataItems}
           setDataItems={setDataItems}
-          onSosComplete={handleReset}
           addDataItem={addDataItem}
           isOnline={isOnline}
         />
         
-        {/* Main CommandModule on 'ready' screen */}
         {!isActionActive && (
           <CommandModule
             isShrunken={false}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import type { SurvivalReportOutput } from '@/ai/flows/generate-survival-report';
 import { generateSurvivalReport } from '@/ai/flows/generate-survival-report';
 import {
@@ -24,7 +24,7 @@ const SCAN_DURATION_SECONDS = 5;
 
 interface SosFlowProps {
   onComplete: () => void;
-  addDataItem: (item: DataItem) => void;
+  addDataItem: (item: Omit<DataItem, 'id'>) => void;
   isOnline: boolean;
 }
 
@@ -38,47 +38,85 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
 
-  useEffect(() => {
-    if (stage === 'scanning') {
-      const getCameraPermission = async () => {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-          setHasCameraPermission(true);
+  const resetFlow = useCallback((shouldExit: boolean = false) => {
+    setStage('confirm');
+    setCountdown(SCAN_DURATION_SECONDS);
+    setResult(null);
+    if (mediaRecorderRef.current?.stream) {
+        mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
+    }
+    if (shouldExit) {
+        onComplete();
+    }
+  }, [onComplete]);
 
-          if (videoRef.current) {
-            videoRef.current.srcObject = stream;
-            videoRef.current.onloadedmetadata = () => {
-              videoRef.current?.play();
-            };
-          }
-          
-          mediaRecorderRef.current = new MediaRecorder(stream);
-          mediaRecorderRef.current.ondataavailable = (event) => {
-            if (event.data.size > 0) {
-              recordedChunksRef.current.push(event.data);
-            }
-          };
-          mediaRecorderRef.current.start();
+  const startScan = useCallback(async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      setHasCameraPermission(true);
+      setStage('scanning');
 
-        } catch (error) {
-          console.error('Error accessing camera:', error);
-          setHasCameraPermission(false);
-          toast({
-            variant: 'destructive',
-            title: 'Camera Access Denied',
-            description: 'Please enable camera permissions in your browser settings to use this feature.',
-          });
-          setStage('confirm');
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.onloadedmetadata = () => {
+          videoRef.current?.play();
+        };
+      }
+      
+      mediaRecorderRef.current = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      mediaRecorderRef.current.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          recordedChunksRef.current.push(event.data);
         }
       };
-      getCameraPermission();
-    } else {
-        if (mediaRecorderRef.current?.stream) {
-            mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
-        }
-    }
-  }, [stage, toast]);
+      
+      mediaRecorderRef.current.onstop = () => {
+        const videoBlob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
+        recordedChunksRef.current = [];
+        const reader = new FileReader();
+        reader.readAsDataURL(videoBlob);
+        reader.onloadend = async () => {
+            const base64Video = reader.result as string;
+            
+            const sosDataItem: Omit<DataItem, 'id'> = {
+                type: 'video',
+                content: base64Video,
+                name: `SOS Scan - ${new Date().toLocaleString()}`
+            };
+            addDataItem(sosDataItem);
 
+            try {
+                const analysisResult = await generateSurvivalReport({
+                    videoDataUris: [base64Video],
+                    textDescriptions: ["User initiated an emergency SOS scan of their immediate surroundings."],
+                }, isOnline);
+                setResult(analysisResult);
+                setStage('result');
+            } catch (error) {
+                console.error('SOS Analysis failed:', error);
+                toast({
+                    title: 'Analysis Failed',
+                    description: 'Could not generate emergency assessment. Please check your connection.',
+                    variant: 'destructive',
+                });
+                resetFlow(true);
+            }
+        };
+      };
+
+      mediaRecorderRef.current.start();
+
+    } catch (error) {
+      console.error('Error accessing camera:', error);
+      setHasCameraPermission(false);
+      toast({
+        variant: 'destructive',
+        title: 'Camera Access Denied',
+        description: 'Please enable camera permissions in your browser settings to use this feature.',
+      });
+      setStage('confirm');
+    }
+  }, [toast, addDataItem, isOnline, resetFlow]);
 
   useEffect(() => {
     let timer: NodeJS.Timeout;
@@ -86,58 +124,21 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
       if (countdown <= 0) {
         setStage('loading');
         mediaRecorderRef.current?.stop();
-        handleScanComplete();
       } else {
         timer = setTimeout(() => setCountdown(c => c - 1), 1000);
       }
     }
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, countdown, hasCameraPermission]);
 
-  const handleScanComplete = async () => {
-    const videoBlob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
-    recordedChunksRef.current = [];
-    const reader = new FileReader();
-    reader.readAsDataURL(videoBlob);
-    reader.onloadend = async () => {
-        const base64Video = reader.result as string;
-        
-        const sosDataItem: DataItem = {
-            id: `sos-${Date.now()}`,
-            type: 'video',
-            content: base64Video,
-            name: `SOS Scan - ${new Date().toLocaleString()}`
-        };
-        addDataItem(sosDataItem);
-
-        try {
-            const analysisResult = await generateSurvivalReport({
-                videoDataUris: [base64Video],
-                textDescriptions: ["User initiated an emergency SOS scan of their immediate surroundings."],
-            }, isOnline);
-            setResult(analysisResult);
-            setStage('result');
-        } catch (error) {
-            console.error('SOS Analysis failed:', error);
-            toast({
-                title: 'Analysis Failed',
-                description: 'Could not generate emergency assessment. Please check your connection.',
-                variant: 'destructive',
-            });
-            resetFlow(true); // Go back to confirm, but trigger onComplete to reset main view
+  useEffect(() => {
+    // Cleanup stream on component unmount
+    return () => {
+        if (mediaRecorderRef.current?.stream) {
+            mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
         }
-    }
-  };
-
-  const resetFlow = (shouldExit: boolean = false) => {
-    setStage('confirm');
-    setCountdown(SCAN_DURATION_SECONDS);
-    setResult(null);
-    if (shouldExit) {
-        onComplete();
-    }
-  }
+    };
+  }, []);
 
   if (stage === 'scanning') {
     return (
@@ -223,8 +224,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => resetFlow(true)}>Stand Down</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => { if(hasCameraPermission !== false) setStage('scanning')}}
-              disabled={hasCameraPermission === false}
+              onClick={() => { if(hasCameraPermission !== false) startScan()}}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Initiate Scan
