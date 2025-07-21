@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { BatteryFull, Settings, AlertTriangle, UserPlus, Trash2, User, Wifi, WifiOff, Info, Dna } from 'lucide-react';
+import { BatteryFull, Settings, AlertTriangle, UserPlus, Trash2, User, Wifi, WifiOff, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 import {
@@ -108,9 +108,8 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                         
                         <div className="p-4 rounded-lg bg-input/80 border border-border">
                              <h3 className="font-headline text-accent text-lg flex items-center gap-2 mb-2">
-                                <Dna />
                                 <span>Powered by</span>
-                                <Image src="/Unseen_logo.svg" alt="UNSEEN ENGINE Logo" width={140} height={20} className="relative top-[-1px]"/>
+                                <Image src="/Unseen_logo.svg" alt="UNSEEN ENGINE Logo" width={112} height={16} className="relative top-[-1px]"/>
                             </h3>
                             <p className="text-xs text-muted-foreground">
                                 UNSEEN ENGINE unites deep learning and Monte Carlo simulation into a single platform. We build and train custom neural networks to generate realistic synthetic datasets for robotics and computer-vision. For Ward, our engine delivers one-click risk analytics with AI-powered data cleansing and auto-parameter tuning.
@@ -127,7 +126,12 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                                      <span><span className="font-semibold text-primary">Online Mode:</span> Uses Google <span className="font-bold text-primary">Gemini</span> for state-of-the-art analysis with an internet connection.</span>
                                 </div>
                             </li>
-                             <li><span className="font-semibold text-destructive">Offline Mode:</span> Uses Google <span className="font-bold text-destructive">Gemma</span> for robust, on-device analysis when disconnected.</li>
+                             <li>
+                                <div className="flex items-center gap-2">
+                                     <Image src="/gemma-color.svg" alt="Gemma Logo" width={16} height={16} />
+                                     <span><span className="font-semibold text-destructive">Offline Mode:</span> Uses Google <span className="font-bold text-destructive">Gemma</span> for robust, on-device analysis when disconnected.</span>
+                                </div>
+                             </li>
                         </ul>
                     </div>
 
