@@ -213,29 +213,31 @@ export function MediaCaptureDialog({
     const [h, s] = primaryColorHsl.split(' ').map(parseFloat);
 
     const draw = () => {
-      if (!analyserRef.current || !canvasCtx || !audioVisualizerRef.current) return;
-      visualizerFrameRef.current = requestAnimationFrame(draw);
-      analyserRef.current.getByteFrequencyData(dataArray);
+        if (!analyserRef.current || !canvasCtx || !audioVisualizerRef.current) return;
+        visualizerFrameRef.current = requestAnimationFrame(draw);
+        analyserRef.current.getByteFrequencyData(dataArray);
 
-      canvasCtx.fillStyle = 'hsl(var(--background))';
-      canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+        canvasCtx.fillStyle = 'hsl(var(--background))';
+        canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
 
-      const barWidth = (canvas.width / 64); // We'll draw 64 bars
-      let x = 0;
-      
-      // Use a logarithmic scale to pick frequency bins, which is more natural for audio visualization.
-      for (let i = 0; i < 64; i++) {
-        // Calculate the index in the dataArray on a logarithmic scale
-        const index = Math.floor(Math.pow(bufferLength, i / 64) - 1);
-        const barHeight = (dataArray[index] / 255) * canvas.height;
+        const numBars = 32; // We'll draw 32 bars on each side of the center
+        const barWidth = (canvas.width / 2) / numBars;
+        const centerX = canvas.width / 2;
         
-        const lightness = 30 + (barHeight / canvas.height) * 40; // from 30% to 70%
-        
-        canvasCtx.fillStyle = `hsl(${h}, ${s}%, ${lightness}%)`;
-        canvasCtx.fillRect(x, (canvas.height - barHeight) / 2, barWidth - 1, barHeight);
-        
-        x += barWidth;
-      }
+        // Draw mirrored bars
+        for (let i = 0; i < numBars; i++) {
+            // We take the first numBars of frequency data, as they are the most visually active for voice.
+            const barHeight = (dataArray[i] / 255) * canvas.height * 1.2;
+            
+            // Make color brighter based on height
+            const lightness = 30 + (barHeight / canvas.height) * 40; // from 30% to 70%
+            canvasCtx.fillStyle = `hsl(${h}, ${s}%, ${lightness}%)`;
+
+            // Draw right bar
+            canvasCtx.fillRect(centerX + (i * barWidth), (canvas.height - barHeight) / 2, barWidth - 1, barHeight);
+            // Draw left (mirrored) bar
+            canvasCtx.fillRect(centerX - ((i + 1) * barWidth), (canvas.height - barHeight) / 2, barWidth - 1, barHeight);
+        }
     };
     draw();
   }
@@ -366,7 +368,7 @@ export function MediaCaptureDialog({
             )}
 
 
-            {(mode === 'video' || mode === 'voice') && hasPermission && (
+            {(mode === 'video' || mode === 'voice') && hasPermission !== false && (
                 <div className="font-mono text-7xl text-destructive text-glow-destructive tabular-nums bg-black/50 px-4 py-2 rounded-md">
                     {countdown}
                 </div>
