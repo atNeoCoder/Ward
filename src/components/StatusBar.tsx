@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { BatteryFull, Settings, AlertTriangle, UserPlus, Trash2, User, Wifi, WifiOff, Info } from 'lucide-react';
+import { BatteryFull, Settings, AlertTriangle, UserPlus, Trash2, User, Wifi, WifiOff, Info, Quote, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 import {
@@ -21,6 +21,8 @@ import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogT
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
+import { generateQuote, type QuoteOutput } from '@/ai/flows/generate-quote';
+import { useToast } from '@/hooks/use-toast';
 
 
 interface StatusBarProps {
@@ -40,6 +42,10 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
   const [newContactName, setNewContactName] = useState('');
   const [newContactInfo, setNewContactInfo] = useState('');
   const [isAddContactOpen, setIsAddContactOpen] = useState(false);
+  const [isQuoteDialogOpen, setIsQuoteDialogOpen] = useState(false);
+  const [quote, setQuote] = useState<QuoteOutput | null>(null);
+  const [isQuoteLoading, setIsQuoteLoading] = useState(false);
+  const { toast } = useToast();
 
 
   const handleAddContact = () => {
@@ -56,6 +62,26 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
   
   const removeContact = (id: string) => {
     setTrustedContacts(trustedContacts.filter(c => c.id !== id));
+  };
+  
+  const handleGenerateQuote = async () => {
+    setIsQuoteLoading(true);
+    setQuote(null);
+    setIsQuoteDialogOpen(true);
+    try {
+      const result = await generateQuote();
+      setQuote(result);
+    } catch (error) {
+      console.error("Failed to generate quote:", error);
+      toast({
+        variant: "destructive",
+        title: "AI Error",
+        description: "Failed to connect to the AI model. Please check the API key and configuration.",
+      });
+      setIsQuoteDialogOpen(false);
+    } finally {
+      setIsQuoteLoading(false);
+    }
   };
 
 
@@ -87,6 +113,33 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
           </div>
         </div>
         <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" onClick={handleGenerateQuote} className="h-8 w-8 text-muted-foreground hover:text-foreground">
+                <Quote />
+            </Button>
+            <Dialog open={isQuoteDialogOpen} onOpenChange={setIsQuoteDialogOpen}>
+                <DialogContent className="hud-border border-primary max-w-lg">
+                     <DialogHeader>
+                        <DialogTitle className="font-headline text-3xl text-primary text-glow-primary">AI Test: Quote of the Moment</DialogTitle>
+                    </DialogHeader>
+                    <div className="min-h-[100px] flex items-center justify-center">
+                      {isQuoteLoading ? (
+                        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                      ) : quote ? (
+                        <div className="text-center space-y-4">
+                            <blockquote className="text-xl italic border-l-4 border-primary pl-4">
+                              {quote.quote}
+                            </blockquote>
+                            <p className="text-right text-muted-foreground">- {quote.author}</p>
+                        </div>
+                      ) : (
+                         <p className="text-muted-foreground">Generating quote...</p>
+                      )}
+                    </div>
+                    <DialogFooter>
+                        <Button onClick={() => setIsQuoteDialogOpen(false)}>Close</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
             <Dialog>
                 <DialogTrigger asChild>
                     <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground">
@@ -291,7 +344,3 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
     </>
   );
 }
-
-    
-
-    
