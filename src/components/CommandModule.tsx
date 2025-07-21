@@ -8,7 +8,6 @@ interface CommandModuleProps {
   isFeedExpanded: boolean;
   onSosClick: () => void;
   onAnalysisClick: () => void;
-  onReadyClick: () => void;
   activeFlow: 'ready' | 'sos' | 'analysis';
 }
 
@@ -19,7 +18,7 @@ export function CommandModule({
   activeFlow,
 }: CommandModuleProps) {
 
-  // Collapsed view on main screen
+  // Collapsed view on main screen (large buttons)
   if (!isFeedExpanded && activeFlow === 'ready') {
     return (
        <div
@@ -64,7 +63,7 @@ export function CommandModule({
     );
   }
 
-  // Expanded view for all pages (main screen expanded, analysis screen)
+  // Persistent small buttons for all other states (feed expanded or analysis flow active)
   return (
       <div className="flex w-full gap-2 md:gap-4 animate-in fade-in duration-500">
          <button

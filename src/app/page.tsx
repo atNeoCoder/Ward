@@ -52,6 +52,9 @@ export default function Home() {
   
   const handleFlowStart = (flow: 'sos' | 'analysis') => {
     setActiveFlow(flow);
+    if (flow === 'analysis') {
+      setIsFeedExpanded(false); // Keep feed collapsed by default
+    }
   };
   
   const resetFlow = useCallback(() => {
@@ -90,17 +93,19 @@ export default function Home() {
       );
     }
     
-    // In 'ready' state, we show the command module if the feed isn't expanded.
+    // In 'ready' state with collapsed feed, show big command buttons
     if (activeFlow === 'ready' && !isFeedExpanded) {
        return (
           <CommandModule
             onSosClick={() => handleFlowStart('sos')}
             onAnalysisClick={() => handleFlowStart('analysis')}
             activeFlow={activeFlow}
+            isFeedExpanded={isFeedExpanded}
           />
        )
     }
 
+    // In 'analysis' state, show the analysis flow UI
     if (activeFlow === 'analysis') {
       return (
         <AnalysisFlow
@@ -113,6 +118,8 @@ export default function Home() {
       );
     }
 
+    // Default to null if no specific content should be rendered in this area
+    // (e.g., when feed is expanded in 'ready' state)
     return null;
   };
 
@@ -122,6 +129,7 @@ export default function Home() {
       <StatusBar onReset={handleReset} isOnline={isOnline} setIsOnline={setIsOnline} />
 
       <main className="flex-1 flex flex-col overflow-hidden p-2 md:p-4 gap-2 md:gap-4">
+        {/* Feed Component Wrapper */}
         <div className={cn(
           "transition-all duration-500",
           isFeedExpanded ? "flex-1 min-h-0" : "flex-shrink-0"
@@ -133,21 +141,25 @@ export default function Home() {
           />
         </div>
 
+        {/* Main Content Area Wrapper */}
         <div className={cn(
             "flex flex-col transition-all duration-500 min-h-0",
-            !isFeedExpanded ? "flex-1" : (activeFlow === 'analysis' ? "flex-1" : "flex-shrink-0")
+            // This area should grow if feed is NOT expanded OR if we are in analysis flow
+            !isFeedExpanded || activeFlow === 'analysis' ? "flex-1" : "flex-shrink-0"
         )}>
           <div className={cn(
             "flex-grow flex flex-col overflow-y-auto",
+             // Center content (like loading spinner) if it's not the analysis flow
             (activeFlow !== 'analysis' || isLoading) && 'justify-center'
           )}>
             {renderMainContent()}
           </div>
         </div>
           
+        {/* Bottom Command Module */}
         <div className={cn(
           "flex-shrink-0 pt-2",
-          // Hide if we are in the initial 'ready' state and the feed is collapsed, as buttons are in the main content area.
+          // Hide if we are in initial ready state and feed is collapsed (buttons are in main content)
           (activeFlow === 'ready' && !isFeedExpanded) && "hidden",
           isLoading && "hidden"
         )}>
@@ -155,6 +167,7 @@ export default function Home() {
             onSosClick={() => handleFlowStart('sos')}
             onAnalysisClick={() => handleFlowStart('analysis')}
             activeFlow={activeFlow}
+            isFeedExpanded={isFeedExpanded}
           />
         </div>
       </main>
