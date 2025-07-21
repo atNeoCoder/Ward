@@ -168,29 +168,29 @@ export function MediaCaptureDialog({
   
   // Countdown timer effect
   useEffect(() => {
-    if (!open || !hasPermission) {
-        stopCountdown();
-        return;
-    };
-
+    if (!open || hasPermission === null || hasPermission === false) {
+      stopCountdown();
+      return;
+    }
+  
     if (countdown <= 0) {
       stopCountdown();
       if (mode === 'video' || mode === 'voice') {
         stopAndProcessRecording();
-      } else if (mode === 'photo') { 
-          if (!isCancelledRef.current) {
-            toast({
-                title: 'Photo Canceled',
-                description: 'Camera was closed due to inactivity.',
-                variant: 'default'
-            });
-            handleClose();
-          }
+      } else if (mode === 'photo') {
+        if (!isCancelledRef.current) {
+          toast({
+            title: 'Photo Canceled',
+            description: 'Camera was closed due to inactivity.',
+            variant: 'default',
+          });
+          handleClose();
+        }
       }
     } else {
       countdownTimerRef.current = setTimeout(() => setCountdown((c) => c - 1), 1000);
     }
-
+  
     return () => stopCountdown();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, countdown, hasPermission]);
@@ -207,7 +207,7 @@ export function MediaCaptureDialog({
     const source = audioContext.createMediaStreamSource(stream);
     source.connect(analyser);
 
-    analyser.fftSize = 128; // 128 gives 64 data points
+    analyser.fftSize = 256; 
     const bufferLength = analyser.frequencyBinCount;
     dataArrayRef.current = new Uint8Array(bufferLength);
     
@@ -231,63 +231,54 @@ export function MediaCaptureDialog({
         
         analyserRef.current.getByteFrequencyData(dataArrayRef.current);
 
-        // --- Start of User Provided Code Adaptation ---
         const canvas = audioVisualizerRef.current;
         const ctx = canvasCtx;
         
-        // Setup background
-        ctx.fillStyle = 'hsl(var(--background))';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         
-        // Draw grid
-        ctx.strokeStyle = `${primaryColor}33`; // Use primary color with alpha
-        ctx.lineWidth = 0.5;
+        ctx.strokeStyle = `hsla(${primaryHsl}, 0.2)`;
+        ctx.lineWidth = 1;
         
-        // Horizontal grid lines
         const gridRows = 8;
-        for (let i = 1; i < gridRows; i++) {
+        for (let i = 0; i <= gridRows; i++) {
             const y = i * (canvas.height / gridRows);
             ctx.beginPath();
             ctx.moveTo(0, y);
             ctx.lineTo(canvas.width, y);
             ctx.stroke();
         }
-
-        // Draw frequency bars
-        const barCount = analyserRef.current.frequencyBinCount; // Use all 64 points
+        
+        const barCount = 64;
         const barWidth = canvas.width / barCount;
-        const barSpacing = barWidth * 0.15;
+        const barSpacing = barWidth * 0.2;
         const effectiveBarWidth = barWidth - barSpacing;
+        
+        let frequencyData = Array.from(dataArrayRef.current).slice(0, barCount);
 
-        const frequencyData = Array.from(dataArrayRef.current);
-
-        // Draw bars
         for (let i = 0; i < barCount; i++) {
             const value = frequencyData[i] || 0;
             const normalizedValue = value / 256;
             const barHeight = canvas.height * normalizedValue;
             
-            const x = i * barWidth + barSpacing / 2;
+            const x = i * barWidth + barSpacing/2;
             const y = canvas.height - barHeight;
             
-            // Create gradient for each bar
             const gradient = ctx.createLinearGradient(x, canvas.height, x, y);
             gradient.addColorStop(0, secondaryColor);
             gradient.addColorStop(0.5, primaryColor);
-            gradient.addColorStop(1, `${primaryColor}99`);
+            gradient.addColorStop(1, `hsla(${primaryHsl}, 0.4)`);
             
             ctx.fillStyle = gradient;
             ctx.fillRect(x, y, effectiveBarWidth, barHeight);
             
-            // Add peak indicator if bar has significant height
-            if(barHeight > 5) {
-                const peakHeight = 2;
-                const peakY = y - peakHeight - 1;
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(x, peakY < 0 ? 0 : peakY, effectiveBarWidth, peakHeight);
+            if (barHeight > 0) {
+              const peakHeight = 3;
+              const peakY = y - peakHeight - 2;
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(x, peakY < 0 ? 0 : peakY, effectiveBarWidth, peakHeight);
             }
         }
-        // --- End of User Provided Code Adaptation ---
     };
     draw();
   }
