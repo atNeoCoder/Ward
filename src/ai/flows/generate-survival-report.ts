@@ -20,7 +20,7 @@ import {
 import { broadcastShortRangeDistressSignal } from '@/ai/tools/distress-signal-tool';
 
 
-const ONLINE_MODEL = 'googleai/gemini-1.5-flash-latest';
+const ONLINE_MODEL = 'googleai/gemini-2.5-flash-lite-preview-06-17';
 const OFFLINE_MODEL = 'googleai/gemini-1.5-pro-latest'; // Changed from deprecated gemini-1.0-pro-vision-latest
 
 // Internal schema that includes the model name for the flow
