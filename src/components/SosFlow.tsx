@@ -16,8 +16,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, BotMessageSquare, Move } from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card';
+import { Loader2, Move } from 'lucide-react';
 import type { DataItem } from './Feed';
 import { Alert, AlertTitle, AlertDescription as AlertDesc } from './ui/alert';
 
@@ -27,12 +26,12 @@ interface SosFlowProps {
   onComplete: () => void;
   addDataItem: (item: Omit<DataItem, 'id'>) => void;
   isOnline: boolean;
+  setIsScanning: (isScanning: boolean) => void;
 }
 
-export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
-  const [stage, setStage] = useState<'confirm' | 'scanning' | 'loading' | 'result'>('confirm');
+export function SosFlow({ onComplete, addDataItem, isOnline, setIsScanning }: SosFlowProps) {
+  const [stage, setStage] = useState<'confirm' | 'scanning' | 'loading'>('confirm');
   const [countdown, setCountdown] = useState(SCAN_DURATION_SECONDS);
-  const [result, setResult] = useState<SurvivalReportOutput | null>(null);
   const { toast } = useToast();
   const videoRef = useRef<HTMLVideoElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -42,7 +41,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
   const resetFlow = useCallback((shouldExit: boolean = false) => {
     setStage('confirm');
     setCountdown(SCAN_DURATION_SECONDS);
-    setResult(null);
+    setIsScanning(false); // Signal that scanning is over
 
     // Stop camera stream tracks
     if (videoRef.current?.srcObject) {
@@ -58,7 +57,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
     if (shouldExit) {
         onComplete();
     }
-  }, [onComplete]);
+  }, [onComplete, setIsScanning]);
 
   // Request camera permission and set up stream
   useEffect(() => {
@@ -98,6 +97,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
 
   const startScan = () => {
      setStage('scanning'); 
+     setIsScanning(true);
   };
   
   const startRecording = (stream: MediaStream) => {
@@ -224,11 +224,6 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
         )}
       </div>
     );
-  }
-
-  // Result stage is removed from here and handled by the Feed component on the main page.
-  if (stage === 'result') {
-    return null; 
   }
 
   return (

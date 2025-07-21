@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 
 export default function Home() {
   const [activeFlow, setActiveFlow] = useState<'ready' | 'sos' | 'analysis'>('ready');
+  const [isSosScanning, setIsSosScanning] = useState(false);
   const [dataItems, setDataItems] = useState<DataItem[]>([]);
   const [isOnline, setIsOnline] = useState(true);
   const [isFeedExpanded, setIsFeedExpanded] = useState(false);
@@ -59,9 +60,10 @@ export default function Home() {
       ]);
     setActiveFlow('ready');
     setIsFeedExpanded(false);
+    setIsSosScanning(false);
   }
 
-  const renderActiveFlow = () => {
+  const renderMainContent = () => {
     switch (activeFlow) {
       case 'sos':
         return (
@@ -69,24 +71,49 @@ export default function Home() {
             addDataItem={addDataItem} 
             isOnline={isOnline} 
             onComplete={handleFlowComplete} 
+            setIsScanning={setIsSosScanning}
           />
         );
       case 'analysis':
         return (
-          <AnalysisFlow
-            dataItems={dataItems}
-            setDataItems={setDataItems}
-            addDataItem={addDataItem}
-            isOnline={isOnline}
-          />
+           <div className="flex-1 overflow-y-auto min-h-0">
+             <AnalysisFlow
+                dataItems={dataItems}
+                setDataItems={setDataItems}
+                addDataItem={addDataItem}
+                isOnline={isOnline}
+              />
+           </div>
         );
       case 'ready':
       default:
-        // In ready state, this area is effectively empty, allowing CommandModule to expand.
-        return null;
+        // When ready, the main content area is for the large command module
+        // If feed is expanded, this area will be empty (flex-grow-0)
+        return (
+            <div className={cn("flex-1 flex flex-col", isFeedExpanded ? "flex-grow-0" : "min-h-0")}>
+              <CommandModule
+                  isFeedExpanded={isFeedExpanded || activeFlow !== 'ready'}
+                  onSosClick={() => handleFlowStart('sos')}
+                  onAnalysisClick={() => handleFlowStart('analysis')}
+              />
+            </div>
+        );
     }
   };
 
+  // If SOS flow is in scanning/loading stage, render it exclusively.
+  if (isSosScanning) {
+    return (
+      <div className="flex flex-col h-svh bg-background">
+        <SosFlow 
+          addDataItem={addDataItem} 
+          isOnline={isOnline} 
+          onComplete={handleFlowComplete} 
+          setIsScanning={setIsSosScanning}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-svh bg-background font-body text-foreground/90 overflow-hidden">
@@ -105,31 +132,19 @@ export default function Home() {
           />
         </div>
 
-        {/* This container holds the active flow (SOS/Analysis) OR lets the CommandModule expand */}
+        {/* This container holds the active flow OR the large command module */}
         <div className={cn(
-          "flex-1 flex flex-col min-h-0", // Always a flex container that can grow/shrink
-          (activeFlow !== 'ready' || isFeedExpanded) && "overflow-y-auto" // Add scroll only when flow is active or feed is expanded
+          "flex-1 flex flex-col min-h-0",
+          activeFlow === 'analysis' && 'overflow-hidden' // Prevent double scrollbars
         )}>
-           {activeFlow !== 'ready' ? renderActiveFlow() : (
-              // When in ready state, this div is just a flex container for CommandModule to grow
-             <div className={cn(
-                "flex-1 flex flex-col",
-                isFeedExpanded ? "flex-grow-0 flex-shrink-0" : "min-h-0"
-             )}>
-                <CommandModule
-                    isFeedExpanded={isFeedExpanded || activeFlow !== 'ready'}
-                    onSosClick={() => handleFlowStart('sos')}
-                    onAnalysisClick={() => handleFlowStart('analysis')}
-                />
-             </div>
-           )}
+           {renderMainContent()}
         </div>
         
-        {/* CommandModule is rendered at the bottom when a flow is active */}
+        {/* CommandModule is rendered at the bottom only when a flow is active */}
         {activeFlow !== 'ready' && (
             <div className="flex-shrink-0">
                 <CommandModule
-                    isFeedExpanded={true}
+                    isFeedExpanded={true} // It should always be compact when a flow is active
                     onSosClick={() => handleFlowStart('sos')}
                     onAnalysisClick={() => handleFlowStart('analysis')}
                 />
