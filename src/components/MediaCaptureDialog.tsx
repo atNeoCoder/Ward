@@ -38,6 +38,7 @@ export function MediaCaptureDialog({
   const recordedChunksRef = useRef<Blob[]>([]);
   const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const isCancelledRef = useRef(false);
 
   const stopCountdown = useCallback(() => {
     if (countdownTimerRef.current) {
@@ -68,6 +69,7 @@ export function MediaCaptureDialog({
   }, [cleanup, onClose]);
 
   const handleCancel = useCallback(() => {
+    isCancelledRef.current = true;
     onCapture(null); // Explicitly signal that capture was cancelled
     handleClose();
   }, [onCapture, handleClose]);
@@ -79,14 +81,14 @@ export function MediaCaptureDialog({
       return;
     }
     
-    let isCancelled = false;
+    isCancelledRef.current = false; // Reset cancellation flag on open
     setCountdown(CAPTURE_DURATION_SECONDS);
     setHasCameraPermission(null);
 
     const getCamera = async () => {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: mode === 'video' });
-        if (isCancelled) {
+        if (isCancelledRef.current) {
             stream.getTracks().forEach(track => track.stop());
             return;
         };
@@ -117,11 +119,10 @@ export function MediaCaptureDialog({
     getCamera();
 
     return () => {
-      isCancelled = true;
       cleanup();
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, mode]);
   
   // Countdown timer effect
   useEffect(() => {
@@ -133,7 +134,6 @@ export function MediaCaptureDialog({
               mediaRecorderRef.current.stop();
           }
         } else {
-            // Timeout on photo mode is treated as a cancellation
             toast({
                 title: 'Photo Canceled',
                 description: 'No photo was taken within the time limit.',
@@ -159,6 +159,11 @@ export function MediaCaptureDialog({
     };
 
     mediaRecorderRef.current.onstop = () => {
+      if (isCancelledRef.current) {
+        console.log("Recording stopped due to cancellation. No data will be processed.");
+        return;
+      }
+      
       if (recordedChunksRef.current.length === 0) {
         onCapture(null);
         handleClose();
