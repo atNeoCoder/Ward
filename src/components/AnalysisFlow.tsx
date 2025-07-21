@@ -17,12 +17,15 @@ interface AnalysisFlowProps {
   setDataItems: React.Dispatch<React.SetStateAction<DataItem[]>>;
   addDataItem: (item: Omit<DataItem, 'id'>) => void;
   isOnline: boolean;
+  scrollToTop: () => void;
 }
 
-export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }: AnalysisFlowProps) {
+export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline, scrollToTop }: AnalysisFlowProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [currentText, setCurrentText] = useState('');
   const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [isViewerOpen, setIsViewerOpen] = useState(false);
+  const [viewingItem, setViewingItem] = useState<DataItem | null>(null);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -66,6 +69,13 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }:
     addDataItem(newItem);
     if (type === 'text' || type === 'voice') {
       setCurrentText('');
+    }
+  };
+  
+  const handleViewItem = (item: DataItem) => {
+    if (item.type === 'photo' || item.type === 'video') {
+      setViewingItem(item);
+      setIsViewerOpen(true);
     }
   };
 
@@ -135,6 +145,7 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }:
         resultData: analysisResult,
       };
       addDataItem(resultItem);
+      scrollToTop(); // Scroll to top after adding result
     } catch (error) {
       console.error('Analysis failed:', error);
       toast({
@@ -242,6 +253,22 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }:
             </DialogFooter>
         </DialogContent>
       </Dialog>
+      
+       <Dialog open={isViewerOpen} onOpenChange={setIsViewerOpen}>
+        <DialogContent className="max-w-4xl w-full hud-border">
+          <DialogHeader>
+            <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">{viewingItem?.name || 'Artifact Viewer'}</DialogTitle>
+          </DialogHeader>
+          <div className="mt-4 max-h-[80vh] overflow-auto">
+            {viewingItem?.type === 'photo' && (
+              <Image src={viewingItem.content} alt={viewingItem.name || 'Photo'} width={1920} height={1080} className="rounded-md w-full h-auto object-contain" />
+            )}
+            {viewingItem?.type === 'video' && (
+              <video src={viewingItem.content} controls autoPlay className="w-full rounded-md" />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
 
 
       <Card className="bg-transparent hud-border">
@@ -254,11 +281,16 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }:
             <ul className="space-y-3 max-h-60 overflow-y-auto pr-2">
               {collectedDataForDisplay.map((item) => (
                 <li key={item.id} className="flex items-start gap-3 bg-input/70 p-2 rounded-md group">
-                  <div className="flex-shrink-0 h-12 w-16 bg-black rounded-sm flex items-center justify-center">
+                   <button
+                    className="flex-shrink-0 h-12 w-16 bg-black rounded-sm flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity"
+                    onClick={() => handleViewItem(item)}
+                    disabled={item.type === 'text' || item.type === 'voice'}
+                    aria-label={`View ${item.name || item.type}`}
+                  >
                     {item.type === 'photo' && <Image src={item.content} alt={item.name || 'Photo preview'} width={64} height={48} className="object-cover h-12 w-16 rounded-sm" />}
                     {item.type === 'video' && <Video className="h-6 w-6 text-accent" />}
                     {(item.type === 'voice' || item.type === 'text') && <FileText className="h-6 w-6 text-accent" />}
-                  </div>
+                  </button>
                   <div className="flex-1 min-w-0">
                     <p className="truncate font-semibold text-sm">{item.name || 'Data Item'}</p>
                     {item.type === 'text' && <p className="text-xs text-muted-foreground truncate">{item.content}</p>}

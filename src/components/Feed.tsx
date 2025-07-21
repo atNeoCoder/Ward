@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { SosFlow } from '@/components/SosFlow';
 import { AnalysisFlow } from '@/components/AnalysisFlow';
 import { Info } from 'lucide-react';
+import { useRef } from 'react';
 
 export type DataItem = {
   id: string;
@@ -25,9 +26,16 @@ interface FeedProps {
 export function Feed({ activeFlow, dataItems, setDataItems, addDataItem, isOnline, onSosComplete }: FeedProps) {
   const isActionActive = activeFlow !== 'ready';
   const hints = dataItems.filter(item => item.type === 'hint');
+  const feedRef = useRef<HTMLDivElement>(null);
+
+  const scrollToTop = () => {
+    feedRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
 
   return (
     <div
+      ref={feedRef}
       className={cn(
         'w-full transition-all duration-500 ease-in-out overflow-y-auto hud-border rounded-lg',
         isActionActive
@@ -38,7 +46,7 @@ export function Feed({ activeFlow, dataItems, setDataItems, addDataItem, isOnlin
     >
       <div className="container mx-auto max-w-4xl h-full p-2 md:p-4 w-full">
         {activeFlow === 'sos' && <SosFlow addDataItem={addDataItem} isOnline={isOnline} onComplete={onSosComplete} />}
-        {activeFlow === 'analysis' && <AnalysisFlow dataItems={dataItems} setDataItems={setDataItems} isOnline={isOnline} addDataItem={addDataItem} />}
+        {activeFlow === 'analysis' && <AnalysisFlow dataItems={dataItems} setDataItems={setDataItems} isOnline={isOnline} addDataItem={addDataItem} scrollToTop={scrollToTop}/>}
         {activeFlow === 'ready' && (
            <div className="flex flex-col justify-end h-full animate-in fade-in">
               {hints.map(item => (
