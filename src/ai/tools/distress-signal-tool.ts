@@ -3,6 +3,8 @@
 /**
  * @fileOverview Defines a Genkit tool for broadcasting a short-range distress signal.
  * This is a simulation for when conventional communication methods fail.
+ * In a production native app, this would be bridged to a native module that
+ * controls the device's Bluetooth LE transmitter.
  */
 
 import { ai } from '@/ai/genkit';
@@ -29,13 +31,13 @@ export const broadcastShortRangeDistressSignal = ai.defineTool(
     }),
   },
   async (input) => {
-    console.log(`SIMULATION: Broadcasting short-range distress signal.`);
-    console.log(`SIMULATION: Message: "${input.message}"`);
+    console.log(`NATIVE BRIDGE SIMULATION: Broadcasting short-range distress signal.`);
+    console.log(`NATIVE BRIDGE SIMULATION: Message: "${input.message}"`);
     if (input.coordinates) {
-      console.log(`SIMULATION: Coordinates: lat ${input.coordinates.lat}, lon ${input.coordinates.lon}`);
+      console.log(`NATIVE BRIDGE SIMULATION: Coordinates: lat ${input.coordinates.lat}, lon ${input.coordinates.lon}`);
     }
 
-    // In a real native application, this would activate Bluetooth LE broadcasting.
+    // In a real native application, this would call a native module to activate Bluetooth LE broadcasting.
     // Here, we just simulate a successful broadcast.
     
     await new Promise(resolve => setTimeout(resolve, 500)); // Simulate broadcast delay
