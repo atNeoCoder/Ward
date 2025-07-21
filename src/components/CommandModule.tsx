@@ -70,7 +70,7 @@ export function CommandModule({
           <h2 className="font-headline text-4xl md:text-5xl font-bold mt-4 text-destructive text-glow-destructive">
             SOS SCAN
           </h2>
-          <p className="text-muted-foreground text-destructive/80 mt-2">
+          <p className="text-destructive text-glow-destructive mt-2">
             IMMEDIATE THREAT AND RESOURCE SCAN
           </p>
         </div>
