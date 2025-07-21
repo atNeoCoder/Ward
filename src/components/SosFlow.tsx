@@ -6,7 +6,7 @@ import type { DataItem } from './Feed';
 import { MediaCaptureDialog } from './MediaCaptureDialog';
 import { generateSurvivalReport } from '@/ai/flows/generate-survival-report';
 import { sendDistressSignal } from '@/services/rescue';
-import type { DistressSignalInput, DistressSignalOutput } from '@/ai/flows/generate-survival-report';
+import type { SurvivalReportOutput } from '@/ai/schemas';
 
 interface SosFlowProps {
   onComplete: () => void;

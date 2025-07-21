@@ -92,6 +92,10 @@ export default function Home() {
     }
   };
 
+  if (activeFlow === 'sos' || activeFlow === 'loading') {
+    return renderActiveFlow();
+  }
+
   return (
     <div className="flex flex-col h-svh bg-background font-body text-foreground/90 overflow-hidden">
       <StatusBar onReset={handleReset} isOnline={isOnline} />
@@ -105,7 +109,7 @@ export default function Home() {
           <Feed
             dataItems={dataItems}
             isExpanded={isFeedExpanded}
-            setIsExpanded={setIsExpanded}
+            setIsExpanded={setIsFeedExpanded}
           />
         </div>
 
@@ -115,7 +119,7 @@ export default function Home() {
           // When feed is expanded, this container shrinks
           isFeedExpanded && "flex-grow-0 flex-shrink-0"
         )}>
-          {activeFlow !== 'ready' ? (
+          {activeFlow === 'analysis' ? (
              <div className="flex-1 overflow-y-auto min-h-0">
               {renderActiveFlow()}
              </div>
@@ -128,8 +132,8 @@ export default function Home() {
           )}
         </div>
         
-        {/* Always show compact command module at the bottom if a flow is active */}
-        {activeFlow !== 'ready' && (
+        {/* Always show compact command module at the bottom if a flow is active or feed is expanded */}
+        {(activeFlow === 'analysis' || (activeFlow === 'ready' && isFeedExpanded)) && (
           <div className="flex-shrink-0">
               <CommandModule
                   isFeedExpanded={true} // Force compact view

@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import type { SurvivalReportInput, SurvivalReportOutput } from '@/ai/flows/generate-survival-report';
+import type { SurvivalReportInput, SurvivalReportOutput } from '@/ai/schemas';
 import { generateSurvivalReport } from '@/ai/flows/generate-survival-report';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';

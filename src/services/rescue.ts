@@ -5,7 +5,7 @@
  * @fileOverview A service to handle sending distress signals.
  * This is a placeholder and does not send real alerts.
  */
-import type { DistressSignalInput, DistressSignalOutput } from "@/ai/flows/generate-survival-report";
+import type { DistressSignalInput, DistressSignalOutput } from "@/ai/schemas";
 
 
 /**
