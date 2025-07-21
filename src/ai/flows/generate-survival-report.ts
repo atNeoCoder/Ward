@@ -46,7 +46,7 @@ const SurvivalReportOutputSchema = z.object({
 export type SurvivalReportOutput = z.infer<typeof SurvivalReportOutputSchema>;
 
 export async function generateSurvivalReport(input: SurvivalReportInput, isOnline: boolean): Promise<SurvivalReportOutput> {
-  const model = isOnline ? 'googleai/gemini-2.0-flash-preview' : 'googleai/gemma-3n-4b-multimodal';
+  const model = isOnline ? 'googleai/gemini-1.5-flash-latest' : 'googleai/gemma-3n-4b-multimodal';
   const flowInput: FlowInput = { ...input, model };
   return generateSurvivalReportFlow(flowInput);
 }
