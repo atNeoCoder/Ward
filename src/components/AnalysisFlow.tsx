@@ -5,10 +5,9 @@ import type { SurvivalReportInput, SurvivalReportOutput } from '@/ai/flows/gener
 import { generateSurvivalReport } from '@/ai/flows/generate-survival-report';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Trash2, Video, X } from 'lucide-react';
+import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Trash2, Video } from 'lucide-react';
 import type { DataItem } from './Feed';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog';
 
@@ -29,10 +28,11 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }:
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
+    let stream: MediaStream | null = null;
     if (isCameraOpen) {
       const getCameraPermission = async () => {
         try {
-          const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+          stream = await navigator.mediaDevices.getUserMedia({ video: true });
           if (videoRef.current) {
             videoRef.current.srcObject = stream;
             videoRef.current.play();
@@ -48,7 +48,9 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }:
         }
       };
       getCameraPermission();
-    } else {
+    }
+    
+    return () => {
         if(videoRef.current && videoRef.current.srcObject) {
             const stream = videoRef.current.srcObject as MediaStream;
             stream.getTracks().forEach(track => track.stop());
@@ -58,7 +60,7 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }:
   }, [isCameraOpen, toast]);
 
   const handleAddItem = (type: DataItem['type'], content: string, name?: string) => {
-    if (!content.trim()) return;
+    if (type === 'text' && !content.trim()) return;
     const newItem: Omit<DataItem, 'id'> = { type, content, name };
     addDataItem(newItem);
     if (type === 'text' || type === 'voice') {
@@ -160,7 +162,7 @@ export function AnalysisFlow({ dataItems, setDataItems, addDataItem, isOnline }:
                                 <BotMessageSquare className="h-10 w-10 text-primary text-glow-primary mt-1 flex-shrink-0" />
                                 <div className="flex-grow">
                                     <CardTitle className="font-headline text-3xl text-primary text-glow-primary">Survival Analysis</CardTitle>
-                                    <CardDescription className="text-muted-foreground">AI-generated assessment. Using model: {isOnline ? 'Gemini 1.5 Flash' : 'Gemma 3N 4B'}</CardDescription>
+                                    <CardDescription className="text-muted-foreground">AI-generated assessment. Using model: {isOnline ? 'Gemini' : 'Gemma'}</CardDescription>
                                 </div>
                                 <Button variant="ghost" size="icon" className="h-8 w-8 flex-shrink-0" onClick={() => removeItem(resultItem.id)}>
                                     <Trash2 className="h-4 w-4 text-destructive" />

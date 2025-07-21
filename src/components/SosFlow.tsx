@@ -45,6 +45,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
     if (mediaRecorderRef.current?.stream) {
         mediaRecorderRef.current.stream.getTracks().forEach(track => track.stop());
     }
+    mediaRecorderRef.current = null;
     if (shouldExit) {
         onComplete();
     }
@@ -54,16 +55,17 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true });
       setHasCameraPermission(true);
-      setStage('scanning');
 
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         videoRef.current.onloadedmetadata = () => {
-          videoRef.current?.play();
+          videoRef.current?.play().catch(e => console.error("Video play failed:", e));
         };
       }
       
-      mediaRecorderRef.current = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      mediaRecorderRef.current = new MediaRecorder(stream);
+      recordedChunksRef.current = []; // Clear previous chunks
+
       mediaRecorderRef.current.ondataavailable = (event) => {
         if (event.data.size > 0) {
           recordedChunksRef.current.push(event.data);
@@ -71,7 +73,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
       };
       
       mediaRecorderRef.current.onstop = () => {
-        const videoBlob = new Blob(recordedChunksRef.current, { type: 'video/webm' });
+        const videoBlob = new Blob(recordedChunksRef.current, { type: mediaRecorderRef.current?.mimeType || 'video/webm' });
         recordedChunksRef.current = [];
         const reader = new FileReader();
         reader.readAsDataURL(videoBlob);
@@ -105,6 +107,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
       };
 
       mediaRecorderRef.current.start();
+      setStage('scanning');
 
     } catch (error) {
       console.error('Error accessing camera:', error);
@@ -123,7 +126,9 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
     if (stage === 'scanning' && hasCameraPermission) {
       if (countdown <= 0) {
         setStage('loading');
-        mediaRecorderRef.current?.stop();
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
+            mediaRecorderRef.current?.stop();
+        }
       } else {
         timer = setTimeout(() => setCountdown(c => c - 1), 1000);
       }
@@ -173,7 +178,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
         <Loader2 className="h-16 w-16 animate-spin text-glow-destructive" />
         <p className="mt-4 font-headline text-2xl">ANALYZING THREATS...</p>
         <p className="text-muted-foreground">The AI is assessing your immediate environment.</p>
-        <p className="mt-2 text-sm text-foreground/50">Using model: {isOnline ? 'Gemini 1.5 Flash' : 'Gemma 3N 4B'}</p>
+        <p className="mt-2 text-sm text-foreground/50">Using model: {isOnline ? 'Gemini' : 'Gemma'}</p>
       </div>
     );
   }
@@ -185,7 +190,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
                 <BotMessageSquare className="h-10 w-10 text-destructive text-glow-destructive" />
                 <div>
                     <CardTitle className="font-headline text-3xl text-destructive text-glow-destructive">Emergency Assessment</CardTitle>
-                    <CardDescription className="text-destructive/80">Immediate AI-generated survival tips. Model: {isOnline ? 'Gemini 1.5 Flash' : 'Gemma 3N 4B'}</CardDescription>
+                    <CardDescription className="text-destructive/80">Immediate AI-generated survival tips. Model: {isOnline ? 'Gemini' : 'Gemma'}</CardDescription>
                 </div>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -202,7 +207,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
                     <p className="text-foreground/80 whitespace-pre-wrap">{result.survivalRecommendations}</p>
                 </div>
                 <Button onClick={() => resetFlow(true)} className="w-full mt-6" variant="destructive">
-                    Acknowledge and Reset
+                    Acknowledge and Close
                 </Button>
             </CardContent>
         </Card>
@@ -224,7 +229,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline }: SosFlowProps) {
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => resetFlow(true)}>Stand Down</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => { if(hasCameraPermission !== false) startScan()}}
+              onClick={() => { startScan()}}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Initiate Scan

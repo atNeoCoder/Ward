@@ -19,9 +19,10 @@ interface FeedProps {
   setDataItems: React.Dispatch<React.SetStateAction<DataItem[]>>;
   addDataItem: (item: Omit<DataItem, 'id'>) => void;
   isOnline: boolean;
+  onSosComplete: () => void;
 }
 
-export function Feed({ activeFlow, dataItems, setDataItems, addDataItem, isOnline }: FeedProps) {
+export function Feed({ activeFlow, dataItems, setDataItems, addDataItem, isOnline, onSosComplete }: FeedProps) {
   const isActionActive = activeFlow !== 'ready';
   const hints = dataItems.filter(item => item.type === 'hint');
 
@@ -36,7 +37,7 @@ export function Feed({ activeFlow, dataItems, setDataItems, addDataItem, isOnlin
       )}
     >
       <div className="container mx-auto max-w-4xl h-full p-2 md:p-4 w-full">
-        {activeFlow === 'sos' && <SosFlow addDataItem={addDataItem} isOnline={isOnline} onComplete={() => {}} />}
+        {activeFlow === 'sos' && <SosFlow addDataItem={addDataItem} isOnline={isOnline} onComplete={onSosComplete} />}
         {activeFlow === 'analysis' && <AnalysisFlow dataItems={dataItems} setDataItems={setDataItems} isOnline={isOnline} addDataItem={addDataItem} />}
         {activeFlow === 'ready' && (
            <div className="flex flex-col justify-end h-full animate-in fade-in">

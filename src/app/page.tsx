@@ -80,6 +80,7 @@ export default function Home() {
           setDataItems={setDataItems}
           addDataItem={addDataItem}
           isOnline={isOnline}
+          onSosComplete={handleReset}
         />
         
         {!isActionActive && (
