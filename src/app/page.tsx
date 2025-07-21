@@ -61,7 +61,7 @@ export default function Home() {
 
   return (
     <div className="flex flex-col h-svh bg-background font-body text-foreground/90 overflow-hidden">
-      <StatusBar isOnline={isOnline} />
+      <StatusBar isOnline={isOnline} onReset={handleReset} showReset={isActionActive} />
       
       <main className="flex-1 flex flex-col overflow-hidden p-2 md:p-4 gap-2 md:gap-4">
         {isActionActive ? (
