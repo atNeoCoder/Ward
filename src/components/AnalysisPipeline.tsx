@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import type { DataItem } from './Feed';
-import type { SurvivalReportInput, ExtractedFacts, FinalReportOutput } from '@/ai/schemas';
+import type { SurvivalReportInput, ExtractedFacts, FinalReportOutput, Photo } from '@/ai/schemas';
 import { extractFactsFromData } from '@/ai/flows/extract-facts-from-data';
 import { runSimulation, type SimulationResults } from '@/services/simulation';
 import { generateFinalReport } from '@/ai/flows/generate-final-report';
@@ -36,6 +36,11 @@ const STATUS_MESSAGES: Record<PipelineStatus, string> = {
   failed: 'Analysis failed. Please review the log for details.',
 };
 
+const extractMimeType = (dataUri: string): string => {
+    const match = dataUri.match(/^data:(.*?);base64,/);
+    return match ? match[1] : 'application/octet-stream'; // Default MIME type
+}
+
 export function AnalysisPipeline({ 
   collectedData, 
   isOnline, 
@@ -67,8 +72,13 @@ export function AnalysisPipeline({
       try {
         // Step 1: Extract Facts
         await updateStatus('extracting_facts');
+        
+        const photos: Photo[] = collectedData
+            .filter(d => d.type === 'photo')
+            .map(d => ({ uri: d.content, mimeType: extractMimeType(d.content) }));
+
         const input: SurvivalReportInput = {
-          photoDataUris: collectedData.filter(d => d.type === 'photo').map(d => d.content),
+          photos: photos,
           videoDataUris: collectedData.filter(d => d.type === 'video').map(d => d.content),
           // For now, we are not implementing audio transcription on device
           voiceMemos: collectedData.filter(d => d.type === 'voice').map(d => "User provided a voice memo."),

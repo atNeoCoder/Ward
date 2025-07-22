@@ -42,14 +42,16 @@ export const DistressSignalOutputSchema = z.object({
 export type DistressSignalOutput = z.infer<typeof DistressSignalOutputSchema>;
 
 
+const PhotoSchema = z.object({
+  uri: z.string().describe("A photo as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
+  mimeType: z.string().describe("The MIME type of the photo (e.g., 'image/jpeg')."),
+});
+export type Photo = z.infer<typeof PhotoSchema>;
+
+
 // Schemas for the survival report generation flow
 export const SurvivalReportInputSchema = z.object({
-  photoDataUris: z
-    .array(z.string())
-    .optional()
-    .describe(
-      "An array of photos of the surroundings, as data URIs that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
-    ),
+  photos: z.array(PhotoSchema).optional().describe("An array of photo objects, each with a URI and MIME type."),
   videoDataUris: z
     .array(z.string())
     .optional()
@@ -65,7 +67,7 @@ export type SurvivalReportInput = z.infer<typeof SurvivalReportInputSchema>;
 
 // Defines the structured data we expect the AI to extract from the user's initial data.
 export const ExtractedFactsSchema = z.object({
-    photoDataUris: z.array(z.string()).optional().describe("The original photo data URIs provided by the user."),
+    photos: z.array(PhotoSchema).optional().describe("The original photo objects provided by the user."),
     identifiedObjects: z.array(z.string()).optional().describe("List of key objects identified in photos/videos (e.g., 'water bottle', 'first-aid kit', 'canned food', 'knife')."),
     environmentalConditions: z.object({
         setting: z.string().optional().describe("The general environment (e.g., 'forest', 'urban ruins', 'flooded area', 'collapsed building')."),
@@ -117,7 +119,7 @@ export const FinalReportOutputSchema = z.object({
     }),
     environmentAnalysis: z.object({
         riskAssessment: z.string().describe("A brief, 1-2 sentence summary of the primary environmental risks."),
-        referencePhotoUri: z.string().optional().describe("The data URI of the photo used for bounding box analysis."),
+        referencePhoto: PhotoSchema.optional().describe("The photo object used for bounding box analysis."),
         highRiskZone: z.object({
             reason: z.string().describe("Why this area is high-risk (e.g., 'Unstable Rubble')."),
             box: z.object({

@@ -43,7 +43,7 @@ const finalReportPrompt = ai.definePrompt({
 
 2.  **Fill the 'environmentAnalysis'**:
     *   Based on \`facts.potentialRisks\` and \`facts.environmentalConditions\`, write a 1-2 sentence \`riskAssessment\`.
-    *   Set the \`referencePhotoUri\` to the first photo in \`facts.photoDataUris\`.
+    *   Set the \`referencePhoto\` to the first photo object in \`facts.photos\`.
     *   Identify the single MOST dangerous area in the reference photo. Create a 'highRiskZone' object with a normalized bounding box and a brief 'reason' (e.g., "Unstable Structure").
     *   Identify the single SAFEST area in the reference photo. Create a 'safeZone' object with a normalized bounding box and a 'reason' (e.g., "Clear of Debris").
     *   If no clear zones can be identified, omit these fields.
@@ -56,8 +56,8 @@ const finalReportPrompt = ai.definePrompt({
 
 **Key Photo for Environmental Analysis:**
 Here is the first photo the user provided. Use this image as the primary reference for defining the bounding boxes for 'highRiskZone' and 'safeZone'.
-{{#if facts.photoDataUris.[0]}}
-{{media url=facts.photoDataUris.[0]}}
+{{#if facts.photos.[0]}}
+{{media url=facts.photos.[0].uri contentType=facts.photos.[0].mimeType}}
 {{/if}}
 
 Generate the JSON output according to the schema.
@@ -80,9 +80,9 @@ export async function generateFinalReport(input: FinalReportInput): Promise<Fina
       throw new Error("AI model failed to return a valid report structure.");
     }
     
-    // Ensure referencePhotoUri is set if photos were provided
-    if (!output.environmentAnalysis.referencePhotoUri && input.facts.photoDataUris && input.facts.photoDataUris.length > 0) {
-        output.environmentAnalysis.referencePhotoUri = input.facts.photoDataUris[0];
+    // Ensure referencePhoto is set if photos were provided
+    if (!output.environmentAnalysis.referencePhoto && input.facts.photos && input.facts.photos.length > 0) {
+        output.environmentAnalysis.referencePhoto = input.facts.photos[0];
     }
 
 

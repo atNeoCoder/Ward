@@ -38,7 +38,7 @@ const iconMap: { [key: string]: React.ElementType } = {
 
 export function SurvivalDashboard({ report }: SurvivalDashboardProps) {
   const { resourceDashboard, environmentAnalysis, actionPlan } = report;
-  const photoUri = environmentAnalysis.referencePhotoUri;
+  const photo = environmentAnalysis.referencePhoto;
   
   const renderResourceCard = (
     title: string, 
@@ -80,9 +80,9 @@ export function SurvivalDashboard({ report }: SurvivalDashboardProps) {
             </CardHeader>
             <CardContent>
                 <p className="text-muted-foreground">{environmentAnalysis.riskAssessment}</p>
-                 {photoUri && (
+                 {photo?.uri && (
                     <div className="relative mt-4 rounded-lg overflow-hidden hud-border">
-                        <Image src={photoUri} alt="Environment analysis" width={800} height={600} className="w-full h-auto" />
+                        <Image src={photo.uri} alt="Environment analysis" width={800} height={600} className="w-full h-auto" />
                         {environmentAnalysis.highRiskZone && (
                             <div className="absolute border-2 border-destructive rounded-md animate-pulse"
                                  style={{
