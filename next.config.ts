@@ -18,6 +18,23 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  devIndicators: {
+    buildActivity: false,
+  },
+  webpack: (config, { isServer, dev }) => {
+    if (!isServer && !dev) {
+      config.resolve.alias['@/services/rescue$'] = '@/services/rescue.ts?offline';
+    }
+    return config;
+  },
 };
 
-export default nextConfig;
+const withPWA = require('@ducanh2912/next-pwa').default({
+  dest: 'public',
+  disable: process.env.NODE_ENV === 'development',
+  register: true,
+  skipWaiting: true,
+});
+
+
+export default withPWA(nextConfig);
