@@ -12,7 +12,15 @@ import { SurvivalReportInputSchema, ExtractedFactsSchema } from '@/ai/schemas';
 import type { SurvivalReportInput, ExtractedFacts } from '@/ai/schemas';
 
 
-const AI_MODEL = 'googleai/gemini-1.5-flash-latest';
+const ONLINE_MODEL = 'googleai/gemini-1.5-flash-latest';
+const FALLBACK_MODEL = 'googleai/gemini-1.5-pro-latest';
+
+// Internal schema that includes the model name for the flow
+const FlowInputSchema = SurvivalReportInputSchema.extend({
+  model: z.string(),
+});
+type FlowInput = z.infer<typeof FlowInputSchema>;
+
 
 const factExtractionPrompt = ai.definePrompt({
   name: 'factExtractionPrompt',
@@ -61,16 +69,16 @@ Text Descriptions (in chronological order):
 Based *only* on the data provided, extract the facts and format them according to the JSON schema. Crucially, also populate the 'photos' field in your output with the same URI and mimeType data provided in the input, so the final report knows which photos were used. If a piece of information is not present, omit the field. For numerical estimations (like water or food), provide a reasonable estimate if possible, otherwise omit the field. For battery, only estimate if a phone screen is clearly visible or the user mentions it.`,
 });
 
-/**
- * Processes the user's data package to extract a structured set of facts.
- * @param input The survival data (photos, text, etc.).
- * @returns A promise that resolves with the extracted facts.
- */
-export async function extractFactsFromData(input: SurvivalReportInput): Promise<ExtractedFacts> {
-  console.log(`Attempting to extract facts with model: ${AI_MODEL}`);
-  
-  try {
-    const llmResponse = await factExtractionPrompt(input, { model: AI_MODEL });
+const factExtractionFlow = ai.defineFlow(
+  {
+    name: 'factExtractionFlow',
+    inputSchema: FlowInputSchema,
+    outputSchema: ExtractedFactsSchema,
+  },
+  async (flowInput) => {
+    const { model, ...promptInput } = flowInput;
+    
+    const llmResponse = await factExtractionPrompt(promptInput, { model });
     const output = llmResponse.output;
 
     if (!output) {
@@ -79,15 +87,35 @@ export async function extractFactsFromData(input: SurvivalReportInput): Promise<
     }
     
     // Ensure the original photo URIs are passed through, as the model might forget.
-    if (!output.photos && input.photos) {
-        output.photos = input.photos;
+    if (!output.photos && promptInput.photos) {
+        output.photos = promptInput.photos;
     }
     
-    console.log("Successfully extracted facts:", JSON.stringify(output, null, 2));
+    console.log("Successfully extracted facts with model:", model);
     return output;
-  } catch (error: any) {
-    console.error("Error during fact extraction flow:", error.message);
-    throw new Error(`Fact extraction failed: ${error.message}`);
+  }
+);
+
+
+/**
+ * Processes the user's data package to extract a structured set of facts, with a fallback model.
+ * @param input The survival data (photos, text, etc.).
+ * @returns A promise that resolves with the extracted facts.
+ */
+export async function extractFactsFromData(input: SurvivalReportInput): Promise<ExtractedFacts> {
+  try {
+    console.log(`Attempting fact extraction with primary model: ${ONLINE_MODEL}`);
+    return await factExtractionFlow({ ...input, model: ONLINE_MODEL });
+  } catch (primaryError: any) {
+    console.warn(`Primary model (${ONLINE_MODEL}) failed for fact extraction. Error:`, primaryError.message);
+    console.log(`Attempting fallback with model: ${FALLBACK_MODEL}`);
+
+    try {
+      return await factExtractionFlow({ ...input, model: FALLBACK_MODEL });
+    } catch (fallbackError: any)
+    {
+      console.error(`Fallback model (${FALLBACK_MODEL}) also failed. Error:`, fallbackError.message);
+      throw new Error(`Fact extraction failed on all models. Primary error: ${primaryError.message}. Fallback error: ${fallbackError.message}`);
+    }
   }
 }
-
