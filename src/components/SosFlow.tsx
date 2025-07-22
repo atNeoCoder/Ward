@@ -19,9 +19,10 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading, onAnaly
   const { toast } = useToast();
 
   const handleVideoCaptured = async (videoDataUri: string | null) => {
+    // onComplete() is called by the dialog's onClose handler, so this function just handles the captured data.
     if (!videoDataUri) {
       console.log('SOS flow cancelled by user.');
-      // onComplete() is called by the dialog's onClose handler
+      // No further action is needed as onComplete handles the state change.
       return;
     }
 
@@ -93,7 +94,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading, onAnaly
       });
     } finally {
       setLoading(false);
-      // onComplete() is called by the dialog's onClose handler, so no need to call it here.
+      // onComplete is handled by the dialog's onClose
     }
   };
 
@@ -110,3 +111,5 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading, onAnaly
     />
   );
 }
+
+    

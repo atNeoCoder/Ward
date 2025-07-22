@@ -29,7 +29,7 @@ export function MediaCaptureDialog({
   onCapture,
   title,
   hideStopButton = false,
-}: MediaCapturedDialogProps) {
+}: MediaCaptureDialogProps) {
   const [countdown, setCountdown] = useState(0);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [hasMicPermission, setHasMicPermission] = useState<boolean | null>(null);
@@ -211,9 +211,9 @@ export function MediaCaptureDialog({
   
     if (countdown <= 0) {
       stopCountdown();
-      if ((mode === 'video' || mode === 'voice') && !isCancelledRef.current) {
+      if ((mode === 'video' || mode === 'voice')) {
         stopAndProcessRecording();
-      } else if (mode === 'photo' && !isCancelledRef.current) {
+      } else if (mode === 'photo') {
           toast({
             title: 'Photo Canceled',
             description: 'Camera was closed due to inactivity.',
@@ -380,8 +380,6 @@ export function MediaCaptureDialog({
   }
   
   const stopAndProcessRecording = () => {
-      if (isCancelledRef.current) return;
-      isCancelledRef.current = true; // Prevent timers from firing again
       stopCountdown();
       if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
           mediaRecorderRef.current.stop();
@@ -414,7 +412,7 @@ export function MediaCaptureDialog({
     };
 
     mediaRecorderRef.current.onstop = () => {
-      if (isCancelledRef.current && recordedChunksRef.current.length === 0) {
+      if (isCancelledRef.current) {
         onCapture(null);
         onClose();
         return;
@@ -426,12 +424,8 @@ export function MediaCaptureDialog({
       const reader = new FileReader();
       
       reader.onloadend = () => {
-        if (isCancelledRef.current) {
-          onCapture(null);
-        } else {
-          const base64Data = reader.result as string;
-          onCapture(base64Data);
-        }
+        const base64Data = reader.result as string;
+        onCapture(base64Data);
         cleanup();
         onClose();
       };
@@ -594,3 +588,5 @@ export function MediaCaptureDialog({
     </Dialog>
   );
 }
+
+    
