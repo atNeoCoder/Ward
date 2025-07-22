@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { BatteryFull, Settings, Trash2, UserPlus, User, Wifi, WifiOff, Info, Quote, Loader2, Globe, Smartphone, MapPin, ChevronDown } from 'lucide-react';
+import { Settings, Trash2, UserPlus, User, Globe, Smartphone, MapPin, BrainCircuit, Activity, Wifi, WifiOff, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 import {
@@ -17,7 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from './ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from './ui/dialog';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
@@ -29,6 +29,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu"
 
 
@@ -57,6 +58,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
   
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
+  const [isStatusOpen, setIsStatusOpen] = useState(false);
 
 
   const handleAddContact = () => {
@@ -101,33 +103,26 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
   return (
     <>
       <header className="flex items-center justify-between p-2 md:px-3 w-full h-14 flex-shrink-0 text-muted-foreground hud-border border-t-0 border-x-0">
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
            <Button variant="ghost" onClick={onReset} className="p-0 h-auto hover:bg-transparent">
               <h1 className="font-headline text-lg text-glow-primary text-primary">WARD</h1>
             </Button>
 
           <div className={cn(
-            "font-mono text-xs md:text-sm flex items-center gap-2 md:gap-4",
+            "font-mono text-xs md:text-sm flex items-center gap-2 md:gap-3",
             isOnline ? "text-primary/80" : "text-destructive/80"
           )}>
              <div className="flex items-center gap-1">
                 <Globe className="h-4 w-4" />
-                <span className={cn("font-black", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "ON" : "OFF"}</span>
+                <span className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "ON" : "OFF"}</span>
              </div>
              <div className="flex items-center gap-1">
                 <Smartphone className="h-4 w-4" />
-                <span className={cn("font-black", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "ON" : "OFF"}</span>
+                <span className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "ON" : "OFF"}</span>
              </div>
              <div className="flex items-center gap-1">
                 <MapPin className="h-4 w-4" />
-                <span className={cn("font-black", geoIsOn ? "text-primary" : "text-destructive")}>{geoIsOn ? "ON" : "OFF"}</span>
-             </div>
-             <div className="flex items-center gap-1">
-                <span className="font-bold">AI:</span>
-                <span className={cn("font-black", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "ON" : "OFF"}</span>
-                 <Button variant="link" onClick={handleGenerateQuote} className="text-muted-foreground hover:text-foreground h-auto p-0 text-xs md:text-sm font-mono">
-                  ({isOnline ? 'Gemini' : 'Gemma'})
-                </Button>
+                <span className={cn("font-bold", geoIsOn ? "text-primary" : "text-destructive")}>{geoIsOn ? "ON" : "OFF"}</span>
              </div>
           </div>
         </div>
@@ -158,6 +153,14 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                 </DialogContent>
             </Dialog>
 
+             <div className="flex items-center gap-1 text-xs md:text-sm">
+                <BrainCircuit className="h-4 w-4 text-primary" />
+                <span className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>ON</span>
+                 <Button variant="link" onClick={handleGenerateQuote} className="text-muted-foreground hover:text-foreground h-auto p-0 text-xs md:text-sm font-mono">
+                  ({isOnline ? 'Gemini' : 'Gemma'})
+                </Button>
+             </div>
+
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground">
@@ -165,16 +168,45 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-56 hud-border">
+                <DropdownMenuItem onSelect={() => setIsStatusOpen(true)}>
+                  <Activity className="mr-2 h-4 w-4" />
+                  <span>System Status</span>
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setIsSettingsOpen(true)}>
                   <Settings className="mr-2 h-4 w-4" />
                   <span>System Settings</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setIsInfoOpen(true)}>
-                  <Info className="mr-2 h-4 w-4" />
+                  <Image src="/unseen_logo.svg" alt="Unseen Logo" width={16} height={16} className="mr-2 h-4 w-4" />
                   <span>About Ward</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+
+            <Dialog open={isStatusOpen} onOpenChange={setIsStatusOpen}>
+              <DialogContent className="hud-border border-primary max-w-lg">
+                <DialogHeader>
+                  <DialogTitle className="font-headline text-3xl text-primary text-glow-primary">System Status</DialogTitle>
+                  <DialogDescription>Overview of all system parameters.</DialogDescription>
+                </DialogHeader>
+                <div className="grid grid-cols-2 gap-4 text-sm my-4">
+                    <div className="font-semibold text-foreground/80">Internet:</div>
+                    <div className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "Connected" : "Disconnected"}</div>
+                    
+                    <div className="font-semibold text-foreground/80">Mobile Network:</div>
+                    <div className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "Connected" : "Disconnected"}</div>
+
+                    <div className="font-semibold text-foreground/80">Geolocation:</div>
+                    <div className={cn("font-bold", geoIsOn ? "text-primary" : "text-destructive")}>{geolocationStatus}</div>
+
+                    <div className="font-semibold text-foreground/80">AI Model:</div>
+                    <div className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? 'Gemini (Online)' : 'Gemma (Offline)'}</div>
+                </div>
+                 <DialogFooter>
+                      <Button onClick={() => setIsStatusOpen(false)}>Close</Button>
+                    </DialogFooter>
+              </DialogContent>
+            </Dialog>
 
             <Dialog open={isInfoOpen} onOpenChange={setIsInfoOpen}>
                 <DialogContent className="hud-border border-primary max-w-lg">
@@ -185,19 +217,20 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                         </p>
                     </DialogHeader>
                     
+                    <ScrollArea className="max-h-[60vh] -mr-4 pr-4">
                     <div className="text-sm text-foreground/80 space-y-4 my-4">
                        <p>
-                        Ward is a next-generation survival assistant that leverages advanced AI to provide critical analysis and recommendations in high-stakes situations. By processing real-time data from a user's surroundings, Ward becomes an indispensable partner when conventional infrastructure fails.
+                        Ward is a next-gen survival assistant using advanced AI for critical analysis in high-stakes situations.
                         </p>
                         
                         <div className="p-4 rounded-lg bg-input/80 border border-border">
                              <h3 className="font-headline text-accent text-lg flex items-center gap-2 mb-2">
                                 <span>Powered by</span>
-                                <Image src="/Unseen_logo.svg" alt="UNSEEN ENGINE Logo" width={16} height={16} />
+                                <Image src="/unseen_logo.svg" alt="UNSEEN ENGINE Logo" width={16} height={16} />
                                 <span className="font-bold">UNSEEN ENGINE</span>
                             </h3>
                              <p className="text-xs text-muted-foreground">
-                                UNSEEN ENGINE unites deep learning and Monte Carlo simulation into a single platform. We build and train custom neural networks to generate realistic synthetic datasets for robotics and computer-vision. For Ward, our engine delivers one-click risk analytics with AI-powered data cleansing and auto-parameter tuning.
+                                UNSEEN ENGINE provides custom neural networks and synthetic data for mission-critical computer vision.
                             </p>
                         </div>
 
@@ -207,16 +240,17 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                         <div className="text-foreground/80 text-xs space-y-2">
                             <div className="flex items-center gap-2">
                                  <Image src="/google-gemini-icon.svg" alt="Gemini Logo" width={16} height={16} />
-                                 <span><span className="font-semibold text-primary">Online Mode:</span> Uses Google <span className="font-bold text-primary">Gemini</span> for state-of-the-art analysis with an internet connection.</span>
+                                 <span><span className="font-semibold text-primary">Online:</span> Google Gemini for SOTA analysis.</span>
                             </div>
                              <div className="flex items-center gap-2">
                                  <Image src="/gemma-color.svg" alt="Gemma Logo" width={16} height={16} />
-                                 <span><span className="font-semibold text-destructive">Offline Mode:</span> Uses Google <span className="font-bold text-destructive">Gemma</span> for robust, on-device analysis when disconnected.</span>
+                                 <span><span className="font-semibold text-destructive">Offline:</span> Google Gemma for on-device analysis.</span>
                             </div>
                         </div>
                     </div>
+                    </ScrollArea>
 
-                    <DialogFooter>
+                    <DialogFooter className="pt-2">
                       <Button onClick={() => setIsInfoOpen(false)}>Close</Button>
                     </DialogFooter>
                 </DialogContent>
@@ -325,9 +359,9 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                                             <Button onClick={handleAddContact}>Add Contact</Button>
                                         </DialogFooter>
                                     </DialogContent>
-                                </Dialog>
+                                 </Dialog>
                             </div>
-                            <div className="space-y-2 pt-4 border-t border-border">
+                            <div className="space-y-2 pt-4">
                                 <h3 className="font-headline text-lg text-destructive">Danger Zone</h3>
                                 <AlertDialog>
                                     <AlertDialogTrigger asChild>
@@ -356,17 +390,12 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                             </div>
                         </div>
                     </ScrollArea>
-
-                    <DialogFooter className="flex-shrink-0 pt-2">
+                    <div className="flex-shrink-0 border-t border-border mt-auto pt-4">
                       <Button onClick={() => setIsSettingsOpen(false)} className="w-full">Close</Button>
-                    </DialogFooter>
+                    </div>
                 </DialogContent>
             </Dialog>
 
-            <div className="flex items-center gap-2 md:gap-3 text-primary">
-              <BatteryFull className="h-5 w-5 md:h-6 md:w-6 text-glow-primary" />
-              <span className="font-mono text-sm md:text-lg hidden md:inline">100%</span>
-            </div>
         </div>
       </header>
     </>
