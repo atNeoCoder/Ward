@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { BatteryFull, Settings, Trash2, UserPlus, User, Wifi, WifiOff, Info, Quote, Loader2, Globe, Smartphone, MapPin } from 'lucide-react';
+import { BatteryFull, Settings, Trash2, UserPlus, User, Wifi, WifiOff, Info, Quote, Loader2, Globe, Smartphone, MapPin, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 import {
@@ -24,6 +24,12 @@ import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { generateQuote, type QuoteOutput } from '@/ai/flows/generate-quote';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from './ui/scroll-area';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 
 interface StatusBarProps {
@@ -48,6 +54,9 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
   const [quote, setQuote] = useState<QuoteOutput | null>(null);
   const [isQuoteLoading, setIsQuoteLoading] = useState(false);
   const { toast } = useToast();
+  
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isInfoOpen, setIsInfoOpen] = useState(false);
 
 
   const handleAddContact = () => {
@@ -114,15 +123,16 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                 <span className={cn("font-black", geoIsOn ? "text-primary" : "text-destructive")}>{geoIsOn ? "ON" : "OFF"}</span>
              </div>
              <div className="flex items-center gap-1">
-                <span className="font-bold">AI({isOnline ? 'Gemini' : 'Gemma'}):</span>
+                <span className="font-bold">AI:</span>
                 <span className={cn("font-black", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "ON" : "OFF"}</span>
+                 <Button variant="link" onClick={handleGenerateQuote} className="text-muted-foreground hover:text-foreground h-auto p-0 text-xs md:text-sm font-mono">
+                  ({isOnline ? 'Gemini' : 'Gemma'})
+                </Button>
              </div>
           </div>
         </div>
         <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={handleGenerateQuote} className="h-8 w-8 text-muted-foreground hover:text-foreground">
-                <Quote />
-            </Button>
+            
             <Dialog open={isQuoteDialogOpen} onOpenChange={setIsQuoteDialogOpen}>
                 <DialogContent className="hud-border border-primary max-w-lg">
                      <DialogHeader>
@@ -147,12 +157,26 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-            <Dialog>
-                <DialogTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground">
-                        <Info />
-                    </Button>
-                </DialogTrigger>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground">
+                  <Settings />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56 hud-border">
+                <DropdownMenuItem onSelect={() => setIsSettingsOpen(true)}>
+                  <Settings className="mr-2 h-4 w-4" />
+                  <span>System Settings</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setIsInfoOpen(true)}>
+                  <Info className="mr-2 h-4 w-4" />
+                  <span>About Ward</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <Dialog open={isInfoOpen} onOpenChange={setIsInfoOpen}>
                 <DialogContent className="hud-border border-primary max-w-lg">
                      <DialogHeader>
                         <DialogTitle className="font-headline text-3xl text-primary text-glow-primary">Ward: Survival AI</DialogTitle>
@@ -193,18 +217,12 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                     </div>
 
                     <DialogFooter>
-                        <DialogClose asChild>
-                            <Button>Close</Button>
-                        </DialogClose>
+                      <Button onClick={() => setIsInfoOpen(false)}>Close</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-            <Dialog>
-                <DialogTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground">
-                        <Settings />
-                    </Button>
-                </DialogTrigger>
+
+            <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
                 <DialogContent className="hud-border max-w-md max-h-[90vh] flex flex-col">
                     <DialogHeader>
                         <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">System Settings</DialogTitle>
@@ -340,21 +358,17 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                     </ScrollArea>
 
                     <DialogFooter className="flex-shrink-0 pt-2">
-                        <DialogClose asChild>
-                            <Button className="w-full">Close</Button>
-                        </DialogClose>
+                      <Button onClick={() => setIsSettingsOpen(false)} className="w-full">Close</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
 
             <div className="flex items-center gap-2 md:gap-3 text-primary">
-            <BatteryFull className="h-5 w-5 md:h-6 md:w-6 text-glow-primary" />
-            <span className="font-mono text-sm md:text-lg hidden md:inline">100%</span>
+              <BatteryFull className="h-5 w-5 md:h-6 md:w-6 text-glow-primary" />
+              <span className="font-mono text-sm md:text-lg hidden md:inline">100%</span>
             </div>
         </div>
       </header>
     </>
   );
 }
-
-    
