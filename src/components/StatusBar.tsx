@@ -17,7 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from './ui/dialog';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
@@ -98,7 +98,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
   };
   
   useEffect(() => {
-    if ('getBattery' in navigator) {
+    if (typeof navigator !== 'undefined' && 'getBattery' in navigator) {
       (navigator as any).getBattery().then((battery: any) => {
         const updateBatteryStatus = () => {
           setBatteryStatus({
@@ -236,8 +236,8 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
             <Dialog open={isInfoOpen} onOpenChange={setIsInfoOpen}>
                 <DialogContent className="hud-border border-primary max-w-lg">
                      <DialogHeader>
-                        <DialogTitle className="font-headline text-3xl text-primary text-glow-primary">Ward: Survival AI</DialogTitle>
-                         <p className="font-headline text-lg text-destructive text-glow-destructive pt-1">
+                        <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">Ward: Survival AI</DialogTitle>
+                         <p className="font-headline text-md text-destructive/90 pt-1">
                           Salvation comes to the prepared
                         </p>
                     </DialogHeader>
@@ -250,12 +250,11 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                         
                         <div className="p-4 rounded-lg bg-input/80 border border-border">
                              <h3 className="font-headline text-accent text-lg flex items-center gap-2 mb-2">
-                                <span>Powered by</span>
                                 <Image src="/unseen_logo.svg" alt="UNSEEN ENGINE Logo" width={16} height={16} data-ai-hint="logo"/>
-                                <span className="font-bold">UNSEEN ENGINE</span>
+                                <span className="font-bold">Powered by UNSEEN ENGINE</span>
                             </h3>
                              <p className="text-xs text-muted-foreground">
-                               UNSEEN ENGINE provides mission-critical computer vision solutions.
+                               Mission-critical computer vision solutions.
                             </p>
                         </div>
 
@@ -362,9 +361,11 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                                 </ScrollArea>
 
                                  <Dialog open={isAddContactOpen} onOpenChange={setIsAddContactOpen}>
-                                    <Button onClick={() => setIsAddContactOpen(true)} variant="default" className="w-full" disabled={trustedContacts.length >= 5}>
-                                        <UserPlus className="mr-2" /> Add Trusted Contact
-                                    </Button>
+                                    <DialogTrigger asChild>
+                                        <Button variant="default" className="w-full" disabled={trustedContacts.length >= 5}>
+                                            <UserPlus className="mr-2" /> Add Trusted Contact
+                                        </Button>
+                                    </DialogTrigger>
                                     <DialogContent className="hud-border">
                                         <DialogHeader>
                                             <DialogTitle className="font-headline text-xl text-primary">Add New Contact</DialogTitle>
@@ -426,3 +427,5 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
     </>
   );
 }
+
+    
