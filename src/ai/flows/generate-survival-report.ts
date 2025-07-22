@@ -127,11 +127,11 @@ const generateSurvivalReportFlow = ai.defineFlow(
     const { model, ...promptInput } = flowInput;
     const llmResponse = await survivalReportPrompt(promptInput, { model });
     
-    // Handle cases where the model returns null instead of a valid object.
-    const output = llmResponse.output || {
-      resourceForecasts: "Analysis inconclusive. Not enough data.",
-      environmentalRiskAssessments: "Analysis inconclusive. Not enough data.",
-      survivalRecommendations: "Provide more data for a detailed analysis.",
+    // Handle cases where the model returns null or an empty object.
+    const output: SurvivalReportOutput = {
+      resourceForecasts: llmResponse.output?.resourceForecasts || "Analysis inconclusive. Not enough data.",
+      environmentalRiskAssessments: llmResponse.output?.environmentalRiskAssessments || "Analysis inconclusive. Not enough data.",
+      survivalRecommendations: llmResponse.output?.survivalRecommendations || "Provide more data for a detailed analysis.",
     };
 
     // Check if the tool was called and augment the output
