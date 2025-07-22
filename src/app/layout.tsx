@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { Toaster } from "@/components/ui/toaster"
 import './globals.css';
-import { useEffect } from 'react';
 
 export const metadata: Metadata = {
   title: 'Ward: Survival AI',
