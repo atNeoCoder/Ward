@@ -124,32 +124,43 @@ const generateSurvivalReportFlow = ai.defineFlow(
     outputSchema: SurvivalReportOutputSchema,
   },
   async (flowInput) => {
-    const { model, ...promptInput } = flowInput;
-    const llmResponse = await survivalReportPrompt(promptInput, { model });
-    
-    // Handle cases where the model returns null or an empty object.
-    const output: SurvivalReportOutput = {
-      resourceForecasts: llmResponse.output?.resourceForecasts || "Analysis inconclusive. Not enough data.",
-      environmentalRiskAssessments: llmResponse.output?.environmentalRiskAssessments || "Analysis inconclusive. Not enough data.",
-      survivalRecommendations: llmResponse.output?.survivalRecommendations || "Provide more data for a detailed analysis.",
-    };
+    try {
+      const { model, ...promptInput } = flowInput;
+      const llmResponse = await survivalReportPrompt(promptInput, { model });
+      
+      // Handle cases where the model returns null or an empty object.
+      const output: SurvivalReportOutput = {
+        resourceForecasts: llmResponse.output?.resourceForecasts || "Analysis inconclusive. Not enough data.",
+        environmentalRiskAssessments: llmResponse.output?.environmentalRiskAssessments || "Analysis inconclusive. Not enough data.",
+        survivalRecommendations: llmResponse.output?.survivalRecommendations || "Provide more data for a detailed analysis.",
+      };
 
-    // Check if the tool was called and augment the output
-    const toolRequests = llmResponse.toolRequests;
-    const distressSignalRequest = toolRequests.find(
-      (request) => request.tool.name === 'broadcastShortRangeDistressSignal'
-    );
-    
-    if (distressSignalRequest?.output) {
-      // The tool's output contains the message to be displayed.
-      const toolOutput = distressSignalRequest.output as { success: boolean; message: string };
-      // We append this information to the output schema.
-      // The schema was updated to include this optional field.
-      if (toolOutput.success) {
-        output.distressSignalBroadcasted = toolOutput.message;
+      // Check if the tool was called and augment the output
+      const toolRequests = llmResponse.toolRequests;
+      const distressSignalRequest = toolRequests.find(
+        (request) => request.tool.name === 'broadcastShortRangeDistressSignal'
+      );
+      
+      if (distressSignalRequest?.output) {
+        // The tool's output contains the message to be displayed.
+        const toolOutput = distressSignalRequest.output as { success: boolean; message: string };
+        // We append this information to the output schema.
+        // The schema was updated to include this optional field.
+        if (toolOutput.success) {
+          output.distressSignalBroadcasted = toolOutput.message;
+        }
       }
-    }
 
-    return output;
+      return output;
+    } catch (error) {
+       console.error("Error within generateSurvivalReportFlow:", error);
+      // Return a structured error response that matches the output schema
+      // This prevents the entire flow from crashing and sending a generic server error.
+      return {
+        resourceForecasts: "AI model error. Could not generate forecast.",
+        environmentalRiskAssessments: "AI model error. Could not assess risks.",
+        survivalRecommendations: "AI model error. The model failed to provide recommendations. Please check your connection or try a different AI model in settings.",
+      };
+    }
   }
 );
