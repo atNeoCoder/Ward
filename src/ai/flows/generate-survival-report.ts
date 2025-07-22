@@ -22,7 +22,7 @@ import { broadcastShortRangeDistressSignal } from '@/ai/tools/distress-signal-to
 
 const ONLINE_MODEL = 'googleai/gemini-1.5-flash-latest';
 // Using a less-quota-intensive model for fallback/offline mode.
-const OFFLINE_MODEL = 'googleai/gemini-2.5-flash-lite-preview-06-17';
+const OFFLINE_MODEL = 'googleai/gemini-1.5-pro-latest';
 
 // Internal schema that includes the model name for the flow
 const FlowInputSchema = SurvivalReportInputSchema.extend({
