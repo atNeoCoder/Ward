@@ -7,33 +7,11 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import type { SurvivalReportInput } from '@/ai/schemas';
+import type { SurvivalReportInput, ExtractedFacts } from '@/ai/schemas';
+import { ExtractedFactsSchema } from '@/ai/schemas';
+
 
 const AI_MODEL = 'googleai/gemini-1.5-flash-latest';
-
-// Defines the structured data we expect the AI to extract.
-export const ExtractedFactsSchema = z.object({
-    identifiedObjects: z.array(z.string()).optional().describe("List of key objects identified in photos/videos (e.g., 'water bottle', 'first-aid kit', 'canned food', 'knife')."),
-    environmentalConditions: z.object({
-        setting: z.string().optional().describe("The general environment (e.g., 'forest', 'urban ruins', 'flooded area', 'collapsed building')."),
-        temperatureCelsius: z.number().optional().describe("Estimated ambient temperature in Celsius."),
-        weather: z.string().optional().describe("Observed weather conditions (e.g., 'rainy', 'sunny', 'snowing', 'high winds')."),
-        timeOfDay: z.string().optional().describe("Estimated time of day (e.g., 'day', 'night', 'dusk').")
-    }).optional(),
-    persons: z.object({
-        count: z.number().optional().describe("Total number of people observed."),
-        injuries: z.array(z.string()).optional().describe("List of observed injuries (e.g., 'laceration on arm', 'burns', 'unconscious').")
-    }).optional(),
-    potentialRisks: z.array(z.string()).optional().describe("List of potential immediate risks (e.g., 'rising water', 'unstable structure', 'wild animal nearby', 'exposed wiring')."),
-    availableResources: z.object({
-        waterLiters: z.number().optional().describe("Estimated quantity of available water in liters."),
-        foodCalories: z.number().optional().describe("Estimated total quantity of available food in calories."),
-        shelterQuality: z.string().optional().describe("Quality of available shelter ('none', 'poor', 'adequate', 'good')."),
-        deviceBatteryPercent: z.number().optional().describe("Estimated remaining battery percentage of the user's device, if visible or mentioned.")
-    }).optional(),
-});
-
-export type ExtractedFacts = z.infer<typeof ExtractedFactsSchema>;
 
 
 const factExtractionPrompt = ai.definePrompt({
