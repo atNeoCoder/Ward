@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { Loader2, LocateOff } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { IncomingTransmissionDialog } from '@/components/IncomingTransmissionDialog';
+import { db } from '@/services/db';
 
 
 const RESCUE_MESSAGES = [
@@ -38,7 +39,7 @@ export default function Home() {
   const [isOnline, setIsOnline] = useState(true);
   const [geolocationStatus, setGeolocationStatus] = useState<'checking' | 'granted' | 'denied'>('checking');
   const [isFeedExpanded, setIsFeedExpanded] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true); // Start with loading true
   const [transmission, setTransmission] = useState<{ title: string; message: string } | null>(null);
   const [viewingItem, setViewingItem] = useState<DataItem | null>(null);
   const { toast } = useToast();
@@ -51,9 +52,34 @@ export default function Home() {
     timestamp: Date.now(),
   });
 
+  // Load data from IndexedDB on initial component mount
   useEffect(() => {
-    setDataItems([getInitialHint()]);
-  }, []);
+    const loadData = async () => {
+      try {
+        const storedItems = await db.getAllItems();
+        if (storedItems.length > 0) {
+          setDataItems(storedItems);
+        } else {
+          // If no data, add the initial hint and save it
+          const initialHint = getInitialHint();
+          await db.addItem(initialHint);
+          setDataItems([initialHint]);
+        }
+      } catch (error) {
+        console.error("Failed to load data from DB:", error);
+        toast({
+          variant: 'destructive',
+          title: 'Database Error',
+          description: 'Could not load saved data. Some information might be missing.',
+        });
+        setDataItems([getInitialHint()]);
+      } finally {
+        setIsLoading(false); // Stop loading after data is loaded or failed
+      }
+    };
+    loadData();
+  }, [toast]);
+
 
   useEffect(() => {
     navigator.geolocation.getCurrentPosition(
@@ -71,12 +97,19 @@ export default function Home() {
     );
   }, [toast]);
   
-  const addDataItem = useCallback((item: Omit<DataItem, 'id' | 'timestamp'>) => {
+  const addDataItem = useCallback(async (item: Omit<DataItem, 'id' | 'timestamp'>) => {
     const newItem: DataItem = {
         id: `data-${Date.now()}-${Math.random()}`,
         timestamp: Date.now(),
         ...item
     };
+
+    try {
+      await db.addItem(newItem);
+    } catch(error) {
+      console.error("Failed to add item to DB:", error);
+      toast({ variant: 'destructive', title: 'Save Failed', description: 'Could not save the new item.' });
+    }
 
     setDataItems(prevItems => {
       const initialHintIndex = prevItems.findIndex(i => i.id.startsWith('hint-'));
@@ -92,7 +125,7 @@ export default function Home() {
     });
 
     return newItem; // Return the newly created item
-  }, []);
+  }, [toast]);
 
   const handleViewItem = useCallback((item: DataItem | null) => {
     if (item && ['photo', 'video', 'text', 'voice', 'result'].includes(item.type)) {
@@ -129,9 +162,15 @@ export default function Home() {
     return () => clearInterval(interval);
   }, [addDataItem, activeFlow]);
   
-  const handleDeleteItem = useCallback((id: string) => {
-    setDataItems(prevItems => prevItems.filter(item => item.id !== id));
-  }, []);
+  const handleDeleteItem = useCallback(async (id: string) => {
+    try {
+      await db.deleteItem(id);
+      setDataItems(prevItems => prevItems.filter(item => item.id !== id));
+    } catch(error) {
+       console.error("Failed to delete item from DB:", error);
+       toast({ variant: 'destructive', title: 'Delete Failed', description: 'Could not delete the item.' });
+    }
+  }, [toast]);
 
   const handleFlowStart = (flow: 'sos' | 'analysis') => {
     setActiveFlow(flow);
@@ -144,19 +183,27 @@ export default function Home() {
     setActiveFlow('ready');
   }, []);
 
-  const handleReset = useCallback(() => {
-    setDataItems([getInitialHint()]);
-    setActiveFlow('ready');
-    setIsFeedExpanded(false);
-  }, [])
+  const handleReset = useCallback(async () => {
+    try {
+      await db.clearAllItems();
+      const initialHint = getInitialHint();
+      await db.addItem(initialHint);
+      setDataItems([initialHint]);
+      setActiveFlow('ready');
+      setIsFeedExpanded(false);
+    } catch(error) {
+      console.error("Failed to reset DB:", error);
+      toast({ variant: 'destructive', title: 'Reset Failed', description: 'Could not reset the application data.' });
+    }
+  }, [toast])
 
   const renderMainContent = () => {
-    if (geolocationStatus === 'checking') {
+    if (geolocationStatus === 'checking' || isLoading) {
       return (
         <div className="w-full h-full flex flex-col items-center justify-center bg-black/50 rounded-lg hud-border border-primary/50 animate-in fade-in p-4">
            <div className="flex flex-col items-center justify-center h-full text-center text-primary">
              <Loader2 className="h-16 w-16 animate-spin text-glow-primary" />
-             <p className="mt-4 font-headline text-2xl">CHECKING GEOLOCATION...</p>
+             <p className="mt-4 font-headline text-2xl">{isLoading ? "LOADING DATA..." : "CHECKING GEOLOCATION..."}</p>
            </div>
          </div>
       )
@@ -174,19 +221,6 @@ export default function Home() {
       )
     }
 
-    if (isLoading) {
-      return (
-         <div className="w-full h-full flex flex-col items-center justify-center bg-black/50 rounded-lg hud-border border-primary/50 animate-in fade-in p-4">
-           <div className="flex flex-col items-center justify-center h-full text-center text-primary">
-             <Loader2 className="h-16 w-16 animate-spin text-glow-primary" />
-             <p className="mt-4 font-headline text-2xl">PROCESSING...</p>
-             <p className="text-muted-foreground">The AI is analyzing collected data.</p>
-             <p className="mt-2 text-sm text-foreground/50">Using model: {isOnline ? 'GEMINI' : 'GEMMA'}</p>
-           </div>
-         </div>
-       );
-    }
-    
     if (activeFlow === 'sos') {
       return (
         <SosFlow
@@ -218,7 +252,7 @@ export default function Home() {
           deleteDataItem={handleDeleteItem}
           isOnline={isOnline}
           setLoading={setIsLoading}
-          isLoading={isLoading}
+          isLoading={false}
           viewingItem={viewingItem}
           onViewItem={handleViewItem}
         />
@@ -266,8 +300,7 @@ export default function Home() {
         <div className={cn(
           "flex-shrink-0 pt-2",
           (activeFlow === 'ready' && !isFeedExpanded) && "hidden",
-          isLoading && "hidden",
-          geolocationStatus !== 'granted' && "hidden"
+          (isLoading || geolocationStatus !== 'granted') && "hidden"
         )}>
           <CommandModule
             onSosClick={() => handleFlowStart('sos')}
