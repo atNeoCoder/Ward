@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { BatteryFull, Settings, AlertTriangle, UserPlus, Trash2, User, Wifi, WifiOff, Info, Quote, Loader2 } from 'lucide-react';
+import { BatteryFull, Settings, AlertTriangle, UserPlus, Trash2, User, Wifi, WifiOff, Info, Quote, Loader2, Globe, Smartphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 import {
@@ -94,22 +94,21 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
             </Button>
 
           <div className={cn(
-            "font-mono text-xs md:text-sm",
+            "font-mono text-xs md:text-sm flex items-center gap-2 md:gap-4",
             isOnline ? "text-primary/80" : "text-destructive/80"
           )}>
-            {isOnline ? (
-                <>
-                  <span>INTERNET: <span className="font-black">ON</span></span>
-                  <span className="ml-2 md:ml-4">MOBILE: <span className="font-black">ON</span></span>
-                  <span className="ml-2 md:ml-4">AI: <span className="font-black">GEMINI</span></span>
-                </>
-              ) : (
-                <>
-                  <span>INTERNET: <span className="font-black">OFF</span></span>
-                  <span className="ml-2 md:ml-4">MOBILE: <span className="font-black">OFF</span></span>
-                  <span className="ml-2 md:ml-4">AI: <span className="font-black">GEMMA</span></span>
-                </>
-              )}
+             <div className="flex items-center gap-1">
+                <Globe className="h-4 w-4" />
+                <span className={cn("font-black", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "ON" : "OFF"}</span>
+             </div>
+             <div className="flex items-center gap-1">
+                <Smartphone className="h-4 w-4" />
+                <span className={cn("font-black", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "ON" : "OFF"}</span>
+             </div>
+             <div className="flex items-center gap-1">
+                <span className="font-bold">AI ({isOnline ? 'Gemini' : 'Gemma'}):</span>
+                <span className={cn("font-black", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "ON" : "OFF"}</span>
+             </div>
           </div>
         </div>
         <div className="flex items-center gap-2">

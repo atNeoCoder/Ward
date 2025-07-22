@@ -97,12 +97,13 @@ export function MediaCaptureDialog({
 
   const handleClose = useCallback((captured = false) => {
     isCancelledRef.current = true;
+    cleanup();
     // Only call onCapture(null) if the flow is truly cancelled, not just a capture completed.
     if (!captured) {
         onCapture(null);
     }
     onClose();
-  }, [onClose, onCapture]);
+  }, [onClose, onCapture, cleanup]);
 
   const getMedia = useCallback(async (isSwitching = false) => {
     cleanup(isSwitching);
@@ -113,7 +114,7 @@ export function MediaCaptureDialog({
     const hasAudio = mode === 'video' || mode === 'voice';
 
     try {
-        const videoConstraints: MediaTrackConstraints | boolean = hasVideo ? { facingMode } : false;
+        let videoConstraints: MediaTrackConstraints | boolean = hasVideo ? { facingMode } : false;
         
         try {
             stream = await navigator.mediaDevices.getUserMedia({
@@ -123,11 +124,8 @@ export function MediaCaptureDialog({
         } catch (err) {
             console.warn(`Could not get camera with facingMode: ${facingMode}. Trying alternate.`, err);
             // Fallback for PCs or devices that don't support 'environment'
-            if (hasVideo) {
-                 stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: hasAudio });
-            } else {
-                throw err; // Re-throw if it's an audio-only request that failed
-            }
+            videoConstraints = hasVideo ? { facingMode: 'user' } : false;
+            stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: hasAudio });
         }
         
         streamRef.current = stream;
@@ -164,9 +162,9 @@ export function MediaCaptureDialog({
             title: 'Media Access Denied',
             description: 'Could not access the required media device. Please check permissions.',
         });
-        handleClose();
+        if (!isSwitching) handleClose();
     }
-  }, [cleanup, facingMode, handleClose, mode, toast]);
+  }, [cleanup, facingMode, mode, toast, handleClose]);
 
 
   const toggleCamera = () => {
@@ -210,7 +208,7 @@ export function MediaCaptureDialog({
 
   // Countdown timer effect
   useEffect(() => {
-    if (!open || !hasPermission || hasPermission === null) {
+    if (!open || hasPermission === false || hasPermission === null) {
       return;
     }
   
@@ -227,25 +225,27 @@ export function MediaCaptureDialog({
           handleClose();
       }
     } else {
-        if (mode !== 'photo') {
-            countdownTimerRef.current = setTimeout(() => setCountdown((c) => c - 1), 1000);
-        } else {
-            countdownTimerRef.current = setTimeout(() => {
-                if (!isCancelledRef.current) {
-                     toast({
-                        title: 'Photo Canceled',
-                        description: 'Camera was closed due to inactivity.',
-                        variant: 'default',
-                    });
-                    handleClose();
-                }
-            }, PHOTO_CAPTURE_TIMEOUT_SECONDS * 1000);
-        }
+      if (mode !== 'photo') {
+        countdownTimerRef.current = setTimeout(() => {
+          if (!isCancelledRef.current) setCountdown((c) => c - 1);
+        }, 1000);
+      } else {
+        countdownTimerRef.current = setTimeout(() => {
+            if (!isCancelledRef.current) {
+                  toast({
+                    title: 'Photo Canceled',
+                    description: 'Camera was closed due to inactivity.',
+                    variant: 'default',
+                });
+                handleClose();
+            }
+        }, PHOTO_CAPTURE_TIMEOUT_SECONDS * 1000);
+      }
     }
   
     return () => stopCountdown();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, countdown, hasPermission]);
+  }, [open, countdown, hasPermission, mode]);
 
 
   const setupAudioVisualizer = (stream: MediaStream) => {
@@ -480,7 +480,7 @@ export function MediaCaptureDialog({
   }
   
   const getHelperText = () => {
-    if (mode === 'video') return "Slowly pan your camera to capture a full panoramic view of your surroundings for the most accurate analysis.";
+    if (mode === 'video') return "Slowly pan your camera to capture a panoramic view of your surroundings for the most accurate analysis.";
     if (mode === 'voice') return "Describe your situation, location, resources, and any immediate dangers.";
     return "Capture a clear, steady image of your surroundings or items of interest.";
   }
@@ -593,5 +593,3 @@ export function MediaCaptureDialog({
     </Dialog>
   );
 }
-
-    
