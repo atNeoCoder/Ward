@@ -95,12 +95,13 @@ export function MediaCaptureDialog({
     recordedChunksRef.current = [];
   }, [stopCountdown]);
 
-  const handleClose = useCallback((captured = false) => {
-    isCancelledRef.current = true;
-    cleanup();
-    // Only call onCapture(null) if the flow is truly cancelled, not just a capture completed.
-    if (!captured) {
-        onCapture(null);
+  const handleClose = useCallback((isCaptureComplete = false) => {
+    if (!isCaptureComplete) {
+      isCancelledRef.current = true;
+      cleanup();
+      onCapture(null); // Explicitly send null on user cancellation
+    } else {
+      cleanup();
     }
     onClose();
   }, [onClose, onCapture, cleanup]);
@@ -162,7 +163,7 @@ export function MediaCaptureDialog({
             title: 'Media Access Denied',
             description: 'Could not access the required media device. Please check permissions.',
         });
-        if (!isSwitching) handleClose();
+        if (!isSwitching) handleClose(false);
     }
   }, [cleanup, facingMode, mode, toast, handleClose]);
 
@@ -222,7 +223,7 @@ export function MediaCaptureDialog({
             description: 'Camera was closed due to inactivity.',
             variant: 'default',
           });
-          handleClose();
+          handleClose(false);
       }
     } else {
       if (mode !== 'photo') {
@@ -237,7 +238,7 @@ export function MediaCaptureDialog({
                     description: 'Camera was closed due to inactivity.',
                     variant: 'default',
                 });
-                handleClose();
+                handleClose(false);
             }
         }, PHOTO_CAPTURE_TIMEOUT_SECONDS * 1000);
       }
@@ -405,7 +406,7 @@ export function MediaCaptureDialog({
             title: "Recording Error",
             description: "Could not start recording. Your browser might not support this feature."
         })
-        handleClose();
+        handleClose(false);
         return;
     }
     recordedChunksRef.current = [];
@@ -420,7 +421,7 @@ export function MediaCaptureDialog({
       // If no chunks were recorded (e.g., cancelled immediately), call back with null.
       if (recordedChunksRef.current.length === 0) {
         onCapture(null);
-        handleClose(true);
+        handleClose(true); // Treat as completed to close dialog without calling onCapture(null) again
         return;
       }
       
@@ -432,12 +433,12 @@ export function MediaCaptureDialog({
       reader.onloadend = () => {
         const base64Data = reader.result as string;
         onCapture(base64Data);
-        handleClose(true);
+        handleClose(true); // Treat as completed
       };
       
       reader.onerror = () => {
         onCapture(null);
-        handleClose(true);
+        handleClose(true); // Treat as completed
       }
 
       reader.readAsDataURL(blob);
@@ -491,7 +492,7 @@ export function MediaCaptureDialog({
   const hasStarted = (mode === 'video' && countdown < VIDEO_CAPTURE_DURATION_SECONDS) || (mode === 'voice' && countdown < VOICE_CAPTURE_DURATION_SECONDS);
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) handleClose(); }}>
+    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) handleClose(false); }}>
       <DialogContent className="max-w-3xl hud-border">
         <DialogHeader>
           <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">{title}</DialogTitle>
@@ -559,30 +560,25 @@ export function MediaCaptureDialog({
         <DialogFooter className="mt-4 flex-row justify-center">
             {mode === 'photo' && (
                 <div className="flex w-full justify-center gap-4">
-                    <Button variant="outline" onClick={() => handleClose()} className="w-32 h-12 text-lg">Cancel</Button>
+                    <Button variant="outline" onClick={() => handleClose(false)} className="w-32 h-12 text-lg">Cancel</Button>
                     <Button onClick={takePhoto} className="w-48 h-12 text-lg" disabled={!hasPermission}>Take Photo</Button>
                 </div>
             )}
-            {(mode === 'video') && !hideStopButton && (
+            {(mode === 'video') && (
                  <div className="flex w-full justify-center gap-4">
-                    <Button variant="outline" onClick={() => handleClose()} className="w-48 h-12 text-lg" disabled={!hasPermission}>
-                        Cancel Scan
+                    <Button variant="outline" onClick={() => handleClose(false)} className="w-48 h-12 text-lg" disabled={!hasPermission}>
+                        {hideStopButton ? 'Cancel Scan' : 'Cancel'}
                     </Button>
-                      <Button onClick={stopAndProcessRecording} disabled={!hasStarted || !hasPermission} className="w-48 h-12 text-lg">
-                        Stop & Save
-                      </Button>
-                </div>
-            )}
-             {(mode === 'video') && hideStopButton && (
-                 <div className="flex w-full justify-center gap-4">
-                    <Button variant="outline" onClick={() => handleClose()} className="w-48 h-12 text-lg" disabled={!hasPermission}>
-                        Cancel Scan
-                    </Button>
+                      {!hideStopButton && (
+                        <Button onClick={stopAndProcessRecording} disabled={!hasStarted || !hasPermission} className="w-48 h-12 text-lg">
+                           Stop & Save
+                        </Button>
+                      )}
                 </div>
             )}
             {(mode === 'voice') && (
                  <div className="flex w-full justify-center gap-4">
-                    <Button variant="outline" onClick={() => handleClose()} className="w-48 h-12 text-lg" disabled={!hasPermission}>
+                    <Button variant="outline" onClick={() => handleClose(false)} className="w-48 h-12 text-lg" disabled={!hasPermission}>
                         Cancel
                     </Button>
                      <Button onClick={stopAndProcessRecording} disabled={!hasStarted || !hasPermission} className="w-48 h-12 text-lg">
