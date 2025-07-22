@@ -86,9 +86,10 @@ const factExtractionFlow = ai.defineFlow(
       throw new Error("AI model failed to return structured facts.");
     }
     
-    // Ensure the original photo URIs are passed through, as the model might forget.
-    if (!output.photos && promptInput.photos) {
-        output.photos = promptInput.photos;
+    // Always overwrite the photos in the output with the original, valid data URIs from the input.
+    // This prevents the model from returning malformed or partial URIs.
+    if (promptInput.photos) {
+      output.photos = promptInput.photos;
     }
     
     console.log("Successfully extracted facts with model:", model);
