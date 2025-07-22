@@ -56,8 +56,8 @@ const finalReportPrompt = ai.definePrompt({
 
 **Key Photo for Environmental Analysis:**
 Here is the first photo the user provided. Use this image as the primary reference for defining the bounding boxes for 'highRiskZone' and 'safeZone'.
-{{#if facts.photoDataUris.0}}
-{{media url=facts.photoDataUris.0}}
+{{#if facts.photoDataUris.[0]}}
+{{media url=facts.photoDataUris.[0]}}
 {{/if}}
 
 Generate the JSON output according to the schema.
