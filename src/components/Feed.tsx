@@ -48,24 +48,24 @@ export function Feed({ dataItems, isExpanded, setIsExpanded }: FeedProps) {
   if (!isExpanded) {
      const latestItem = dataItems[0];
      return (
-        <div className="w-full bg-black/20 hud-border rounded-lg flex flex-col">
-             <div className="p-4">
+        <div className="w-full bg-black/20 hud-border rounded-lg flex flex-col min-h-[96px]">
+             <div className="p-4 flex-1">
                  {latestItem && (
-                   <div key={latestItem.id} className="flex items-start gap-3 text-primary/80 bg-primary/10 border-l-2 border-primary pl-3 pr-2 py-2 rounded-r-md">
+                   <div key={latestItem.id} className="flex items-center gap-3 text-primary/80 bg-primary/10 border-l-2 border-primary pl-3 pr-2 py-2 rounded-r-md">
                          {renderIcon(latestItem.type)}
                          <div className="flex-grow min-w-0">
                             {latestItem.type === 'hint' ? (
                                 <p
-                                    className="text-sm font-mono flex-grow"
-                                    dangerouslySetInnerHTML={{ __html: latestItem.content }}
+                                    className="text-sm font-mono truncate"
+                                    dangerouslySetInnerHTML={{ __html: latestItem.content.replace(/<br\/>/g, ' ') }}
                                 />
                             ) : (
-                                <p className="text-sm font-mono truncate flex-grow">
+                                <p className="text-sm font-mono truncate">
                                     {latestItem.name || `${latestItem.type.charAt(0).toUpperCase() + latestItem.type.slice(1)} Entry`}
                                 </p>
                             )}
                          </div>
-                          <span className="text-xs font-mono text-primary/60 flex-shrink-0 ml-auto self-start">
+                          <span className="text-xs font-mono text-primary/60 flex-shrink-0 ml-auto self-center whitespace-nowrap">
                              {formatDate(latestItem.timestamp)}
                          </span>
                        </div>
@@ -148,5 +148,3 @@ export function Feed({ dataItems, isExpanded, setIsExpanded }: FeedProps) {
     </div>
   );
 }
-
-    

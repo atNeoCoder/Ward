@@ -208,10 +208,11 @@ export default function Home() {
             setIsExpanded={setIsFeedExpanded}
           />
         </div>
-
+        
         <div className={cn(
             "flex flex-col transition-all duration-500 min-h-0",
-            !isFeedExpanded || activeFlow === 'analysis' ? "flex-1" : "flex-shrink-0"
+            !isFeedExpanded ? "flex-1" : "h-0",
+            activeFlow === 'analysis' && "flex-1"
         )}>
            <div className={cn(
             "h-full flex flex-col overflow-y-auto",
