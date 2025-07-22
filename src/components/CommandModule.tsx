@@ -36,10 +36,10 @@ export function CommandModule({
         >
           <AlertTriangle className="h-8 w-8 mx-auto text-destructive text-glow-destructive" />
           <h2 className="font-headline text-xl md:text-2xl font-bold mt-4 text-destructive text-glow-destructive">
-            SOS SCAN
+            SEND SOS SIGNAL
           </h2>
           <p className="text-xs text-destructive text-glow-destructive mt-2">
-            IMMEDIATE THREAT AND RESOURCE SCAN
+            IMMEDIATE EMERGENCY PROTOCOL
           </p>
         </button>
 
@@ -77,7 +77,7 @@ export function CommandModule({
         >
             <AlertTriangle className="h-6 w-6 text-destructive text-glow-destructive" />
             <h2 className="font-headline text-lg md:text-xl font-bold ml-3 text-destructive text-glow-destructive">
-                SOS SCAN
+                SEND SOS
             </h2>
         </button>
 

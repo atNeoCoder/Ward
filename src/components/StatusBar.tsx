@@ -23,6 +23,7 @@ import { Label } from './ui/label';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { generateQuote, type QuoteOutput } from '@/ai/flows/generate-quote';
 import { useToast } from '@/hooks/use-toast';
+import { ScrollArea } from './ui/scroll-area';
 
 
 interface StatusBarProps {
@@ -197,7 +198,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                         <Settings />
                     </Button>
                 </DialogTrigger>
-                <DialogContent className="hud-border max-w-md">
+                <DialogContent className="hud-border max-w-md max-h-[90vh] flex flex-col">
                     <DialogHeader>
                         <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">System Settings</DialogTitle>
                         <DialogDescription>
@@ -205,128 +206,133 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                         </DialogDescription>
                     </DialogHeader>
                     
-                    <div className="space-y-4 py-4">
-                        <div className="space-y-3">
-                           <h3 className="text-lg font-headline text-accent">AI Model Selection</h3>
-                            <RadioGroup
-                                value={isOnline ? 'online' : 'offline'}
-                                onValueChange={(value) => setIsOnline(value === 'online')}
-                                className="space-y-2"
-                            >
-                                <Label htmlFor="online-mode" className="flex items-start gap-4 space-y-1 bg-input p-3 rounded-md cursor-pointer has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:ring-1 has-[[data-state=checked]]:ring-primary border border-transparent">
-                                    <RadioGroupItem value="online" id="online-mode" className="mt-1"/>
-                                    <div className="grid gap-1.5 leading-none">
-                                        <span className="font-semibold text-primary flex items-center gap-2">
-                                            <Wifi className="h-4 w-4" /> Online Mode (Gemini)
-                                        </span>
-                                        <span className="text-xs text-muted-foreground">
-                                            Uses the latest Gemini model via API for the highest quality analysis. Requires an internet connection.
-                                        </span>
-                                    </div>
-                                </Label>
-                                <Label htmlFor="offline-mode" className="flex items-start gap-4 space-y-1 bg-input p-3 rounded-md cursor-pointer has-[[data-state=checked]]:border-destructive has-[[data-state=checked]]:ring-1 has-[[data-state=checked]]:ring-destructive border border-transparent">
-                                    <RadioGroupItem value="offline" id="offline-mode" className="mt-1"/>
-                                    <div className="grid gap-1.5 leading-none">
-                                         <span className="font-semibold text-destructive flex items-center gap-2">
-                                            <WifiOff className="h-4 w-4" /> Offline Mode (Gemma)
-                                        </span>
-                                        <span className="text-xs text-muted-foreground">
-                                            Uses the onboard Gemma model for analysis without an internet connection. Ensures functionality anywhere.
-                                        </span>
-                                    </div>
-                                </Label>
-                            </RadioGroup>
-                        </div>
-
-                        <div className="space-y-2 pt-4 border-t border-border">
-                           <h3 className="text-lg font-headline text-accent">Trusted Contacts ({trustedContacts.length}/5)</h3>
-                            <div className="space-y-2 max-h-48 overflow-y-auto pr-2">
-                                {trustedContacts.length > 0 ? trustedContacts.map(contact => (
-                                    <div key={contact.id} className="flex items-center justify-between bg-input p-2 rounded-md">
-                                        <div className="flex items-center gap-2">
-                                          <User className="h-5 w-5 text-muted-foreground" />
-                                          <div>
-                                            <p className="font-semibold text-sm">{contact.name}</p>
-                                            <p className="text-xs text-muted-foreground">{contact.contact}</p>
-                                          </div>
+                    <ScrollArea className="flex-1 -mr-6 pr-6">
+                        <div className="space-y-4 py-4">
+                            <div className="space-y-3">
+                               <h3 className="text-lg font-headline text-accent">AI Model Selection</h3>
+                                <RadioGroup
+                                    value={isOnline ? 'online' : 'offline'}
+                                    onValueChange={(value) => setIsOnline(value === 'online')}
+                                    className="space-y-2"
+                                >
+                                    <Label htmlFor="online-mode" className="flex items-start gap-4 space-y-1 bg-input p-3 rounded-md cursor-pointer has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:ring-1 has-[[data-state=checked]]:ring-primary border border-transparent">
+                                        <RadioGroupItem value="online" id="online-mode" className="mt-1"/>
+                                        <div className="grid gap-1.5 leading-none">
+                                            <span className="font-semibold text-primary flex items-center gap-2">
+                                                <Wifi className="h-4 w-4" /> Online Mode (Gemini)
+                                            </span>
+                                            <span className="text-xs text-muted-foreground">
+                                                Uses the latest Gemini model via API for the highest quality analysis. Requires an internet connection.
+                                            </span>
                                         </div>
-                                        <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive">
-                                                    <Trash2 className="h-4 w-4" />
-                                                </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                                <AlertDialogHeader>
-                                                    <AlertDialogTitle>Delete Trusted Contact?</AlertDialogTitle>
-                                                    <AlertDialogDescription>
-                                                        Are you sure you want to remove <span className="font-bold">{contact.name}</span> from your trusted contacts? This action cannot be undone.
-                                                    </AlertDialogDescription>
-                                                </AlertDialogHeader>
-                                                <AlertDialogFooter>
-                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => removeContact(contact.id)}>Delete</AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
-                                    </div>
-                                )) : <p className="text-sm text-muted-foreground text-center py-2">No contacts added.</p>}
+                                    </Label>
+                                    <Label htmlFor="offline-mode" className="flex items-start gap-4 space-y-1 bg-input p-3 rounded-md cursor-pointer has-[[data-state=checked]]:border-destructive has-[[data-state=checked]]:ring-1 has-[[data-state=checked]]:ring-destructive border border-transparent">
+                                        <RadioGroupItem value="offline" id="offline-mode" className="mt-1"/>
+                                        <div className="grid gap-1.5 leading-none">
+                                             <span className="font-semibold text-destructive flex items-center gap-2">
+                                                <WifiOff className="h-4 w-4" /> Offline Mode (Gemma)
+                                            </span>
+                                            <span className="text-xs text-muted-foreground">
+                                                Uses the onboard Gemma model for analysis without an internet connection. Ensures functionality anywhere.
+                                            </span>
+                                        </div>
+                                    </Label>
+                                </RadioGroup>
                             </div>
 
-                             <Dialog open={isAddContactOpen} onOpenChange={setIsAddContactOpen}>
-                                <DialogTrigger asChild>
-                                    <Button variant="default" className="w-full" disabled={trustedContacts.length >= 5}>
-                                        <UserPlus className="mr-2" /> Add Trusted Contact
-                                    </Button>
-                                </DialogTrigger>
-                                <DialogContent className="hud-border">
-                                    <DialogHeader>
-                                        <DialogTitle className="font-headline text-xl text-primary">Add New Contact</DialogTitle>
-                                    </DialogHeader>
-                                    <div className="grid gap-4 py-4">
-                                        <div className="grid grid-cols-4 items-center gap-4">
-                                            <Label htmlFor="name" className="text-right">Name</Label>
-                                            <Input id="name" value={newContactName} onChange={(e) => setNewContactName(e.target.value)} className="col-span-3" />
+                            <div className="space-y-2 pt-4 border-t border-border">
+                               <h3 className="text-lg font-headline text-accent">Trusted Contacts ({trustedContacts.length}/5)</h3>
+                                <div className="space-y-2 max-h-48 overflow-y-auto pr-2">
+                                    {trustedContacts.length > 0 ? trustedContacts.map(contact => (
+                                        <div key={contact.id} className="flex items-center justify-between bg-input p-2 rounded-md">
+                                            <div className="flex items-center gap-2">
+                                              <User className="h-5 w-5 text-muted-foreground" />
+                                              <div>
+                                                <p className="font-semibold text-sm">{contact.name}</p>
+                                                <p className="text-xs text-muted-foreground">{contact.contact}</p>
+                                              </div>
+                                            </div>
+                                            <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive">
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </Button>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                        <AlertDialogTitle>Delete Trusted Contact?</AlertDialogTitle>
+                                                        <AlertDialogDescription>
+                                                            Are you sure you want to remove <span className="font-bold">{contact.name}</span> from your trusted contacts? This action cannot be undone.
+                                                        </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={() => removeContact(contact.id)}>Delete</AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
                                         </div>
-                                        <div className="grid grid-cols-4 items-center gap-4">
-                                            <Label htmlFor="contact" className="text-right">Contact Info</Label>
-                                            <Input id="contact" value={newContactInfo} onChange={(e) => setNewContactInfo(e.target.value)} placeholder="e.g. Telegram @username" className="col-span-3" />
-                                        </div>
-                                    </div>
-                                    <DialogFooter>
-                                        <Button variant="outline" onClick={() => setIsAddContactOpen(false)}>Cancel</Button>
-                                        <Button onClick={handleAddContact}>Add Contact</Button>
-                                    </DialogFooter>
-                                </DialogContent>
-                            </Dialog>
-                        </div>
-                        <div className="space-y-2 pt-4 border-t border-border">
-                            <h3 className="font-headline text-lg text-destructive">Danger Zone</h3>
-                            <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                    <Button variant="destructive" className="w-full">
-                                        <Trash2 className="mr-2 h-4 w-4"/> Reset Application Data
-                                    </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent className="hud-border border-destructive">
-                                <AlertDialogHeader>
-                                    <AlertDialogTitle className="font-headline text-2xl text-destructive text-glow-destructive">Confirm Application Reset</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                    This action is irreversible and will permanently delete all recorded data and reset the application to its initial state. Only proceed if you are starting a new scenario.
-                                    </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                    <AlertDialogAction onClick={onReset} className="bg-destructive hover:bg-destructive/90">
-                                        Confirm Reset
-                                    </AlertDialogAction>
-                                </AlertDialogFooter>
-                                </AlertDialogContent>
-                            </AlertDialog>
-                        </div>
-                    </div>
+                                    )) : <p className="text-sm text-muted-foreground text-center py-2">No contacts added.</p>}
+                                </div>
 
-                    <DialogFooter>
+                                 <Dialog open={isAddContactOpen} onOpenChange={setIsAddContactOpen}>
+                                    <DialogTrigger asChild>
+                                        <Button variant="default" className="w-full" disabled={trustedContacts.length >= 5}>
+                                            <UserPlus className="mr-2" /> Add Trusted Contact
+                                        </Button>
+                                    </DialogTrigger>
+                                    <DialogContent className="hud-border">
+                                        <DialogHeader>
+                                            <DialogTitle className="font-headline text-xl text-primary">Add New Contact</DialogTitle>
+                                        </DialogHeader>
+                                        <div className="grid gap-4 py-4">
+                                            <div className="grid grid-cols-4 items-center gap-4">
+                                                <Label htmlFor="name" className="text-right">Name</Label>
+                                                <Input id="name" value={newContactName} onChange={(e) => setNewContactName(e.target.value)} className="col-span-3" />
+                                            </div>
+                                            <div className="grid grid-cols-4 items-center gap-4">
+                                                <Label htmlFor="contact" className="text-right">Contact Info</Label>
+                                                <Input id="contact" value={newContactInfo} onChange={(e) => setNewContactInfo(e.target.value)} placeholder="e.g. Telegram @username" className="col-span-3" />
+                                            </div>
+                                        </div>
+                                        <DialogFooter>
+                                            <Button variant="outline" onClick={() => setIsAddContactOpen(false)}>Cancel</Button>
+                                            <Button onClick={handleAddContact}>Add Contact</Button>
+                                        </DialogFooter>
+                                    </DialogContent>
+                                </Dialog>
+                            </div>
+                            <div className="space-y-2 pt-4 border-t border-border">
+                                <h3 className="font-headline text-lg text-destructive">Danger Zone</h3>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                       <Button
+                                            variant="link"
+                                            className="text-destructive p-0 h-auto justify-start hover:text-destructive/80"
+                                        >
+                                            Reset Application Data
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent className="hud-border border-destructive">
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle className="font-headline text-2xl text-destructive text-glow-destructive">Confirm Application Reset</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                        This action is irreversible and will permanently delete all recorded data and reset the application to its initial state. Only proceed if you are starting a new scenario.
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction onClick={onReset} className="bg-destructive hover:bg-destructive/90">
+                                            Confirm Reset
+                                        </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                            </div>
+                        </div>
+                    </ScrollArea>
+
+                    <DialogFooter className="flex-shrink-0 pt-4 border-t border-border">
                         <DialogClose asChild>
                             <Button>Close</Button>
                         </DialogClose>
