@@ -17,7 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from './ui/dialog';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
@@ -219,7 +219,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                         <div className="p-4 rounded-lg bg-input/80 border border-border">
                             <h3 className="font-headline text-accent text-lg flex items-center gap-2 mb-2">
                                 <Image src="/Unseen_engine.svg" alt="Unseen Logo" width={16} height={16} data-ai-hint="logo" />
-                                <span className="font-bold">Powered by UNSEEN ENGINE</span>
+                                <span className="font-bold">UNSEEN ENGINE</span>
                             </h3>
                              <p className="text-xs text-muted-foreground">
                                Mission-critical computer vision solutions.
@@ -328,11 +328,11 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                                 </div>
                                 </ScrollArea>
                                 <Dialog open={isAddContactOpen} onOpenChange={setIsAddContactOpen}>
-                                    <DropdownMenuTrigger asChild>
+                                    <DialogTrigger asChild>
                                         <Button variant="default" className="w-full" disabled={trustedContacts.length >= 5}>
                                             <UserPlus className="mr-2" /> Add Trusted Contact
                                         </Button>
-                                    </DropdownMenuTrigger>
+                                    </DialogTrigger>
                                     <DialogContent className="hud-border">
                                         <DialogHeader>
                                             <DialogTitle className="font-headline text-xl text-primary">Add New Contact</DialogTitle>
@@ -394,4 +394,5 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
     </>
   );
 }
+
 
