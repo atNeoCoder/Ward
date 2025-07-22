@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -7,16 +8,15 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+import { SurvivalReportInputSchema, ExtractedFactsSchema } from '@/ai/schemas';
 import type { SurvivalReportInput, ExtractedFacts } from '@/ai/schemas';
-import { ExtractedFactsSchema } from '@/ai/schemas';
 
 
 const AI_MODEL = 'googleai/gemini-1.5-flash-latest';
 
-
 const factExtractionPrompt = ai.definePrompt({
   name: 'factExtractionPrompt',
-  input: { schema: z.custom<SurvivalReportInput>() },
+  input: { schema: SurvivalReportInputSchema },
   output: { schema: ExtractedFactsSchema },
   config: {
     safetySettings: [
@@ -58,7 +58,7 @@ Text Descriptions (in chronological order):
 {{/each}}
 {{/if}}
 
-Based *only* on the data provided, extract the facts and format them according to the JSON schema. If a piece of information is not present, omit the field. For numerical estimations (like water or food), provide a reasonable estimate if possible, otherwise omit the field. For battery, only estimate if a phone screen is clearly visible or the user mentions it.`,
+Based *only* on the data provided, extract the facts and format them according to the JSON schema. Crucially, also populate the 'photoDataUris' field in your output with the same URIs provided in the input, so the final report knows which photos were used. If a piece of information is not present, omit the field. For numerical estimations (like water or food), provide a reasonable estimate if possible, otherwise omit the field. For battery, only estimate if a phone screen is clearly visible or the user mentions it.`,
 });
 
 /**
@@ -78,7 +78,12 @@ export async function extractFactsFromData(input: SurvivalReportInput): Promise<
       throw new Error("AI model failed to return structured facts.");
     }
     
-    console.log("Successfully extracted facts:", output);
+    // Ensure the original photo URIs are passed through, as the model might forget.
+    if (!output.photoDataUris && input.photoDataUris) {
+        output.photoDataUris = input.photoDataUris;
+    }
+    
+    console.log("Successfully extracted facts:", JSON.stringify(output, null, 2));
     return output;
   } catch (error: any) {
     console.error("Error during fact extraction flow:", error.message);

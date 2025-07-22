@@ -2,50 +2,42 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import type { SurvivalReportInput, SurvivalReportOutput } from '@/ai/schemas';
-import { generateSurvivalReport } from '@/ai/flows/generate-survival-report';
-import { sendDistressSignal } from '@/services/rescue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Video, Trash2, AlertTriangle, Wifi, Music, Siren, Eye } from 'lucide-react';
+import { Camera, FileText, Loader2, Mic, Upload, Video, Trash2, Siren, BotMessageSquare } from 'lucide-react';
 import type { DataItem } from './Feed';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
-import Image from 'next/image';
 import { MediaCaptureDialog } from './MediaCaptureDialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
-import { ScrollArea } from './ui/scroll-area';
-import { Alert, AlertDescription as AlertDesc, AlertTitle as AlertTitleUi } from './ui/alert';
-
+import { AnalysisPipeline } from './AnalysisPipeline';
 
 interface AnalysisFlowProps {
-  dataItems: DataItem[];
-  addDataItem: (item: Omit<DataItem, 'id', 'timestamp'>) => DataItem;
+  allDataItems: DataItem[];
+  addDataItem: (item: Omit<DataItem, 'id' | 'timestamp'>) => Promise<DataItem>;
   deleteDataItem: (id: string) => void;
   isOnline: boolean;
   setLoading: (isLoading: boolean) => void;
-  isLoading: boolean;
-  viewingItem: DataItem | null;
-  onViewItem: (item: DataItem | null) => void;
+  onAnalysisComplete: (newItem: DataItem) => void;
 }
 
 export function AnalysisFlow({ 
-  dataItems, 
+  allDataItems, 
   addDataItem, 
   deleteDataItem, 
   isOnline, 
   setLoading, 
-  isLoading,
-  viewingItem,
-  onViewItem,
+  onAnalysisComplete 
 }: AnalysisFlowProps) {
   const [currentText, setCurrentText] = useState('');
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isVideoOpen, setIsVideoOpen] = useState(false);
   const [isMicOpen, setIsMicOpen] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const collectedDataForDisplay = allDataItems.filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type));
 
   const handleAddItem = (type: DataItem['type'], content: string, name?: string) => {
     if (type === 'text' && !content.trim()) return;
@@ -92,142 +84,22 @@ export function AnalysisFlow({
     }
   };
 
-  const handleSendArtifact = async (item: DataItem) => {
-    setLoading(true);
-    let textDescription: string | undefined = undefined;
-
-    if (item.type === 'text') {
-        textDescription = item.content;
-    } else if (item.type === 'result') {
-        const result = item.resultData as SurvivalReportOutput;
-        textDescription = `SURVIVAL ANALYSIS REPORT:\n\nResource Forecasts:\n${result.resourceForecasts}\n\nEnvironmental Risks:\n${result.environmentalRiskAssessments}\n\nRecommendations:\n${result.survivalRecommendations}`;
-        if (result.distressSignalBroadcasted) {
-          textDescription += `\n\nDistress Signal Status: ${result.distressSignalBroadcasted}`;
-        }
-    }
-
-
-    try {
-      const input = {
-        photoDataUri: item.type === 'photo' ? item.content : undefined,
-        videoDataUri: item.type === 'video' ? item.content : undefined,
-        voiceDataUri: item.type === 'voice' ? item.content : undefined,
-        textDescription: textDescription,
-      };
-
-      const rescueResponse = await sendDistressSignal(input);
-      const rescueDataItem: Omit<DataItem, 'id', 'timestamp'> = {
-        type: 'hint',
-        content: `<span class="text-destructive font-semibold">MANUAL DISTRESS SIGNAL SENT</span>. Artifact "${item.name || item.content}" sent. Confirmation: ${rescueResponse.confirmationId}.`,
-        name: 'Distress Signal Confirmation'
-      };
-      addDataItem(rescueDataItem);
-       toast({
-        title: 'Artifact Sent',
-        description: 'The selected data has been sent to rescue services.',
-      });
-
-    } catch (error) {
-      console.error('Failed to send artifact:', error);
-      toast({
-        title: 'Send Failed',
-        description: 'Could not send the artifact. Please check your connection.',
-        variant: 'destructive',
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleAnalyze = async () => {
-    const collectedData = dataItems
-      .filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type))
-      .sort((a, b) => a.timestamp - b.timestamp); 
-
-    if (collectedData.length === 0) {
-      toast({
-        title: 'No Data',
-        description: 'Please add at least one piece of information to analyze.',
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    setLoading(true);
-
-    const input: SurvivalReportInput = {
-      photoDataUris: collectedData.filter(d => d.type === 'photo').map(d => d.content),
-      videoDataUris: collectedData.filter(d => d.type === 'video').map(d => d.content),
-      voiceMemos: collectedData.filter(d => d.type === 'voice').map(d => "User provided a voice memo."),
-      textDescriptions: collectedData.filter(d => d.type === 'text').map(d => d.content),
-    };
-
-    try {
-      const analysisResult = await generateSurvivalReport(input, isOnline);
-      const resultItem: Omit<DataItem, 'id', 'timestamp'> = {
-        type: 'result',
-        content: 'Survival Analysis Complete',
-        name: `Analysis Report - ${new Date().toLocaleString()}`,
-        resultData: analysisResult,
-      };
-      const newItem = addDataItem(resultItem);
-      onViewItem(newItem); // Automatically view the new analysis
-    } catch (error: any) {
-      console.error('Analysis failed:', error);
-      const errorMessage = error.message || 'An unknown error occurred.';
-
-      const failureItem: Omit<DataItem, 'id', 'timestamp'> = {
-        type: 'hint',
-        content: '<span class="text-destructive font-semibold">ANALYSIS FAILED</span>. All AI models were unreachable. The collected data has been saved. You can try again later.',
-        name: 'Analysis Failure'
-      };
-      addDataItem(failureItem);
-      
-      toast({
-        title: 'Analysis Failed',
-        description: 'Could not generate survival report. Both primary and fallback AI models were unreachable. Please check your connection or try again later.',
-        variant: 'destructive',
-      });
-
-    } finally {
-        setLoading(false);
-    }
-  };
-  
-  const analysisResultsForDisplay = dataItems.filter(item => item.type === 'result');
-  const collectedDataForDisplay = dataItems.filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type));
-
-  const renderResultViewerContent = (item: DataItem) => {
-    const result = item.resultData as SurvivalReportOutput;
+  if (isAnalyzing) {
     return (
-        <ScrollArea className="h-full max-h-[70vh] p-4 bg-input rounded-md">
-            <div className="space-y-6 text-foreground/90">
-                {result.distressSignalBroadcasted && (
-                    <Alert variant="destructive" className="border-destructive/80 bg-destructive/10">
-                        <AlertTriangle className="h-5 w-5" />
-                        <AlertTitleUi className="font-headline text-lg text-destructive text-glow-destructive">Local Distress Beacon Status</AlertTitleUi>
-                        <AlertDesc className="text-destructive/80">
-                            {result.distressSignalBroadcasted}
-                        </AlertDesc>
-                    </Alert>
-                )}
-                <div>
-                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Resource Forecasts</h3>
-                    <p className="whitespace-pre-wrap">{result.resourceForecasts}</p>
-                </div>
-                <div>
-                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Environmental Risk Assessments</h3>
-                    <p className="whitespace-pre-wrap">{result.environmentalRiskAssessments}</p>
-                </div>
-                <div>
-                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Survival Recommendations</h3>
-                    <p className="whitespace-pre-wrap">{result.survivalRecommendations}</p>
-                </div>
-            </div>
-        </ScrollArea>
+      <AnalysisPipeline 
+        collectedData={collectedDataForDisplay}
+        isOnline={isOnline}
+        setLoading={setLoading}
+        onComplete={(newItem) => {
+            setIsAnalyzing(false);
+            if (newItem) {
+                onAnalysisComplete(newItem);
+            }
+        }}
+        addDataItem={addDataItem}
+      />
     )
   }
-
 
   return (
     <div className="flex flex-col h-full overflow-hidden animate-in fade-in">
@@ -312,33 +184,6 @@ export function AnalysisFlow({
           </Card>
         </div>
         
-        <Dialog open={!!viewingItem} onOpenChange={(isOpen) => !isOpen && onViewItem(null)}>
-          <DialogContent className="max-w-4xl w-full hud-border">
-            <DialogHeader>
-              <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">{viewingItem?.name || 'Artifact Viewer'}</DialogTitle>
-               {viewingItem?.type === 'result' && <DialogDescription>This is a generated survival report.</DialogDescription>}
-            </DialogHeader>
-            <div className="mt-4 max-h-[80vh] overflow-auto">
-              {viewingItem?.type === 'photo' && viewingItem.content && (
-                <Image src={viewingItem.content} alt={viewingItem.name || 'Photo'} width={1920} height={1080} className="rounded-md w-full h-auto object-contain" />
-              )}
-              {viewingItem?.type === 'video' && viewingItem.content && (
-                <video src={viewingItem.content} controls autoPlay className="w-full rounded-md" />
-              )}
-              {viewingItem?.type === 'voice' && viewingItem.content && (
-                  <audio src={viewingItem.content} controls autoPlay className="w-full" />
-              )}
-               {viewingItem?.type === 'text' && viewingItem.content && (
-                <ScrollArea className="h-full max-h-[70vh] p-4 bg-input rounded-md">
-                   <p className="text-foreground/90 whitespace-pre-wrap">{viewingItem.content}</p>
-                </ScrollArea>
-              )}
-               {viewingItem?.type === 'result' && viewingItem && renderResultViewerContent(viewingItem)}
-            </div>
-          </DialogContent>
-        </Dialog>
-
-
         <Card className="bg-transparent hud-border">
           <CardHeader>
             <CardTitle className="font-headline text-xl text-primary text-glow-primary">Collected Data</CardTitle>
@@ -349,15 +194,11 @@ export function AnalysisFlow({
               <ul className="space-y-3 max-h-60 overflow-y-auto pr-2">
                 {collectedDataForDisplay.map((item) => (
                   <li key={item.id} className="flex items-center gap-3 bg-input/70 p-2 rounded-md group">
-                    <button
-                      className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer hover:opacity-80 transition-opacity"
-                      onClick={() => onViewItem(item)}
-                      aria-label={`View ${item.name || item.type}`}
-                    >
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
                       <div className="flex-shrink-0 h-12 w-16 bg-black rounded-sm flex items-center justify-center">
-                        {item.type === 'photo' && <Image src={item.content} alt={item.name || 'Photo preview'} width={64} height={48} className="object-cover h-12 w-16 rounded-sm" />}
+                        {item.type === 'photo' && <img src={item.content} alt={item.name || 'Photo preview'} className="object-cover h-12 w-16 rounded-sm" />}
                         {item.type === 'video' && <Video className="h-6 w-6 text-accent" />}
-                        {item.type === 'voice' && <Music className="h-6 w-6 text-accent" />}
+                        {item.type === 'voice' && <Mic className="h-6 w-6 text-accent" />}
                         {item.type === 'text' && <FileText className="h-6 w-6 text-accent" />}
                       </div>
                       <div className="flex-1 min-w-0 text-left">
@@ -365,64 +206,34 @@ export function AnalysisFlow({
                         {item.type === 'text' && <p className="text-xs text-muted-foreground truncate">{item.content}</p>}
                         {item.type !== 'text' && <p className="text-xs text-muted-foreground truncate">{item.type.charAt(0).toUpperCase() + item.type.slice(1)} Data</p>}
                       </div>
-                    </button>
-                    <div className="flex items-center">
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                              aria-label={`Send ${item.name || 'item'} to rescue`}
-                            >
-                              <Siren className="h-4 w-4" />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Send Artifact to Rescue?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                This will send the artifact to emergency services as critical evidence.
-                                Are you sure you want to send: <br/>
-                                <span className="font-semibold italic mt-2 block">"{item.name || item.type}"</span>
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction onClick={() => handleSendArtifact(item)}>
-                                Send to Rescue
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                              aria-label={`Delete ${item.name || 'item'}`}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                This action cannot be undone. This will permanently delete the item: <br/>
-                                <span className="font-semibold italic mt-2 block">"{item.name || item.type}"</span>
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction onClick={() => deleteDataItem(item.id)}>
-                                Continue
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
                     </div>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                          aria-label={`Delete ${item.name || 'item'}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This action cannot be undone. This will permanently delete the item: <br/>
+                            <span className="font-semibold italic mt-2 block">"{item.name || item.type}"</span>
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => deleteDataItem(item.id)}>
+                            Continue
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                   </li>
                 ))}
               </ul>
@@ -433,98 +244,10 @@ export function AnalysisFlow({
         </Card>
 
         <div className="pt-4">
-            <Button onClick={handleAnalyze} size="lg" className="w-full font-headline text-xl" disabled={collectedDataForDisplay.length === 0 || isLoading}>
-            {isLoading ? <Loader2 className="animate-spin" /> : 'Analyze Collected Data'}
+            <Button onClick={() => setIsAnalyzing(true)} size="lg" className="w-full font-headline text-xl" disabled={collectedDataForDisplay.length === 0}>
+                Analyze Collected Data
             </Button>
         </div>
-        
-        {analysisResultsForDisplay.length > 0 && (
-           <Card className="bg-transparent hud-border mt-4">
-              <CardHeader>
-                <CardTitle className="font-headline text-xl text-primary text-glow-primary">Analysis Results</CardTitle>
-                <CardDescription>{analysisResultsForDisplay.length} report(s) available.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-3 max-h-60 overflow-y-auto pr-2">
-                  {analysisResultsForDisplay.map((item) => (
-                    <li key={item.id} className="flex items-center gap-3 bg-input/70 p-2 rounded-md group">
-                      <button
-                        className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer hover:opacity-80 transition-opacity"
-                        onClick={() => onViewItem(item)}
-                        aria-label={`View ${item.name || item.type}`}
-                      >
-                        <div className="flex-shrink-0 h-12 w-16 bg-black rounded-sm flex items-center justify-center">
-                          <BotMessageSquare className="h-6 w-6 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0 text-left">
-                          <p className="truncate font-semibold text-sm">{item.name || 'Analysis Report'}</p>
-                          <p className="text-xs text-muted-foreground truncate">{item.content}</p>
-                        </div>
-                      </button>
-                      <div className="flex items-center">
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                                aria-label={`Send ${item.name || 'report'} to rescue`}
-                              >
-                                <Siren className="h-4 w-4" />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Send Report to Rescue?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  This will send the full analysis report to emergency services.
-                                  Are you sure you want to send: <br/>
-                                  <span className="font-semibold italic mt-2 block">"{item.name || 'Analysis Report'}"</span>
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleSendArtifact(item)}>
-                                  Send to Rescue
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                                aria-label={`Delete ${item.name || 'report'}`}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  This action cannot be undone. This will permanently delete the report: <br/>
-                                  <span className="font-semibold italic mt-2 block">"{item.name || 'Analysis Report'}"</span>
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => deleteDataItem(item.id)}>
-                                  Continue
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-        )}
-
       </div>
     </div>
   );

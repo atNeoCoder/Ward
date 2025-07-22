@@ -3,7 +3,7 @@
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Info, ChevronsDown, ChevronsUp, BotMessageSquare, FileText, Video, Camera, Music } from 'lucide-react';
+import { Info, ChevronsDown, ChevronsUp, BotMessageSquare, FileText, Video, Camera, Music, Eye } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
 
 export type DataItem = {
@@ -19,6 +19,7 @@ interface FeedProps {
   dataItems: DataItem[];
   isExpanded: boolean;
   setIsExpanded: React.Dispatch<React.SetStateAction<boolean>>;
+  onViewItem: (item: DataItem) => void;
 }
 
 const renderIcon = (type: DataItem['type']) => {
@@ -42,7 +43,7 @@ const formatDate = (timestamp: number) => {
 }
 
 
-export function Feed({ dataItems, isExpanded, setIsExpanded }: FeedProps) {
+export function Feed({ dataItems, isExpanded, setIsExpanded, onViewItem }: FeedProps) {
   const hasContent = dataItems.length > 0;
   const hasMoreThanOneItem = dataItems.length > 1;
 
@@ -127,9 +128,19 @@ export function Feed({ dataItems, isExpanded, setIsExpanded }: FeedProps) {
               return (
                  <div key={item.id} className={cn(baseItemClass, isLatest ? latestItemClass : oldItemClass)}>
                      {renderIcon(item.type)}
-                     <p className="font-mono truncate flex-grow">
-                      {item.type === 'result' ? item.content : item.name || `${item.type.charAt(0).toUpperCase() + item.type.slice(1)} Entry`}
-                     </p>
+                     <div className="font-mono truncate flex-grow">
+                      <p>{item.type === 'result' ? item.content : item.name || `${item.type.charAt(0).toUpperCase() + item.type.slice(1)} Entry`}</p>
+                      {item.type === 'result' && (
+                        <Button 
+                            variant="link" 
+                            size="sm" 
+                            className="p-0 h-auto text-xs text-accent"
+                            onClick={() => onViewItem(item)}
+                        >
+                            <Eye className="mr-1 h-3 w-3" /> View Dashboard
+                        </Button>
+                      )}
+                     </div>
                      <span className="text-xs font-mono flex-shrink-0 ml-auto">
                         {formatDate(item.timestamp)}
                      </span>

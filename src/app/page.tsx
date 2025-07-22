@@ -12,6 +12,8 @@ import { Loader2, LocateOff } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { IncomingTransmissionDialog } from '@/components/IncomingTransmissionDialog';
 import { db } from '@/services/db';
+import { SurvivalDashboard } from '@/components/SurvivalDashboard';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
 
 const RESCUE_MESSAGES = [
@@ -110,22 +112,14 @@ export default function Home() {
       console.error("Failed to add item to DB:", error);
       toast({ variant: 'destructive', title: 'Save Failed', description: 'Could not save the new item.' });
     }
-
-    setDataItems(prevItems => {
-      const initialHintIndex = prevItems.findIndex(i => i.id.startsWith('hint-'));
-      if (initialHintIndex !== -1) {
-        const otherItems = [...prevItems];
-        if (prevItems.length === 1) {
-           return [newItem, prevItems[0]]
-        }
-         const hint = otherItems.splice(initialHintIndex, 1);
-         return [newItem, ...otherItems, ...hint];
-      }
-      return [newItem, ...prevItems];
-    });
+    
+    // This is a new item, so it should always be at the top.
+    // The feed component already expects data to be sorted, so we just prepend.
+    setDataItems(prevItems => [newItem, ...prevItems]);
 
     return newItem; // Return the newly created item
   }, [toast]);
+
 
   const handleViewItem = useCallback((item: DataItem | null) => {
     if (item && ['photo', 'video', 'text', 'voice', 'result'].includes(item.type)) {
@@ -134,7 +128,7 @@ export default function Home() {
       setViewingItem(null);
     }
   }, []);
-
+  
   // Effect for rescue messages simulation
   useEffect(() => {
     const interval = setInterval(() => {
@@ -157,7 +151,7 @@ export default function Home() {
       // Show dialog
       setTransmission({ title, message: content });
 
-    }, 60000); // 60 seconds for testing, can be changed to 5-10 minutes
+    }, 120000); // 2 minutes
 
     return () => clearInterval(interval);
   }, [addDataItem, activeFlow]);
@@ -196,6 +190,12 @@ export default function Home() {
       toast({ variant: 'destructive', title: 'Reset Failed', description: 'Could not reset the application data.' });
     }
   }, [toast])
+  
+  const handleAnalysisComplete = useCallback((newItem: DataItem) => {
+    // When analysis completes, we want to pop up the dashboard immediately.
+    handleViewItem(newItem);
+  }, [handleViewItem]);
+
 
   const renderMainContent = () => {
     if (geolocationStatus === 'checking' || isLoading) {
@@ -228,7 +228,7 @@ export default function Home() {
           addDataItem={addDataItem}
           isOnline={isOnline}
           setLoading={setIsLoading}
-          onAnalysisComplete={handleViewItem}
+          onAnalysisComplete={handleAnalysisComplete}
         />
       );
     }
@@ -247,14 +247,12 @@ export default function Home() {
     if (activeFlow === 'analysis') {
       return (
         <AnalysisFlow
-          dataItems={dataItems.filter(i => ['photo', 'video', 'text', 'voice', 'result'].includes(i.type))}
+          allDataItems={dataItems}
           addDataItem={addDataItem}
           deleteDataItem={handleDeleteItem}
           isOnline={isOnline}
           setLoading={setIsLoading}
-          isLoading={false}
-          viewingItem={viewingItem}
-          onViewItem={handleViewItem}
+          onAnalysisComplete={handleAnalysisComplete}
         />
       );
     }
@@ -266,6 +264,21 @@ export default function Home() {
   return (
     <div className="flex flex-col h-svh bg-background font-body text-foreground/90 overflow-hidden">
       <StatusBar onReset={handleReset} isOnline={isOnline} setIsOnline={setIsOnline} geolocationStatus={geolocationStatus} />
+      
+       <Dialog open={!!viewingItem} onOpenChange={(isOpen) => !isOpen && setViewingItem(null)}>
+          <DialogContent className="max-w-4xl w-full hud-border max-h-[90vh]">
+            <DialogHeader>
+              <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">{viewingItem?.name || 'Artifact Viewer'}</DialogTitle>
+               {viewingItem?.type === 'result' && <DialogDescription>This is a generated survival dashboard.</DialogDescription>}
+            </DialogHeader>
+            <div className="mt-4 overflow-y-auto">
+              {viewingItem?.type === 'result' && viewingItem.resultData && (
+                <SurvivalDashboard report={viewingItem.resultData} photoUri={viewingItem.resultData.environmentAnalysis.referencePhotoUri}/>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
+
 
       <main className="flex-1 flex flex-col overflow-hidden p-2 md:p-4 gap-2 md:gap-4">
         <IncomingTransmissionDialog 
@@ -280,6 +293,7 @@ export default function Home() {
             dataItems={dataItems}
             isExpanded={isFeedExpanded}
             setIsExpanded={setIsFeedExpanded}
+            onViewItem={handleViewItem}
           />
         </div>
         
