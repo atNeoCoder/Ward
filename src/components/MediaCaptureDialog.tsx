@@ -119,9 +119,11 @@ export function MediaCaptureDialog({
       try {
         const hasVideo = mode === 'photo' || mode === 'video';
         const hasAudio = mode === 'video' || mode === 'voice';
+
+        const videoConstraints = hasVideo ? { facingMode: { exact: 'environment' } } : false;
         
         const stream = await navigator.mediaDevices.getUserMedia({
-            video: hasVideo,
+            video: videoConstraints,
             audio: hasAudio 
         });
 
@@ -155,7 +157,7 @@ export function MediaCaptureDialog({
         toast({
           variant: 'destructive',
           title: 'Media Access Denied',
-          description: 'Please enable camera and/or microphone permissions in your browser settings.',
+          description: 'Could not access the required media device. Please check permissions. The rear camera might not be available.',
         });
         handleClose();
       }
