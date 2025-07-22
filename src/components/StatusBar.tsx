@@ -107,16 +107,15 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
             </Button>
 
           <div className={cn(
-            "font-mono text-xs md:text-sm flex items-center gap-2 md:gap-3",
-            isOnline ? "text-primary/80" : "text-destructive/80"
+            "font-mono text-xs md:text-sm flex items-center gap-2 md:gap-3"
           )}>
-             <div className="flex items-center gap-1" title={isOnline ? 'Network: Online' : 'Network: Offline'}>
-                <Globe className="h-4 w-4" />
-                <span className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "ON" : "OFF"}</span>
-             </div>
              <div className="flex items-center gap-1" title={geoIsOn ? 'Geolocation: Active' : 'Geolocation: Inactive'}>
                 <MapPin className="h-4 w-4" />
                 <span className={cn("font-bold", geoIsOn ? "text-primary" : "text-destructive")}>{geoIsOn ? "ON" : "OFF"}</span>
+             </div>
+             <div className="flex items-center gap-1" title={isOnline ? 'Network: Online' : 'Network: Offline'}>
+                <Globe className="h-4 w-4" />
+                <span className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "ON" : "OFF"}</span>
              </div>
           </div>
         </div>
@@ -149,7 +148,6 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
 
              <div className="flex items-center gap-1 text-xs md:text-sm">
                 <BrainCircuit className="h-4 w-4 text-primary" />
-                <span className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>ON</span>
                  <Button variant="link" onClick={handleGenerateQuote} className="text-muted-foreground hover:text-foreground h-auto p-0 text-xs md:text-sm font-mono">
                   ({isOnline ? 'Gemini' : 'Gemma'})
                 </Button>
@@ -394,6 +392,3 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
     </>
   );
 }
-
-
-
