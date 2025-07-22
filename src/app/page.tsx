@@ -108,21 +108,20 @@ export default function Home() {
 
     try {
       await db.addItem(newItem);
+      // This is a new item, so it should always be at the top.
+      // The feed component already expects data to be sorted, so we just prepend.
+      setDataItems(prevItems => [newItem, ...prevItems]);
     } catch(error) {
       console.error("Failed to add item to DB:", error);
       toast({ variant: 'destructive', title: 'Save Failed', description: 'Could not save the new item.' });
     }
     
-    // This is a new item, so it should always be at the top.
-    // The feed component already expects data to be sorted, so we just prepend.
-    setDataItems(prevItems => [newItem, ...prevItems]);
-
     return newItem; // Return the newly created item
   }, [toast]);
 
 
   const handleViewItem = useCallback((item: DataItem | null) => {
-    if (item && ['photo', 'video', 'text', 'voice', 'result'].includes(item.type)) {
+    if (item && ['result'].includes(item.type)) {
       setViewingItem(item);
     } else {
       setViewingItem(null);
@@ -253,6 +252,7 @@ export default function Home() {
           isOnline={isOnline}
           setLoading={setIsLoading}
           onAnalysisComplete={handleAnalysisComplete}
+          onCancel={resetFlow}
         />
       );
     }
@@ -273,7 +273,7 @@ export default function Home() {
             </DialogHeader>
             <div className="mt-4 overflow-y-auto">
               {viewingItem?.type === 'result' && viewingItem.resultData && (
-                <SurvivalDashboard report={viewingItem.resultData} photoUri={viewingItem.resultData.environmentAnalysis.referencePhotoUri}/>
+                <SurvivalDashboard report={viewingItem.resultData} />
               )}
             </div>
           </DialogContent>
@@ -319,6 +319,7 @@ export default function Home() {
           <CommandModule
             onSosClick={() => handleFlowStart('sos')}
             onAnalysisClick={() => handleFlowStart('analysis')}
+            onCancel={resetFlow}
             activeFlow={activeFlow}
             isFeedExpanded={isFeedExpanded}
           />

@@ -3,14 +3,13 @@
 
 import type { FinalReportOutput } from '@/ai/schemas';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Droplets, Utensils, Smartphone, ShieldCheck, HeartPulse, LocateFixed, Move, Home, Wind } from 'lucide-react';
+import { Droplets, Utensils, Smartphone, ShieldCheck, HeartPulse, LocateFixed, Move, Home, Wind, Phone } from 'lucide-react';
 import { Progress } from './ui/progress';
 import { Badge } from './ui/badge';
 import Image from 'next/image';
 
 interface SurvivalDashboardProps {
   report: FinalReportOutput;
-  photoUri?: string;
 }
 
 const getStatusColor = (status: string) => {
@@ -34,11 +33,12 @@ const getStatusBadgeVariant = (status: string): "default" | "secondary" | "destr
 }
 
 const iconMap: { [key: string]: React.ElementType } = {
-  ShieldCheck, Droplets, HeartPulse, Utensils, Phone: Smartphone, LocateFixed, Move, Home, Wind,
+  ShieldCheck, Droplets, HeartPulse, Utensils, Phone, LocateFixed, Move, Home, Wind,
 };
 
-export function SurvivalDashboard({ report, photoUri }: SurvivalDashboardProps) {
+export function SurvivalDashboard({ report }: SurvivalDashboardProps) {
   const { resourceDashboard, environmentAnalysis, actionPlan } = report;
+  const photoUri = environmentAnalysis.referencePhotoUri;
   
   const renderResourceCard = (
     title: string, 
@@ -47,7 +47,7 @@ export function SurvivalDashboard({ report, photoUri }: SurvivalDashboardProps) 
   ) => {
     if (!data) return null;
     return (
-        <Card className="bg-card/50 hud-border flex-1">
+        <Card className="bg-card/50 hud-border flex-1 min-w-[180px]">
             <CardHeader className="flex-row items-center justify-between pb-2">
                 <CardTitle className="text-lg font-headline text-accent">{title}</CardTitle>
                 <Icon className="h-6 w-6 text-accent" />

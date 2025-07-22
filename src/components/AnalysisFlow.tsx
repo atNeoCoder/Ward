@@ -19,6 +19,7 @@ interface AnalysisFlowProps {
   isOnline: boolean;
   setLoading: (isLoading: boolean) => void;
   onAnalysisComplete: (newItem: DataItem) => void;
+  onCancel: () => void;
 }
 
 export function AnalysisFlow({ 
@@ -27,7 +28,8 @@ export function AnalysisFlow({
   deleteDataItem, 
   isOnline, 
   setLoading, 
-  onAnalysisComplete 
+  onAnalysisComplete,
+  onCancel,
 }: AnalysisFlowProps) {
   const [currentText, setCurrentText] = useState('');
   const [isCameraOpen, setIsCameraOpen] = useState(false);
@@ -41,7 +43,7 @@ export function AnalysisFlow({
 
   const handleAddItem = (type: DataItem['type'], content: string, name?: string) => {
     if (type === 'text' && !content.trim()) return;
-    const newItem: Omit<DataItem, 'id', 'timestamp'> = { type, content, name };
+    const newItem: Omit<DataItem, 'id' | 'timestamp'> = { type, content, name };
     addDataItem(newItem);
     if (type === 'text') {
       setCurrentText('');
@@ -83,6 +85,18 @@ export function AnalysisFlow({
        handleAddItem('voice', voiceDataUri, `Voice Memo - ${new Date().toLocaleString()}`);
     }
   };
+  
+  const handleStartAnalysis = () => {
+    if (collectedDataForDisplay.filter(d => d.type === 'photo').length === 0) {
+        toast({
+            variant: 'destructive',
+            title: "Photo Required",
+            description: "Please add at least one photo for the environment analysis.",
+        });
+        return;
+    }
+    setIsAnalyzing(true);
+  }
 
   if (isAnalyzing) {
     return (
@@ -91,9 +105,9 @@ export function AnalysisFlow({
         isOnline={isOnline}
         setLoading={setLoading}
         onComplete={(newItem) => {
-            setIsAnalyzing(false);
+            onCancel(); // Return to ready state
             if (newItem) {
-                onAnalysisComplete(newItem);
+                onAnalysisComplete(newItem); // Pop up the dialog
             }
         }}
         addDataItem={addDataItem}
@@ -133,7 +147,7 @@ export function AnalysisFlow({
         )}
 
         <h2 className="font-headline text-3xl text-primary text-glow-primary pt-6">Data Collection</h2>
-        <p className="text-muted-foreground">Add photos, videos, voice memos, and text descriptions of your surroundings for analysis.</p>
+        <p className="text-muted-foreground">Add photos, videos, voice memos, and text descriptions of your surroundings for analysis. <span className="text-primary font-semibold">At least one photo is required.</span></p>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
            <Card className="bg-transparent hud-border">
@@ -244,7 +258,7 @@ export function AnalysisFlow({
         </Card>
 
         <div className="pt-4">
-            <Button onClick={() => setIsAnalyzing(true)} size="lg" className="w-full font-headline text-xl" disabled={collectedDataForDisplay.length === 0}>
+            <Button onClick={handleStartAnalysis} size="lg" className="w-full font-headline text-xl" disabled={collectedDataForDisplay.length === 0}>
                 Analyze Collected Data
             </Button>
         </div>

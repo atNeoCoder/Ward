@@ -2,7 +2,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { AlertTriangle, BotMessageSquare } from 'lucide-react';
+import { AlertTriangle, BotMessageSquare, XCircle } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,11 +14,13 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { Button } from './ui/button';
 
 interface CommandModuleProps {
   isFeedExpanded: boolean;
   onSosClick: () => void;
   onAnalysisClick: () => void;
+  onCancel: () => void;
   activeFlow: 'ready' | 'sos' | 'analysis';
 }
 
@@ -26,6 +28,7 @@ export function CommandModule({
   isFeedExpanded,
   onSosClick,
   onAnalysisClick,
+  onCancel,
   activeFlow,
 }: CommandModuleProps) {
 
@@ -94,6 +97,15 @@ export function CommandModule({
   }
 
   // Persistent small buttons for all other states (feed expanded or analysis flow active)
+  if (activeFlow === 'analysis') {
+    return (
+        <Button onClick={onCancel} variant="outline" size="lg" className="w-full font-headline text-xl">
+            <XCircle className="mr-2" />
+            Cancel Analysis
+        </Button>
+    )
+  }
+
   return (
       <div className="flex w-full gap-2 md:gap-4 animate-in fade-in duration-500">
          <AlertDialog>
@@ -146,5 +158,3 @@ export function CommandModule({
       </div>
   )
 }
-
-    

@@ -3,7 +3,7 @@
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Info, ChevronsDown, ChevronsUp, BotMessageSquare, FileText, Video, Camera, Music, Eye } from 'lucide-react';
+import { Info, ChevronsDown, ChevronsUp, BotMessageSquare, FileText, Video, Camera, Mic, Eye } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
 
 export type DataItem = {
@@ -27,7 +27,7 @@ const renderIcon = (type: DataItem['type']) => {
         case 'photo': return <Camera className="h-4 w-4 flex-shrink-0 text-accent" />;
         case 'video': return <Video className="h-4 w-4 flex-shrink-0 text-accent" />;
         case 'text': return <FileText className="h-4 w-4 flex-shrink-0 text-accent" />;
-        case 'voice': return <Music className="h-4 w-4 flex-shrink-0 text-accent" />;
+        case 'voice': return <Mic className="h-4 w-4 flex-shrink-0 text-accent" />;
         case 'result': return <BotMessageSquare className="h-4 w-4 flex-shrink-0 text-primary" />;
         default: return <Info className="h-4 w-4 flex-shrink-0 text-primary/80" />;
     }
@@ -129,7 +129,7 @@ export function Feed({ dataItems, isExpanded, setIsExpanded, onViewItem }: FeedP
                  <div key={item.id} className={cn(baseItemClass, isLatest ? latestItemClass : oldItemClass)}>
                      {renderIcon(item.type)}
                      <div className="font-mono truncate flex-grow">
-                      <p>{item.type === 'result' ? item.content : item.name || `${item.type.charAt(0).toUpperCase() + item.type.slice(1)} Entry`}</p>
+                      <p>{item.type === 'result' ? item.name || "Analysis Complete" : item.name || `${item.type.charAt(0).toUpperCase() + item.type.slice(1)} Entry`}</p>
                       {item.type === 'result' && (
                         <Button 
                             variant="link" 
