@@ -13,7 +13,7 @@ import type { SurvivalReportInput, ExtractedFacts } from '@/ai/schemas';
 
 
 const ONLINE_MODEL = 'googleai/gemini-1.5-flash-latest';
-const FALLBACK_MODEL = 'googleai/gemini-1.5-pro-latest';
+const FALLBACK_MODEL = 'googleai/gemini-2.5-flash-lite-preview-06-17';
 
 // Internal schema that includes the model name for the flow
 const FlowInputSchema = SurvivalReportInputSchema.extend({

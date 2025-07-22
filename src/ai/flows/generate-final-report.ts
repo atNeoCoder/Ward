@@ -8,10 +8,18 @@
  */
 
 import { ai } from '@/ai/genkit';
+import { z } from 'genkit';
 import { FinalReportInputSchema, FinalReportOutputSchema } from '@/ai/schemas';
 import type { FinalReportInput, FinalReportOutput } from '@/ai/schemas';
 
-const AI_MODEL = 'googleai/gemini-1.5-flash-latest';
+const PRIMARY_MODEL = 'googleai/gemini-1.5-flash-latest';
+const FALLBACK_MODEL = 'googleai/gemini-2.5-flash-lite-preview-06-17';
+
+// Internal schema that includes the model name for the flow
+const FlowInputSchema = FinalReportInputSchema.extend({
+  model: z.string(),
+});
+type FlowInput = z.infer<typeof FlowInputSchema>;
 
 const finalReportPrompt = ai.definePrompt({
   name: 'finalReportPrompt',
@@ -64,32 +72,51 @@ Generate the JSON output according to the schema.
 `,
 });
 
+
+const generateFinalReportFlow = ai.defineFlow(
+    {
+      name: 'generateFinalReportFlow',
+      inputSchema: FlowInputSchema,
+      outputSchema: FinalReportOutputSchema,
+    },
+    async (flowInput) => {
+      const { model, ...promptInput } = flowInput;
+      const llmResponse = await finalReportPrompt(promptInput, { model });
+      const output = llmResponse.output;
+  
+      if (!output) {
+        throw new Error("AI model failed to return a valid report structure.");
+      }
+      
+      // Ensure referencePhoto is set if photos were provided, as the model might forget to pass it through.
+      if (!output.environmentAnalysis.referencePhoto && promptInput.facts.photos && promptInput.facts.photos.length > 0) {
+          output.environmentAnalysis.referencePhoto = promptInput.facts.photos[0];
+      }
+  
+      console.log("Final report generated successfully with model:", model);
+      return output;
+    }
+  );
+  
+
 /**
  * Generates the final survival dashboard report.
  * @param input The combined facts and simulation results.
  * @returns A promise that resolves with the structured dashboard data.
  */
 export async function generateFinalReport(input: FinalReportInput): Promise<FinalReportOutput> {
-  console.log("Generating final report...");
-
   try {
-    const llmResponse = await finalReportPrompt(input, { model: AI_MODEL });
-    const output = llmResponse.output;
+    console.log(`Attempting report generation with primary model: ${PRIMARY_MODEL}`);
+    return await generateFinalReportFlow({ ...input, model: PRIMARY_MODEL });
+  } catch (primaryError: any) {
+    console.warn(`Primary model (${PRIMARY_MODEL}) failed for report generation. Error:`, primaryError.message);
+    console.log(`Attempting fallback with model: ${FALLBACK_MODEL}`);
 
-    if (!output) {
-      throw new Error("AI model failed to return a valid report structure.");
+    try {
+        return await generateFinalReportFlow({ ...input, model: FALLBACK_MODEL });
+    } catch (fallbackError: any) {
+        console.error(`Fallback model (${FALLBACK_MODEL}) also failed for report generation. Error:`, fallbackError.message);
+        throw new Error(`Report generation failed on all models. Primary error: ${primaryError.message}. Fallback error: ${fallbackError.message}`);
     }
-    
-    // Ensure referencePhoto is set if photos were provided, as the model might forget to pass it through.
-    if (!output.environmentAnalysis.referencePhoto && input.facts.photos && input.facts.photos.length > 0) {
-        output.environmentAnalysis.referencePhoto = input.facts.photos[0];
-    }
-
-
-    console.log("Final report generated successfully.");
-    return output;
-  } catch (error: any) {
-    console.error("Error in final report generation flow:", error.message);
-    throw new Error(`Report generation failed: ${error.message}`);
   }
 }
