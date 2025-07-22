@@ -383,7 +383,8 @@ export function MediaCaptureDialog({
   }
   
   const stopAndProcessRecording = () => {
-      isCancelledRef.current = true; // Prevent timers from firing
+      if (isCancelledRef.current) return;
+      isCancelledRef.current = true; // Prevent timers from firing again
       stopCountdown();
       if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
           mediaRecorderRef.current.stop();
@@ -416,6 +417,7 @@ export function MediaCaptureDialog({
     };
 
     mediaRecorderRef.current.onstop = () => {
+      // If no chunks were recorded (e.g., cancelled immediately), call back with null.
       if (recordedChunksRef.current.length === 0) {
         onCapture(null);
         handleClose(true);
