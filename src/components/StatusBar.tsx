@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { Settings, Info, Activity, BrainCircuit, Globe, MapPin, WifiOff, Loader2, User, UserPlus, Trash2 } from 'lucide-react';
+import { Settings, Info, Activity, BrainCircuit, Globe, MapPin, WifiOff, Loader2, User, UserPlus, Trash2, Smartphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 import {
@@ -117,6 +117,10 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                 <Globe className="h-4 w-4" />
                 <span className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "ON" : "OFF"}</span>
              </div>
+             <div className="flex items-center gap-1" title={'Mobile Network: Active'}>
+                <Smartphone className="h-4 w-4" />
+                <span className="font-bold text-primary">ON</span>
+             </div>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -215,14 +219,15 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                         </p>
                         
                         <div className="p-4 rounded-lg bg-input/80 border border-border">
-                             <h3 className="font-headline text-accent text-lg flex items-center gap-2 mb-2">
-                                <Image src="/Unseen_engine.svg" alt="Unseen Logo" width={16} height={16} data-ai-hint="logo"/>
+                            <h3 className="font-headline text-accent text-lg flex items-center gap-2 mb-2">
+                                <Image src="/Unseen_engine.svg" alt="Unseen Engine Logo" width={16} height={16} />
                                 <span className="font-bold">UNSEEN ENGINE</span>
                             </h3>
-                             <p className="text-xs text-muted-foreground">
-                               Mission-critical computer vision solutions.
+                            <p className="text-sm text-muted-foreground">
+                                Mission-critical computer vision solutions.
                             </p>
                         </div>
+
 
                          <p>
                          Core AI analysis is performed by a dual-model system for maximum reliability:
