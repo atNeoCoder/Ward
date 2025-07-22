@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { Settings, Trash2, UserPlus, User, Globe, Smartphone, MapPin, BrainCircuit, Activity, Wifi, WifiOff, Loader2, Info } from 'lucide-react';
+import { Settings, Info, Activity, BrainCircuit, Globe, MapPin, Smartphone, User, UserPlus, Trash2, Wifi, WifiOff, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 import {
@@ -58,8 +58,6 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
   const [isStatusOpen, setIsStatusOpen] = useState(false);
-  const [batteryStatus, setBatteryStatus] = useState({ level: 1, charging: false });
-
 
   const handleAddContact = () => {
     if (newContactName.trim() && newContactInfo.trim() && trustedContacts.length < 5) {
@@ -97,26 +95,6 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
     }
   };
   
-  useEffect(() => {
-    if (typeof navigator !== 'undefined' && 'getBattery' in navigator) {
-      (navigator as any).getBattery().then((battery: any) => {
-        const updateBatteryStatus = () => {
-          setBatteryStatus({
-            level: battery.level,
-            charging: battery.charging,
-          });
-        };
-        updateBatteryStatus();
-        battery.addEventListener('levelchange', updateBatteryStatus);
-        battery.addEventListener('chargingchange', updateBatteryStatus);
-        return () => {
-          battery.removeEventListener('levelchange', updateBatteryStatus);
-          battery.removeEventListener('chargingchange', updateBatteryStatus);
-        };
-      });
-    }
-  }, []);
-
   const geoIsOn = geolocationStatus === 'granted';
 
 
@@ -209,24 +187,21 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                   <DialogTitle className="font-headline text-3xl text-primary text-glow-primary">System Status</DialogTitle>
                   <DialogDescription>Overview of all system parameters.</DialogDescription>
                 </DialogHeader>
-                <div className="grid grid-cols-2 gap-4 text-sm my-4">
-                    <div className="font-semibold text-foreground/80">Internet:</div>
-                    <div className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "Connected" : "Disconnected"}</div>
-                    
-                    <div className="font-semibold text-foreground/80">Mobile Network:</div>
-                    <div className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "Connected" : "Disconnected"}</div>
+                <ScrollArea className="max-h-[60vh] -mr-4 pr-4">
+                  <div className="grid grid-cols-2 gap-4 text-sm my-4">
+                      <div className="font-semibold text-foreground/80">Internet:</div>
+                      <div className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "Connected" : "Disconnected"}</div>
+                      
+                      <div className="font-semibold text-foreground/80">Mobile Network:</div>
+                      <div className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "Connected" : "Disconnected"}</div>
 
-                    <div className="font-semibold text-foreground/80">Geolocation:</div>
-                    <div className={cn("font-bold", geoIsOn ? "text-primary" : "text-destructive")}>{geolocationStatus}</div>
+                      <div className="font-semibold text-foreground/80">Geolocation:</div>
+                      <div className={cn("font-bold", geoIsOn ? "text-primary" : "text-destructive")}>{geolocationStatus}</div>
 
-                    <div className="font-semibold text-foreground/80">AI Model:</div>
-                    <div className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? 'Gemini (Online)' : 'Gemma (Offline)'}</div>
-
-                     <div className="font-semibold text-foreground/80">Device Power:</div>
-                    <div className={cn("font-bold", batteryStatus.charging ? "text-primary" : "text-foreground/90")}>
-                        {Math.round(batteryStatus.level * 100)}% {batteryStatus.charging ? '(Charging)' : ''}
-                    </div>
-                </div>
+                      <div className="font-semibold text-foreground/80">AI Model:</div>
+                      <div className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? 'Gemini (Online)' : 'Gemma (Offline)'}</div>
+                  </div>
+                </ScrollArea>
                  <DialogFooter>
                       <Button onClick={() => setIsStatusOpen(false)}>Close</Button>
                     </DialogFooter>
@@ -238,7 +213,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                      <DialogHeader>
                         <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">Ward: Survival AI</DialogTitle>
                          <p className="font-headline text-md text-destructive/90 pt-1">
-                          Salvation comes to the prepared
+                          Salvation comes to the prepared.
                         </p>
                     </DialogHeader>
                     
@@ -250,7 +225,9 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                         
                         <div className="p-4 rounded-lg bg-input/80 border border-border">
                              <h3 className="font-headline text-accent text-lg flex items-center gap-2 mb-2">
-                                <Image src="/unseen_logo.svg" alt="UNSEEN ENGINE Logo" width={16} height={16} data-ai-hint="logo"/>
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="inline-block">
+                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-12h2v2h-2zm0 4h2v6h-2z" fill="hsl(var(--accent))"/>
+                                </svg>
                                 <span className="font-bold">Powered by UNSEEN ENGINE</span>
                             </h3>
                              <p className="text-xs text-muted-foreground">
@@ -416,7 +393,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                             </div>
                         </div>
                     </ScrollArea>
-                    <div className="flex-shrink-0 mt-auto pt-4">
+                    <div className="flex-shrink-0 mt-auto pt-4 border-t border-border">
                       <Button onClick={() => setIsSettingsOpen(false)} className="w-full">Close</Button>
                     </div>
                 </DialogContent>
