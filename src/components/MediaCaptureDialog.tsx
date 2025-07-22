@@ -124,11 +124,21 @@ export function MediaCaptureDialog({
             } catch (err) {
                 console.warn(`Could not get exact facingMode ${facingMode}, trying without exact.`);
                  // If exact fails, try without it (for devices that don't support `exact`).
-                const stream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: facingMode },
-                    audio: hasAudio 
-                });
-                streamRef.current = stream;
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: facingMode },
+                        audio: hasAudio 
+                    });
+                    streamRef.current = stream;
+                } catch (fallbackErr) {
+                     // If that also fails, try with any video device
+                    console.warn(`Could not get facingMode ${facingMode}, trying with any video.`);
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        video: true,
+                        audio: hasAudio 
+                    });
+                    streamRef.current = stream;
+                }
             }
         } else {
             const stream = await navigator.mediaDevices.getUserMedia({
@@ -179,21 +189,31 @@ export function MediaCaptureDialog({
   const toggleCamera = () => {
     setFacingMode(prev => prev === 'user' ? 'environment' : 'user');
   };
-
+  
   useEffect(() => {
     if (open) {
+      isCancelledRef.current = false;
+      const initialCountdown = mode === 'video' ? VIDEO_CAPTURE_DURATION_SECONDS 
+          : mode === 'voice' ? VOICE_CAPTURE_DURATION_SECONDS
+          : PHOTO_CAPTURE_TIMEOUT_SECONDS;
+      setCountdown(initialCountdown);
       getMedia(false);
+    } else {
+      cleanup();
     }
+
     return () => {
       cleanup();
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   useEffect(() => {
-    if(open) {
+    if(open && hasPermission) {
         getMedia(true);
     }
-  }, [facingMode, open]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [facingMode]);
 
   // Check for camera switching capability
   useEffect(() => {
@@ -205,16 +225,7 @@ export function MediaCaptureDialog({
 
   // Countdown timer effect
   useEffect(() => {
-    if (!open) {
-      cleanup();
-      const initialCountdown = mode === 'video' ? VIDEO_CAPTURE_DURATION_SECONDS 
-        : mode === 'voice' ? VOICE_CAPTURE_DURATION_SECONDS
-        : PHOTO_CAPTURE_TIMEOUT_SECONDS;
-      setCountdown(initialCountdown);
-      return;
-    }
-
-    if (!hasPermission) {
+    if (!open || !hasPermission) {
       return;
     }
   
@@ -503,8 +514,8 @@ export function MediaCaptureDialog({
         
         <div className="flex flex-col items-center gap-4">
             {showVideo && (
-              <div className="relative w-full max-w-xl aspect-video rounded-md overflow-hidden mx-auto hud-border border-primary/50">
-                  <video ref={videoRef} className="w-full h-full object-cover bg-black" muted playsInline />
+              <div className="relative w-full max-w-xl aspect-video rounded-md overflow-hidden mx-auto hud-border border-primary/50 bg-black">
+                  <video ref={videoRef} className="w-full h-full object-cover" muted playsInline />
                   <canvas ref={canvasRef} className="hidden"></canvas>
                    {canSwitchCamera && (
                     <Button 

@@ -32,12 +32,6 @@ const nextConfig: NextConfig = {
   devIndicators: {
     buildActivity: false,
   },
-  webpack: (config, { isServer, dev }) => {
-    if (!isServer && !dev) {
-      config.resolve.alias['@/services/rescue$'] = '@/services/rescue.ts?offline';
-    }
-    return config;
-  },
 };
 
 

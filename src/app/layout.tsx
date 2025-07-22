@@ -3,20 +3,27 @@ import { Toaster } from "@/components/ui/toaster"
 import './globals.css';
 
 const APP_NAME = "Ward: Survival AI";
+const APP_DEFAULT_TITLE = "Ward: Survival AI";
+const APP_TITLE_TEMPLATE = "%s - Ward";
 const APP_DESCRIPTION = "A survival assistant application by Firebase Studio";
 
 export const metadata: Metadata = {
   applicationName: APP_NAME,
-  title: APP_NAME,
+  title: {
+    default: APP_DEFAULT_TITLE,
+    template: APP_TITLE_TEMPLATE,
+  },
   description: APP_DESCRIPTION,
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: APP_NAME,
+    title: APP_DEFAULT_TITLE,
+    // startUpImage: [],
   },
   formatDetection: {
     telephone: false,
   },
+  manifest: "/manifest.json",
 };
 
 export const viewport: Viewport = {
