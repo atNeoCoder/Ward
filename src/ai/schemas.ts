@@ -109,7 +109,7 @@ export const FinalReportOutputSchema = z.object({
     actionPlan: z.array(z.object({
         icon: z.enum(['ShieldCheck', 'Droplets', 'HeartPulse', 'Utensils', 'Phone', 'LocateFixed', 'Move', 'Home', 'Wind']),
         recommendation: z.string().describe("A concise, actionable recommendation."),
-    })).min(3).max(5).describe("A prioritized list of 3-5 survival recommendations."),
+    })).max(5).describe("A prioritized list of up to 5 survival recommendations."),
 });
 export type FinalReportOutput = z.infer<typeof FinalReportOutputSchema>;
 
