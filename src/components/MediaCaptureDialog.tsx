@@ -29,7 +29,7 @@ export function MediaCaptureDialog({
   onCapture,
   title,
   hideStopButton = false,
-}: MediaCaptureDialogProps) {
+}: MediaCapturedDialogProps) {
   const [countdown, setCountdown] = useState(0);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [hasMicPermission, setHasMicPermission] = useState<boolean | null>(null);
@@ -415,8 +415,8 @@ export function MediaCaptureDialog({
 
     mediaRecorderRef.current.onstop = () => {
       if (isCancelledRef.current && recordedChunksRef.current.length === 0) {
-        // This case handles when stop is called but it was a user cancel,
-        // onCapture(null) would have already been called.
+        onCapture(null);
+        onClose();
         return;
       }
       
@@ -426,8 +426,12 @@ export function MediaCaptureDialog({
       const reader = new FileReader();
       
       reader.onloadend = () => {
-        const base64Data = reader.result as string;
-        onCapture(base64Data);
+        if (isCancelledRef.current) {
+          onCapture(null);
+        } else {
+          const base64Data = reader.result as string;
+          onCapture(base64Data);
+        }
         cleanup();
         onClose();
       };
@@ -590,5 +594,3 @@ export function MediaCaptureDialog({
     </Dialog>
   );
 }
-
-    
