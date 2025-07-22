@@ -217,8 +217,8 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                         </p>
                         
                         <div className="p-4 rounded-lg bg-input/80 border border-border">
-                            <h3 className="font-headline text-accent text-lg flex items-center gap-2 mb-2">
-                                <Image src="/Unseen_engine.svg" alt="Unseen Logo" width={16} height={16} data-ai-hint="logo" />
+                             <h3 className="font-headline text-accent text-lg flex items-center gap-2 mb-2">
+                                <Image src="/Unseen_engine.svg" alt="Unseen Logo" width={16} height={16} data-ai-hint="logo"/>
                                 <span className="font-bold">UNSEEN ENGINE</span>
                             </h3>
                              <p className="text-xs text-muted-foreground">
@@ -394,5 +394,6 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
     </>
   );
 }
+
 
 
