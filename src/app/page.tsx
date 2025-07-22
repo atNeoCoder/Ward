@@ -147,7 +147,7 @@ export default function Home() {
         : "CITY-WIDE ALERT: URGENT";
       
       // Add to feed
-      const newItem: Omit<DataItem, 'id' | 'timestamp'> = {
+      const newItem: Omit<DataItem, 'id', 'timestamp'> = {
         type: 'hint',
         content: `<span class="text-destructive font-semibold">${title}</span>: ${content}`,
         name: type === 'rescue' ? 'Rescue Update' : 'City Alert'
