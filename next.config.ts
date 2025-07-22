@@ -1,5 +1,16 @@
 import type {NextConfig} from 'next';
 
+const withPWA = require('@ducanh2912/next-pwa').default({
+  dest: 'public',
+  cacheOnFrontEndNav: true,
+  aggressiveFrontEndNavCaching: true,
+  reloadOnOnline: true,
+  swcMinify: true,
+  workboxOptions: {
+    disableDevLogs: true,
+  },
+});
+
 const nextConfig: NextConfig = {
   /* config options here */
   typescript: {
@@ -28,12 +39,6 @@ const nextConfig: NextConfig = {
     return config;
   },
 };
-
-const withPWA = require('@ducanh2912/next-pwa').default({
-  dest: 'public',
-  register: true,
-  skipWaiting: true,
-});
 
 
 export default withPWA(nextConfig);

@@ -5,7 +5,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, Mic, Video } from 'lucide-react';
+import { Camera, Mic, Video, RefreshCw } from 'lucide-react';
 import { Alert, AlertTitle, AlertDescription as AlertDesc } from './ui/alert';
 
 const VIDEO_CAPTURE_DURATION_SECONDS = 10;
@@ -33,6 +33,9 @@ export function MediaCaptureDialog({
   const [countdown, setCountdown] = useState(0);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [hasMicPermission, setHasMicPermission] = useState<boolean | null>(null);
+  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+  const [canSwitchCamera, setCanSwitchCamera] = useState(false);
+
   const { toast } = useToast();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -57,19 +60,22 @@ export function MediaCaptureDialog({
     }
   }, []);
   
-  const cleanup = useCallback(() => {
+  const cleanup = useCallback((isSwitching = false) => {
     stopCountdown();
     if (visualizerFrameRef.current) {
       cancelAnimationFrame(visualizerFrameRef.current);
       visualizerFrameRef.current = null;
     }
-    if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-        audioContextRef.current.close();
+
+    if (!isSwitching) {
+        if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+            audioContextRef.current.close();
+        }
+        audioContextRef.current = null;
+        analyserRef.current = null;
+        dataArrayRef.current = null;
+        prevFrequencyDataRef.current = [];
     }
-     audioContextRef.current = null;
-     analyserRef.current = null;
-     dataArrayRef.current = null;
-     prevFrequencyDataRef.current = [];
 
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
@@ -97,83 +103,118 @@ export function MediaCaptureDialog({
     onClose();
   }, [onClose, onCapture]);
 
-
-  // Request permissions and set up stream
-  useEffect(() => {
-    if (!open) {
-      cleanup();
-      return;
-    }
-    
+  const getMedia = useCallback(async (isSwitching = false) => {
+    cleanup(isSwitching);
     isCancelledRef.current = false;
     
-    const initialCountdown = mode === 'video' ? VIDEO_CAPTURE_DURATION_SECONDS 
-      : mode === 'voice' ? VOICE_CAPTURE_DURATION_SECONDS
-      : PHOTO_CAPTURE_TIMEOUT_SECONDS;
-    setCountdown(initialCountdown);
-
-    setHasCameraPermission(null);
-    setHasMicPermission(null);
-
-    const getMedia = async () => {
-      try {
+    try {
         const hasVideo = mode === 'photo' || mode === 'video';
         const hasAudio = mode === 'video' || mode === 'voice';
 
-        const videoConstraints = hasVideo ? { facingMode: { exact: 'environment' } } : false;
-        
-        const stream = await navigator.mediaDevices.getUserMedia({
-            video: videoConstraints,
-            audio: hasAudio 
-        });
+        let videoConstraints: MediaTrackConstraints | boolean = hasVideo ? { facingMode } : false;
 
-        if (isCancelledRef.current) {
-            stream.getTracks().forEach(track => track.stop());
-            return;
+        if(hasVideo) {
+            // First, try with the preferred facing mode.
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { exact: facingMode } },
+                    audio: hasAudio 
+                });
+                streamRef.current = stream;
+            } catch (err) {
+                console.warn(`Could not get exact facingMode ${facingMode}, trying without exact.`);
+                 // If exact fails, try without it (for devices that don't support `exact`).
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: facingMode },
+                    audio: hasAudio 
+                });
+                streamRef.current = stream;
+            }
+        } else {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: false,
+                audio: hasAudio 
+            });
+            streamRef.current = stream;
+        }
+
+
+      if (isCancelledRef.current || !streamRef.current) {
+          streamRef.current?.getTracks().forEach(track => track.stop());
+          return;
+      };
+
+      if (hasVideo) setHasCameraPermission(true);
+      if (hasAudio) setHasMicPermission(true);
+
+      if (hasVideo && videoRef.current) {
+        videoRef.current.srcObject = streamRef.current;
+        videoRef.current.onloadedmetadata = () => {
+          videoRef.current?.play().catch((e) => console.error("Video play failed:", e));
         };
-        streamRef.current = stream;
-
-        if (hasVideo) setHasCameraPermission(true);
-        if (hasAudio) setHasMicPermission(true);
-
-        if (hasVideo && videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.onloadedmetadata = () => {
-            videoRef.current?.play().catch((e) => console.error("Video play failed:", e));
-          };
-        }
-
-        if (mode === 'video' || mode === 'voice') {
-            startRecording(stream);
-        }
-        
-        if (mode === 'voice' && hasAudio) {
-            setupAudioVisualizer(stream);
-        }
-      } catch (error) {
-        console.error('Error accessing media device:', error);
-        if (mode === 'photo' || mode === 'video') setHasCameraPermission(false);
-        if (mode === 'voice' || mode === 'video') setHasMicPermission(false);
-        toast({
-          variant: 'destructive',
-          title: 'Media Access Denied',
-          description: 'Could not access the required media device. Please check permissions. The rear camera might not be available.',
-        });
-        handleClose();
       }
-    };
 
-    getMedia();
+      if ((mode === 'video' || mode === 'voice') && !isSwitching) {
+          startRecording(streamRef.current);
+      }
+      
+      if (mode === 'voice' && hasAudio && !isSwitching) {
+          setupAudioVisualizer(streamRef.current);
+      }
+    } catch (error) {
+      console.error('Error accessing media device:', error);
+      if (mode === 'photo' || mode === 'video') setHasCameraPermission(false);
+      if (mode === 'voice' || mode === 'video') setHasMicPermission(false);
+      if (!isSwitching) {
+          toast({
+            variant: 'destructive',
+            title: 'Media Access Denied',
+            description: 'Could not access the required media device. Please check permissions.',
+          });
+          handleClose();
+      }
+    }
+  }, [cleanup, facingMode, handleClose, mode, toast]);
+
+  const toggleCamera = () => {
+    setFacingMode(prev => prev === 'user' ? 'environment' : 'user');
+  };
+
+  useEffect(() => {
+    if (open) {
+      getMedia(false);
+    }
     return () => {
       cleanup();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
-  
+
+  useEffect(() => {
+    if(open) {
+        getMedia(true);
+    }
+  }, [facingMode, open]);
+
+  // Check for camera switching capability
+  useEffect(() => {
+    navigator.mediaDevices.enumerateDevices().then(devices => {
+        const videoInputs = devices.filter(d => d.kind === 'videoinput');
+        setCanSwitchCamera(videoInputs.length > 1);
+    });
+  }, []);
+
   // Countdown timer effect
   useEffect(() => {
-    if (!open || hasPermission === null || hasPermission === false) {
-      stopCountdown();
+    if (!open) {
+      cleanup();
+      const initialCountdown = mode === 'video' ? VIDEO_CAPTURE_DURATION_SECONDS 
+        : mode === 'voice' ? VOICE_CAPTURE_DURATION_SECONDS
+        : PHOTO_CAPTURE_TIMEOUT_SECONDS;
+      setCountdown(initialCountdown);
+      return;
+    }
+
+    if (!hasPermission) {
       return;
     }
   
@@ -465,6 +506,17 @@ export function MediaCaptureDialog({
               <div className="relative w-full max-w-xl aspect-video rounded-md overflow-hidden mx-auto hud-border border-primary/50">
                   <video ref={videoRef} className="w-full h-full object-cover bg-black" muted playsInline />
                   <canvas ref={canvasRef} className="hidden"></canvas>
+                   {canSwitchCamera && (
+                    <Button 
+                      onClick={toggleCamera} 
+                      variant="ghost" 
+                      size="icon" 
+                      className="absolute bottom-2 right-2 bg-black/50 text-white hover:bg-black/70 hover:text-white"
+                      aria-label="Switch camera"
+                    >
+                      <RefreshCw className="h-6 w-6" />
+                    </Button>
+                  )}
               </div>
             )}
              {mode === 'voice' && (
