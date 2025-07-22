@@ -53,7 +53,7 @@ export function CommandModule({
         >
           <BotMessageSquare className="h-8 w-8 mx-auto text-primary text-glow-primary" />
           <h3 className="font-headline text-xl md:text-2xl font-bold mt-2 text-primary text-glow-primary">
-            SURVIVAL ANALYSIS
+            SURVIVAL
           </h3>
           <p className="text-xs text-muted-foreground text-primary/80 mt-2">
             MANUAL DATA COLLECTION AND ASSESSMENT
@@ -92,7 +92,7 @@ export function CommandModule({
           >
                <BotMessageSquare className="h-6 w-6 text-primary text-glow-primary" />
                <h3 className="font-headline text-lg md:text-xl font-bold ml-3 text-primary text-glow-primary">
-                  SURVIVAL ANALYSIS
+                  SURVIVAL
               </h3>
           </button>
       </div>

@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { BatteryFull, Settings, AlertTriangle, UserPlus, Trash2, User, Wifi, WifiOff, Info, Quote, Loader2, Globe, Smartphone } from 'lucide-react';
+import { BatteryFull, Settings, Trash2, UserPlus, User, Wifi, WifiOff, Info, Quote, Loader2, Globe, Smartphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 import {
@@ -107,7 +107,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                 <span className={cn("font-black", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "ON" : "OFF"}</span>
              </div>
              <div className="flex items-center gap-1">
-                <span className="font-bold">AI ({isOnline ? 'Gemini' : 'Gemma'}):</span>
+                <span className="font-bold">AI({isOnline ? 'Gemini' : 'Gemma'}):</span>
                 <span className={cn("font-black", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "ON" : "OFF"}</span>
              </div>
           </div>
@@ -332,9 +332,9 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
                         </div>
                     </ScrollArea>
 
-                    <DialogFooter className="flex-shrink-0 pt-4 border-t border-border">
+                    <DialogFooter className="flex-shrink-0 pt-2">
                         <DialogClose asChild>
-                            <Button>Close</Button>
+                            <Button className="w-full">Close</Button>
                         </DialogClose>
                     </DialogFooter>
                 </DialogContent>

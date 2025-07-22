@@ -33,9 +33,11 @@ const renderIcon = (type: DataItem['type']) => {
 }
 
 const formatDate = (timestamp: number) => {
-    return new Date(timestamp).toLocaleString(undefined, {
-        dateStyle: 'short',
-        timeStyle: 'medium'
+    return new Date(timestamp).toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
     });
 }
 
