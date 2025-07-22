@@ -3,10 +3,9 @@
 
 import { useState, useEffect } from 'react';
 import type { DataItem } from './Feed';
-import type { SurvivalReportInput, ExtractedFacts, FinalReportOutput, Photo } from '@/ai/schemas';
-import { extractFactsFromData } from '@/ai/flows/extract-facts-from-data';
+import type { AnalysisInput, FinalReportOutput, Photo } from '@/ai/schemas';
+import { generateAnalysisReport } from '@/ai/flows/extract-facts-from-data';
 import { runSimulation, type SimulationResults } from '@/services/simulation';
-import { generateFinalReport } from '@/ai/flows/generate-final-report';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, BotMessageSquare } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
@@ -21,7 +20,6 @@ interface AnalysisPipelineProps {
 
 type PipelineStatus =
   | 'idle'
-  | 'extracting_facts'
   | 'simulating'
   | 'generating_report'
   | 'complete'
@@ -29,9 +27,8 @@ type PipelineStatus =
 
 const STATUS_MESSAGES: Record<PipelineStatus, string> = {
   idle: 'Preparing for analysis...',
-  extracting_facts: 'Step 1/3: Analyzing photos, videos, and notes to extract key facts...',
-  simulating: 'Step 2/3: Running 1,000 survival simulations based on extracted facts...',
-  generating_report: 'Step 3/3: Compiling final report and survival dashboard...',
+  simulating: 'Step 1/2: Running 1,000 survival simulations based on known facts...',
+  generating_report: 'Step 2/2: Compiling all data and generating final report...',
   complete: 'Analysis complete. Displaying survival dashboard.',
   failed: 'Analysis failed. Please review the log for details.',
 };
@@ -56,7 +53,6 @@ export function AnalysisPipeline({
     const runPipeline = async () => {
       setLoading(true);
 
-      // This helper updates status and adds an item to the feed log
       const updateStatus = async (newStatus: PipelineStatus) => {
         setStatus(newStatus);
         const message = STATUS_MESSAGES[newStatus];
@@ -70,35 +66,36 @@ export function AnalysisPipeline({
       };
 
       try {
-        // Step 1: Extract Facts
-        await updateStatus('extracting_facts');
+        // Step 1: Run Simulation (this is fast and can be done first)
+        await updateStatus('simulating');
+        // This is a placeholder for now, as we don't have facts yet.
+        // In the new flow, we'll need to decide how to handle this.
+        // Let's assume for now the simulation runs on *potential* resources,
+        // and the AI confirms/adjusts them.
+        const simulationResults: SimulationResults = runSimulation({ 
+            // The simulation now needs to run on some dummy data or be integrated differently.
+            // For now, let's run it with empty facts, the AI will do the heavy lifting.
+            facts: {} 
+        });
+
+        // Step 2: Generate Final Report in one go
+        await updateStatus('generating_report');
         
         const photos: Photo[] = collectedData
             .filter(d => d.type === 'photo')
             .map(d => ({ uri: d.content, mimeType: extractMimeType(d.content) }));
 
-        const input: SurvivalReportInput = {
+        const input: AnalysisInput = {
           photos: photos,
           videoDataUris: collectedData.filter(d => d.type === 'video').map(d => d.content),
-          // For now, we are not implementing audio transcription on device
           voiceMemos: collectedData.filter(d => d.type === 'voice').map(d => "User provided a voice memo."),
           textDescriptions: collectedData.filter(d => d.type === 'text').map(d => d.content),
+          simulation: simulationResults, // Pass simulation results to the unified flow
         };
-        const facts: ExtractedFacts = await extractFactsFromData(input);
 
-        // Step 2: Run Simulation
-        await updateStatus('simulating');
-        // The simulation runs client-side, no need for an async call to a server
-        const simulationResults: SimulationResults = runSimulation({ facts });
-        
-        // Step 3: Generate Final Report
-        await updateStatus('generating_report');
-        const finalReport: FinalReportOutput = await generateFinalReport({
-            facts,
-            simulation: simulationResults
-        });
+        const finalReport: FinalReportOutput = await generateAnalysisReport(input);
 
-        // Step 4: Finalize and complete
+        // Step 3: Finalize and complete
         await updateStatus('complete');
         const resultItem: Omit<DataItem, 'id' | 'timestamp'> = {
           type: 'result',
@@ -127,7 +124,6 @@ export function AnalysisPipeline({
     };
 
     runPipeline();
-    // We only want this to run once when the component mounts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

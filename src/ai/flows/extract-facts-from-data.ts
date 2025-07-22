@@ -2,121 +2,138 @@
 'use server';
 
 /**
- * @fileOverview This file defines the Genkit flow for extracting structured facts from user-provided data.
- * It serves as the primary data analysis engine before running simulations or generating final reports.
+ * @fileOverview This file defines the unified Genkit flow for generating the complete survival dashboard.
+ * It takes raw user data and pre-calculated simulation results to generate a comprehensive report
+ * in a single, efficient AI call.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { SurvivalReportInputSchema, ExtractedFactsSchema } from '@/ai/schemas';
-import type { SurvivalReportInput, ExtractedFacts } from '@/ai/schemas';
+import { AnalysisInputSchema, FinalReportOutputSchema } from '@/ai/schemas';
+import type { AnalysisInput, FinalReportOutput } from '@/ai/schemas';
 
-
-const ONLINE_MODEL = 'googleai/gemini-1.5-flash-latest';
+const PRIMARY_MODEL = 'googleai/gemini-1.5-flash-latest';
 const FALLBACK_MODEL = 'googleai/gemini-2.5-flash-lite-preview-06-17';
 
 // Internal schema that includes the model name for the flow
-const FlowInputSchema = SurvivalReportInputSchema.extend({
+const FlowInputSchema = AnalysisInputSchema.extend({
   model: z.string(),
 });
 type FlowInput = z.infer<typeof FlowInputSchema>;
 
-
-const factExtractionPrompt = ai.definePrompt({
-  name: 'factExtractionPrompt',
-  input: { schema: SurvivalReportInputSchema },
-  output: { schema: ExtractedFactsSchema },
+const unifiedAnalysisPrompt = ai.definePrompt({
+  name: 'unifiedAnalysisPrompt',
+  input: { schema: AnalysisInputSchema },
+  output: { schema: FinalReportOutputSchema },
   config: {
     safetySettings: [
-        {
-            category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
-            threshold: 'BLOCK_NONE',
-        },
+        { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
     ],
   },
-  prompt: `You are an expert reconnaissance AI. Your task is to meticulously analyze the provided multi-modal data (images, videos, text) from a survival scenario and extract a structured JSON object of facts. Be objective and only report what you can reasonably infer from the data. Do not editorialize or provide recommendations.
+  prompt: `You are an expert survival strategist and data analyst. Your task is to synthesize two data sources: a package of multi-modal data from a user in a potential survival scenario, and the pre-computed results of a Monte Carlo simulation. Generate a structured JSON output for a "Survival Dashboard".
 
-Data is provided chronologically. Analyze it as a sequence of events.
-
+**Data Source 1: User-Provided Raw Data (Chronological)**
+This data provides the ground truth of the user's situation.
 {{#if photos}}
-Photos (in chronological order):
+Photos:
 {{#each photos}}
 {{media url=this.uri contentType=this.mimeType}}
 {{/each}}
 {{/if}}
-
 {{#if videoDataUris}}
-Videos (in chronological order):
+Videos:
 {{#each videoDataUris}}
 {{media url=this}}
 {{/each}}
 {{/if}}
-
 {{#if voiceMemos}}
-Transcribed Voice Memos (in chronological order):
+Transcribed Voice Memos:
 {{#each voiceMemos}}
 "{{{this}}}"
 {{/each}}
 {{/if}}
-
 {{#if textDescriptions}}
-Text Descriptions (in chronological order):
+Text Descriptions:
 {{#each textDescriptions}}
 "{{{this}}}"
 {{/each}}
 {{/if}}
 
-Based *only* on the data provided, extract the facts and format them according to the JSON schema. Crucially, also populate the 'photos' field in your output with the same URI and mimeType data provided in the input, so the final report knows which photos were used. If a piece of information is not present, omit the field. For numerical estimations (like water or food), provide a reasonable estimate if possible, otherwise omit the field. For battery, only estimate if a phone screen is clearly visible or the user mentions it.`,
+**Data Source 2: Pre-Computed Simulation Results**
+This data provides a forecast of resource longevity.
+\`\`\`json
+{{{json simulation}}}
+\`\`\`
+
+**Your Comprehensive Task:**
+
+1.  **Analyze Raw Data:** First, internally analyze all the user-provided data to understand the environment, identify resources, count individuals, note injuries, and assess potential risks.
+
+2.  **Fill the 'resourceDashboard'**:
+    *   Use the \`simulation.resourceDepletion.water.medianHours\` and the original water percentage to fill the 'water' card.
+    *   Set the 'status' based on the percentage: >60% 'Sufficient', 20-60% 'Moderate', 1-19% 'Critical', 0% 'Depleted'.
+    *   Do the same for 'food' and 'deviceBattery' using the simulation data.
+
+3.  **Fill the 'environmentAnalysis'**:
+    *   Based on your analysis of the raw data, write a 1-2 sentence \`riskAssessment\`.
+    *   Set the \`referencePhoto\` to the **first** photo object provided in the input (\`photos[0]\`).
+    *   Using that first photo as a reference, identify the single MOST dangerous area. Create a 'highRiskZone' object with a normalized bounding box and a brief 'reason'.
+    *   Using that same photo, identify the single SAFEST area. Create a 'safeZone' object with a normalized bounding box and 'reason'.
+    *   If no clear zones can be identified, omit these zone fields.
+
+4.  **Create the 'actionPlan'**:
+    *   Synthesize everything—your analysis of the raw data AND the simulation results—to generate a prioritized list of 3-5 of the MOST IMPORTANT survival actions.
+    *   Prioritize immediate threats from the raw data, the \`simulation.mostCriticalResource\`, and any injuries.
+    *   For each action, select the most appropriate 'icon' from the provided enum.
+    *   Recommendations must be concise and direct.
+
+Generate the complete JSON output according to the schema.
+`,
 });
 
-const factExtractionFlow = ai.defineFlow(
-  {
-    name: 'factExtractionFlow',
-    inputSchema: FlowInputSchema,
-    outputSchema: ExtractedFactsSchema,
-  },
-  async (flowInput) => {
-    const { model, ...promptInput } = flowInput;
-    
-    const llmResponse = await factExtractionPrompt(promptInput, { model });
-    const output = llmResponse.output;
-
-    if (!output) {
-      console.error("Fact extraction returned a null or undefined output.");
-      throw new Error("AI model failed to return structured facts.");
+const unifiedAnalysisFlow = ai.defineFlow(
+    {
+      name: 'unifiedAnalysisFlow',
+      inputSchema: FlowInputSchema,
+      outputSchema: FinalReportOutputSchema,
+    },
+    async (flowInput) => {
+      const { model, ...promptInput } = flowInput;
+      const llmResponse = await unifiedAnalysisPrompt(promptInput, { model });
+      const output = llmResponse.output;
+  
+      if (!output) {
+        throw new Error("AI model failed to return a valid report structure.");
+      }
+      
+      // Defensive coding: Ensure referencePhoto is set if photos were provided, as the model might forget.
+      if (!output.environmentAnalysis.referencePhoto && promptInput.photos && promptInput.photos.length > 0) {
+          output.environmentAnalysis.referencePhoto = promptInput.photos[0];
+      }
+  
+      console.log("Unified analysis report generated successfully with model:", model);
+      return output;
     }
-    
-    // Always overwrite the photos in the output with the original, valid data URIs from the input.
-    // This prevents the model from returning malformed or partial URIs.
-    if (promptInput.photos) {
-      output.photos = promptInput.photos;
-    }
-    
-    console.log("Successfully extracted facts with model:", model);
-    return output;
-  }
-);
-
-
+  );
+  
 /**
- * Processes the user's data package to extract a structured set of facts, with a fallback model.
- * @param input The survival data (photos, text, etc.).
- * @returns A promise that resolves with the extracted facts.
+ * Generates the final survival dashboard report in a single, efficient call.
+ * @param input The combined user data and simulation results.
+ * @returns A promise that resolves with the structured dashboard data.
  */
-export async function extractFactsFromData(input: SurvivalReportInput): Promise<ExtractedFacts> {
+export async function generateAnalysisReport(input: AnalysisInput): Promise<FinalReportOutput> {
   try {
-    console.log(`Attempting fact extraction with primary model: ${ONLINE_MODEL}`);
-    return await factExtractionFlow({ ...input, model: ONLINE_MODEL });
+    console.log(`Attempting unified analysis with primary model: ${PRIMARY_MODEL}`);
+    return await unifiedAnalysisFlow({ ...input, model: PRIMARY_MODEL });
   } catch (primaryError: any) {
-    console.warn(`Primary model (${ONLINE_MODEL}) failed for fact extraction. Error:`, primaryError.message);
+    console.warn(`Primary model (${PRIMARY_MODEL}) failed for unified analysis. Error:`, primaryError.message);
     console.log(`Attempting fallback with model: ${FALLBACK_MODEL}`);
 
     try {
-      return await factExtractionFlow({ ...input, model: FALLBACK_MODEL });
-    } catch (fallbackError: any)
-    {
-      console.error(`Fallback model (${FALLBACK_MODEL}) also failed. Error:`, fallbackError.message);
-      throw new Error(`Fact extraction failed on all models. Primary error: ${primaryError.message}. Fallback error: ${fallbackError.message}`);
+        return await unifiedAnalysisFlow({ ...input, model: FALLBACK_MODEL });
+    } catch (fallbackError: any) {
+        console.error(`Fallback model (${FALLBACK_MODEL}) also failed. Error:`, fallbackError.message);
+        throw new Error(`Report generation failed on all models. Primary error: ${primaryError.message}. Fallback error: ${fallbackError.message}`);
     }
   }
 }

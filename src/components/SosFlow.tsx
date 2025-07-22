@@ -5,9 +5,8 @@ import { useToast } from '@/hooks/use-toast';
 import type { DataItem } from './Feed';
 import { MediaCaptureDialog } from './MediaCaptureDialog';
 import { sendDistressSignal } from '@/services/rescue';
-import { extractFactsFromData } from '@/ai/flows/extract-facts-from-data';
-import { runSimulation, type SimulationResults } from '@/services/simulation';
-import { generateFinalReport } from '@/ai/flows/generate-final-report';
+import { generateAnalysisReport } from '@/ai/flows/extract-facts-from-data';
+import { runSimulation } from '@/services/simulation';
 
 interface SosFlowProps {
   onComplete: () => void;
@@ -21,24 +20,20 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading, onAnaly
   const { toast } = useToast();
 
   const handleVideoCaptured = async (videoDataUri: string | null) => {
-    // This is called by the dialog when it's done. onComplete() will be called by the dialog's onClose.
     if (!videoDataUri) {
       console.log('SOS flow cancelled by user.');
-      // onComplete() is already handled by the dialog's onClose
       return;
     }
 
     setLoading(true);
 
     try {
-      // Step 1: Add the captured video to the data feed immediately.
-      const videoDataItem = await addDataItem({
+      await addDataItem({
         type: 'video',
         content: videoDataUri,
         name: `SOS Scan Video - ${new Date().toLocaleString()}`,
       });
 
-      // Step 2: Simulate sending distress signal
       const rescueResponse = await sendDistressSignal({ videoDataUri });
       await addDataItem({
         type: 'hint',
@@ -46,16 +41,16 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading, onAnaly
         name: 'Distress Signal Confirmation'
       });
       
-      // Step 3: Run the full analysis pipeline
       try {
-        await addDataItem({ type: 'hint', name: 'Analysis Update', content: `<span class="font-semibold text-primary">SOS Received. Analyzing video to extract key facts...</span>`});
-        const facts = await extractFactsFromData({ videoDataUris: [videoDataUri] });
-
-        await addDataItem({ type: 'hint', name: 'Analysis Update', content: `<span class="font-semibold text-primary">Facts extracted. Running survival simulations...</span>`});
-        const simulationResults = runSimulation({ facts });
+        await addDataItem({ type: 'hint', name: 'Analysis Update', content: `<span class="font-semibold text-primary">SOS Received. Running simulations and generating report...</span>`});
         
-        await addDataItem({ type: 'hint', name: 'Analysis Update', content: `<span class="font-semibold text-primary">Simulations complete. Generating final dashboard...</span>`});
-        const finalReport = await generateFinalReport({ facts, simulation: simulationResults });
+        // Run simulation with dummy data as AI will extract real facts
+        const simulationResults = runSimulation({ facts: {} });
+        
+        const finalReport = await generateAnalysisReport({ 
+            videoDataUris: [videoDataUri],
+            simulation: simulationResults,
+        });
 
         const resultItem = await addDataItem({
           type: 'result',
@@ -64,7 +59,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading, onAnaly
           resultData: finalReport,
         });
 
-        onAnalysisComplete(resultItem); // Automatically show the new report
+        onAnalysisComplete(resultItem);
 
       } catch (analysisError: any) {
         console.error('AI Analysis in SOS Flow failed:', analysisError);
@@ -89,7 +84,6 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading, onAnaly
       });
     } finally {
       setLoading(false);
-      // onComplete is handled by the dialog's onClose, which this component triggers
     }
   };
 

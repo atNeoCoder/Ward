@@ -49,53 +49,20 @@ const PhotoSchema = z.object({
 export type Photo = z.infer<typeof PhotoSchema>;
 
 
-// Schemas for the survival report generation flow
-export const SurvivalReportInputSchema = z.object({
+// This is the input for the new, unified analysis flow.
+export const AnalysisInputSchema = z.object({
   photos: z.array(PhotoSchema).optional().describe("An array of photo objects, each with a URI and MIME type."),
   videoDataUris: z
     .array(z.string())
     .optional()
     .describe(
-      "An array of videos of the surroundings, as data URIs that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+      "An array of videos of the surroundings, as data URIs that must include a MIME type and use Base64 encoding."
     ),
   voiceMemos: z.array(z.string()).optional().describe('An array of transcribed voice memos.'),
   textDescriptions: z.array(z.string()).optional().describe('An array of text descriptions of the surroundings.'),
+  simulation: z.custom<SimulationResults>().describe("The pre-computed results from the Monte Carlo simulation engine."),
 });
-
-export type SurvivalReportInput = z.infer<typeof SurvivalReportInputSchema>;
-
-
-// Defines the structured data we expect the AI to extract from the user's initial data.
-export const ExtractedFactsSchema = z.object({
-    photos: z.array(PhotoSchema).optional().describe("The original photo objects provided by the user."),
-    identifiedObjects: z.array(z.string()).optional().describe("List of key objects identified in photos/videos (e.g., 'water bottle', 'first-aid kit', 'canned food', 'knife')."),
-    environmentalConditions: z.object({
-        setting: z.string().optional().describe("The general environment (e.g., 'forest', 'urban ruins', 'flooded area', 'collapsed building')."),
-        temperatureCelsius: z.number().optional().describe("Estimated ambient temperature in Celsius."),
-        weather: z.string().optional().describe("Observed weather conditions (e.g., 'rainy', 'sunny', 'snowing', 'high winds')."),
-        timeOfDay: z.string().optional().describe("Estimated time of day (e.g., 'day', 'night', 'dusk').")
-    }).optional(),
-    persons: z.object({
-        count: z.number().optional().describe("Total number of people observed."),
-        injuries: z.array(z.string()).optional().describe("List of observed injuries (e.g., 'laceration on arm', 'burns', 'unconscious').")
-    }).optional(),
-    potentialRisks: z.array(z.string()).optional().describe("List of potential immediate risks (e.g., 'rising water', 'unstable structure', 'wild animal nearby', 'exposed wiring')."),
-    availableResources: z.object({
-        waterLiters: z.number().optional().describe("Estimated quantity of available water in liters."),
-        foodCalories: z.number().optional().describe("Estimated total quantity of available food in calories."),
-        shelterQuality: z.string().optional().describe("Quality of available shelter ('none', 'poor', 'adequate', 'good')."),
-        deviceBatteryPercent: z.number().optional().describe("Estimated remaining battery percentage of the user's device, if visible or mentioned.")
-    }).optional(),
-});
-export type ExtractedFacts = z.infer<typeof ExtractedFactsSchema>;
-
-
-// Combined input schema for the final report generator
-export const FinalReportInputSchema = z.object({
-  facts: ExtractedFactsSchema,
-  simulation: z.custom<SimulationResults>(),
-});
-export type FinalReportInput = z.infer<typeof FinalReportInputSchema>;
+export type AnalysisInput = z.infer<typeof AnalysisInputSchema>;
 
 
 // This is the full, structured output schema for the Survival Dashboard.
@@ -147,8 +114,20 @@ export const FinalReportOutputSchema = z.object({
 export type FinalReportOutput = z.infer<typeof FinalReportOutputSchema>;
 
 
-// This schema is simplified. It's for the old, simple SOS report.
-// The new system uses the FinalReportOutputSchema for its results.
+// Legacy Schemas (kept for reference or other flows)
+export const SurvivalReportInputSchema = z.object({
+  photos: z.array(PhotoSchema).optional().describe("An array of photo objects, each with a URI and MIME type."),
+  videoDataUris: z
+    .array(z.string())
+    .optional()
+    .describe(
+      "An array of videos of the surroundings, as data URIs that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+    ),
+  voiceMemos: z.array(z.string()).optional().describe('An array of transcribed voice memos.'),
+  textDescriptions: z.array(z.string()).optional().describe('An array of text descriptions of the surroundings.'),
+});
+export type SurvivalReportInput = z.infer<typeof SurvivalReportInputSchema>;
+
 export const SurvivalReportOutputSchema = z.object({
   resourceForecasts: z.string().optional().describe('Forecasts of available resources.'),
   environmentalRiskAssessments: z.string().optional().describe('Assessments of environmental risks.'),
