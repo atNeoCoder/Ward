@@ -27,11 +27,28 @@ export function CommandModule({
         )}
       >
         <button
+          onClick={onAnalysisClick}
+          className={cn(
+            'group w-full rounded-lg flex flex-col items-center justify-center text-center p-4 transition-all duration-300 relative overflow-hidden',
+            'bg-primary/10 border border-primary/50 hover:bg-primary/20 hover:shadow-[0_0_20px_hsl(var(--primary)/0.5)]',
+            'h-[65%]'
+          )}
+        >
+          <BotMessageSquare className="h-8 w-8 mx-auto text-primary text-glow-primary" />
+          <h3 className="font-headline text-xl md:text-2xl font-bold mt-2 text-primary text-glow-primary">
+            SURVIVAL ANALYSIS
+          </h3>
+          <p className="text-xs text-muted-foreground text-primary/80 mt-2">
+            MANUAL DATA COLLECTION AND ASSESSMENT
+          </p>
+        </button>
+
+         <button
           onClick={onSosClick}
           className={cn(
             'group flex-grow w-full rounded-lg flex flex-col items-center justify-center text-center p-4 transition-all duration-300 relative overflow-hidden',
             'bg-destructive/10 border border-destructive/50 hover:bg-destructive/20 hover:shadow-[0_0_20px_hsl(var(--destructive)/0.5)]',
-            'h-[65%]'
+            'h-[35%]'
           )}
         >
           <AlertTriangle className="h-8 w-8 mx-auto text-destructive text-glow-destructive" />
@@ -40,23 +57,6 @@ export function CommandModule({
           </h2>
           <p className="text-xs text-destructive text-glow-destructive mt-2">
             IMMEDIATE EMERGENCY PROTOCOL
-          </p>
-        </button>
-
-        <button
-          onClick={onAnalysisClick}
-          className={cn(
-            'group w-full rounded-lg flex flex-col items-center justify-center text-center p-4 transition-all duration-300 relative overflow-hidden',
-            'bg-primary/10 border border-primary/50 hover:bg-primary/20 hover:shadow-[0_0_20px_hsl(var(--primary)/0.5)]',
-            'h-[35%]'
-          )}
-        >
-          <BotMessageSquare className="h-8 w-8 mx-auto text-primary text-glow-primary" />
-          <h3 className="font-headline text-xl md:text-2xl font-bold mt-2 text-primary text-glow-primary">
-            SURVIVAL
-          </h3>
-          <p className="text-xs text-muted-foreground text-primary/80 mt-2">
-            MANUAL DATA COLLECTION AND ASSESSMENT
           </p>
         </button>
       </div>
@@ -77,7 +77,7 @@ export function CommandModule({
         >
             <AlertTriangle className="h-6 w-6 text-destructive text-glow-destructive" />
             <h2 className="font-headline text-lg md:text-xl font-bold ml-3 text-destructive text-glow-destructive">
-                SEND SOS
+                SOS
             </h2>
         </button>
 

@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { BatteryFull, Settings, Trash2, UserPlus, User, Wifi, WifiOff, Info, Quote, Loader2, Globe, Smartphone } from 'lucide-react';
+import { BatteryFull, Settings, Trash2, UserPlus, User, Wifi, WifiOff, Info, Quote, Loader2, Globe, Smartphone, MapPin } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 import {
@@ -30,6 +30,7 @@ interface StatusBarProps {
   isOnline: boolean;
   setIsOnline: (isOnline: boolean) => void;
   onReset: () => void;
+  geolocationStatus: 'checking' | 'granted' | 'denied';
 }
 
 interface TrustedContact {
@@ -38,7 +39,7 @@ interface TrustedContact {
   contact: string;
 }
 
-export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
+export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }: StatusBarProps) {
   const [trustedContacts, setTrustedContacts] = useState<TrustedContact[]>([]);
   const [newContactName, setNewContactName] = useState('');
   const [newContactInfo, setNewContactInfo] = useState('');
@@ -84,6 +85,8 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
       setIsQuoteLoading(false);
     }
   };
+  
+  const geoIsOn = geolocationStatus === 'granted';
 
 
   return (
@@ -105,6 +108,10 @@ export function StatusBar({ isOnline, setIsOnline, onReset }: StatusBarProps) {
              <div className="flex items-center gap-1">
                 <Smartphone className="h-4 w-4" />
                 <span className={cn("font-black", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "ON" : "OFF"}</span>
+             </div>
+             <div className="flex items-center gap-1">
+                <MapPin className="h-4 w-4" />
+                <span className={cn("font-black", geoIsOn ? "text-primary" : "text-destructive")}>{geoIsOn ? "ON" : "OFF"}</span>
              </div>
              <div className="flex items-center gap-1">
                 <span className="font-bold">AI({isOnline ? 'Gemini' : 'Gemma'}):</span>

@@ -8,7 +8,7 @@ import { StatusBar } from '@/components/StatusBar';
 import { SosFlow } from '@/components/SosFlow';
 import { AnalysisFlow } from '@/components/AnalysisFlow';
 import { cn } from '@/lib/utils';
-import { Loader2 } from 'lucide-react';
+import { Loader2, LocateOff } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { IncomingTransmissionDialog } from '@/components/IncomingTransmissionDialog';
 
@@ -36,6 +36,7 @@ export default function Home() {
   const [activeFlow, setActiveFlow] = useState<'ready' | 'sos' | 'analysis'>('ready');
   const [dataItems, setDataItems] = useState<DataItem[]>([]);
   const [isOnline, setIsOnline] = useState(true);
+  const [geolocationStatus, setGeolocationStatus] = useState<'checking' | 'granted' | 'denied'>('checking');
   const [isFeedExpanded, setIsFeedExpanded] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [transmission, setTransmission] = useState<{ title: string; message: string } | null>(null);
@@ -46,13 +47,29 @@ export default function Home() {
   const getInitialHint = (): DataItem => ({
     id: `hint-${Date.now()}`,
     type: 'hint',
-    content: 'STATUS: <span class="text-accent font-semibold">Ready</span>. Press <span class="text-destructive font-semibold">SEND SOS SIGNAL</span> for immediate assistance or <span class="text-primary font-semibold">SURVIVAL ANALYSIS</span> for manual data collection.<br/>LAST TRANSMISSION: <span class="text-accent font-semibold">None. SYSTEM NOMINAL.</span>',
+    content: 'STATUS: <span class="text-accent font-semibold">Ready</span>. Press <span class="text-primary font-semibold">SURVIVAL ANALYSIS</span> for manual data collection or <span class="text-destructive font-semibold">SEND SOS SIGNAL</span> for immediate assistance.<br/>LAST TRANSMISSION: <span class="text-accent font-semibold">None. SYSTEM NOMINAL.</span>',
     timestamp: Date.now(),
   });
 
   useEffect(() => {
     setDataItems([getInitialHint()]);
   }, []);
+
+  useEffect(() => {
+    navigator.geolocation.getCurrentPosition(
+      () => setGeolocationStatus('granted'),
+      (error) => {
+        console.error('Geolocation error:', error);
+        setGeolocationStatus('denied');
+        toast({
+            variant: 'destructive',
+            title: 'Geolocation Required',
+            description: 'This application requires location access to function. Please enable it in your browser settings.',
+            duration: Infinity
+        })
+      }
+    );
+  }, [toast]);
   
   const addDataItem = useCallback((item: Omit<DataItem, 'id' | 'timestamp'>) => {
     const newItem: DataItem = {
@@ -134,6 +151,29 @@ export default function Home() {
   }, [])
 
   const renderMainContent = () => {
+    if (geolocationStatus === 'checking') {
+      return (
+        <div className="w-full h-full flex flex-col items-center justify-center bg-black/50 rounded-lg hud-border border-primary/50 animate-in fade-in p-4">
+           <div className="flex flex-col items-center justify-center h-full text-center text-primary">
+             <Loader2 className="h-16 w-16 animate-spin text-glow-primary" />
+             <p className="mt-4 font-headline text-2xl">CHECKING GEOLOCATION...</p>
+           </div>
+         </div>
+      )
+    }
+
+     if (geolocationStatus === 'denied') {
+      return (
+        <div className="w-full h-full flex flex-col items-center justify-center bg-black/50 rounded-lg hud-border border-destructive/50 animate-in fade-in p-4">
+           <div className="flex flex-col items-center justify-center h-full text-center text-destructive">
+             <LocateOff className="h-16 w-16 text-glow-destructive" />
+             <p className="mt-4 font-headline text-2xl">GEOLOCATION DENIED</p>
+             <p className="text-destructive/80">This application cannot function without location access. Please enable it in your browser settings and refresh the page.</p>
+           </div>
+         </div>
+      )
+    }
+
     if (isLoading) {
       return (
          <div className="w-full h-full flex flex-col items-center justify-center bg-black/50 rounded-lg hud-border border-primary/50 animate-in fade-in p-4">
@@ -191,7 +231,7 @@ export default function Home() {
 
   return (
     <div className="flex flex-col h-svh bg-background font-body text-foreground/90 overflow-hidden">
-      <StatusBar onReset={handleReset} isOnline={isOnline} setIsOnline={setIsOnline} />
+      <StatusBar onReset={handleReset} isOnline={isOnline} setIsOnline={setIsOnline} geolocationStatus={geolocationStatus} />
 
       <main className="flex-1 flex flex-col overflow-hidden p-2 md:p-4 gap-2 md:gap-4">
         <IncomingTransmissionDialog 
@@ -217,7 +257,7 @@ export default function Home() {
            <div className={cn(
             "h-full flex flex-col overflow-y-auto",
             (activeFlow !== 'analysis' && !isFeedExpanded) && 'flex-grow',
-            (activeFlow !== 'analysis' || isLoading) && 'justify-center'
+            (activeFlow !== 'analysis' || isLoading || geolocationStatus !== 'granted') && 'justify-center'
           )}>
             {renderMainContent()}
           </div>
@@ -226,7 +266,8 @@ export default function Home() {
         <div className={cn(
           "flex-shrink-0 pt-2",
           (activeFlow === 'ready' && !isFeedExpanded) && "hidden",
-          isLoading && "hidden"
+          isLoading && "hidden",
+          geolocationStatus !== 'granted' && "hidden"
         )}>
           <CommandModule
             onSosClick={() => handleFlowStart('sos')}
