@@ -80,7 +80,7 @@ export async function generateFinalReport(input: FinalReportInput): Promise<Fina
       throw new Error("AI model failed to return a valid report structure.");
     }
     
-    // Ensure referencePhoto is set if photos were provided
+    // Ensure referencePhoto is set if photos were provided, as the model might forget to pass it through.
     if (!output.environmentAnalysis.referencePhoto && input.facts.photos && input.facts.photos.length > 0) {
         output.environmentAnalysis.referencePhoto = input.facts.photos[0];
     }
