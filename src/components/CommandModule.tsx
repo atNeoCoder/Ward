@@ -3,6 +3,17 @@
 
 import { cn } from '@/lib/utils';
 import { AlertTriangle, BotMessageSquare } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 
 interface CommandModuleProps {
   isFeedExpanded: boolean;
@@ -43,22 +54,41 @@ export function CommandModule({
           </p>
         </button>
 
-         <button
-          onClick={onSosClick}
-          className={cn(
-            'group flex-grow w-full rounded-lg flex flex-col items-center justify-center text-center p-4 transition-all duration-300 relative overflow-hidden',
-            'bg-destructive/10 border border-destructive/50 hover:bg-destructive/20 hover:shadow-[0_0_20px_hsl(var(--destructive)/0.5)]',
-            'h-[35%]'
-          )}
-        >
-          <AlertTriangle className="h-8 w-8 mx-auto text-destructive text-glow-destructive" />
-          <h2 className="font-headline text-xl md:text-2xl font-bold mt-4 text-destructive text-glow-destructive">
-            SEND SOS SIGNAL
-          </h2>
-          <p className="text-xs text-destructive text-glow-destructive mt-2">
-            IMMEDIATE EMERGENCY PROTOCOL
-          </p>
-        </button>
+         <AlertDialog>
+            <AlertDialogTrigger asChild>
+                <button
+                className={cn(
+                    'group flex-grow w-full rounded-lg flex flex-col items-center justify-center text-center p-4 transition-all duration-300 relative overflow-hidden',
+                    'bg-destructive/10 border border-destructive/50 hover:bg-destructive/20 hover:shadow-[0_0_20px_hsl(var(--destructive)/0.5)]',
+                    'h-[35%]'
+                )}
+                >
+                <AlertTriangle className="h-8 w-8 mx-auto text-destructive text-glow-destructive" />
+                <h2 className="font-headline text-xl md:text-2xl font-bold mt-4 text-destructive text-glow-destructive">
+                    SEND SOS SIGNAL
+                </h2>
+                <p className="text-xs text-destructive text-glow-destructive mt-2">
+                    IMMEDIATE EMERGENCY PROTOCOL
+                </p>
+                </button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                <AlertDialogTitle>Confirm SOS Signal?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    This will immediately start a video scan and send a distress signal to emergency services.
+                    Only proceed if you are in a genuine emergency.
+                </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={onSosClick}>
+                    Confirm SOS
+                </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+         </AlertDialog>
+
       </div>
     );
   }
@@ -66,20 +96,38 @@ export function CommandModule({
   // Persistent small buttons for all other states (feed expanded or analysis flow active)
   return (
       <div className="flex w-full gap-2 md:gap-4 animate-in fade-in duration-500">
-         <button
-            onClick={onSosClick}
-            className={cn(
-              'group flex-grow w-full rounded-lg flex items-center justify-center text-center p-2 transition-all duration-300 h-16',
-              'bg-destructive/10 border border-destructive/50 hover:bg-destructive/20 hover:shadow-[0_0_20px_hsl(var(--destructive)/0.5)]',
-               activeFlow === 'sos' && 'pointer-events-none opacity-50'
-            )}
-             disabled={activeFlow === 'sos'}
-        >
-            <AlertTriangle className="h-6 w-6 text-destructive text-glow-destructive" />
-            <h2 className="font-headline text-lg md:text-xl font-bold ml-3 text-destructive text-glow-destructive">
-                SOS
-            </h2>
-        </button>
+         <AlertDialog>
+            <AlertDialogTrigger asChild>
+                <button
+                    className={cn(
+                    'group flex-grow w-full rounded-lg flex items-center justify-center text-center p-2 transition-all duration-300 h-16',
+                    'bg-destructive/10 border border-destructive/50 hover:bg-destructive/20 hover:shadow-[0_0_20px_hsl(var(--destructive)/0.5)]',
+                    activeFlow === 'sos' && 'pointer-events-none opacity-50'
+                    )}
+                    disabled={activeFlow === 'sos'}
+                >
+                    <AlertTriangle className="h-6 w-6 text-destructive text-glow-destructive" />
+                    <h2 className="font-headline text-lg md:text-xl font-bold ml-3 text-destructive text-glow-destructive">
+                        SOS
+                    </h2>
+                </button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Confirm SOS Signal?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This will immediately start a video scan and send a distress signal to emergency services.
+                        Only proceed if you are in a genuine emergency.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={onSosClick}>
+                        Confirm SOS
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
 
         <button
               onClick={onAnalysisClick}

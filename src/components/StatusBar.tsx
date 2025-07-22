@@ -1,9 +1,9 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { Settings, Trash2, UserPlus, User, Globe, Smartphone, MapPin, BrainCircuit, Activity, Wifi, WifiOff, Loader2 } from 'lucide-react';
+import { Settings, Trash2, UserPlus, User, Globe, Smartphone, MapPin, BrainCircuit, Activity, Wifi, WifiOff, Loader2, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 import {
@@ -17,7 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from './ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from './ui/dialog';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
@@ -29,7 +29,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu"
 
 
@@ -59,6 +58,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
   const [isStatusOpen, setIsStatusOpen] = useState(false);
+  const [batteryStatus, setBatteryStatus] = useState({ level: 1, charging: false });
 
 
   const handleAddContact = () => {
@@ -97,6 +97,26 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
     }
   };
   
+  useEffect(() => {
+    if ('getBattery' in navigator) {
+      (navigator as any).getBattery().then((battery: any) => {
+        const updateBatteryStatus = () => {
+          setBatteryStatus({
+            level: battery.level,
+            charging: battery.charging,
+          });
+        };
+        updateBatteryStatus();
+        battery.addEventListener('levelchange', updateBatteryStatus);
+        battery.addEventListener('chargingchange', updateBatteryStatus);
+        return () => {
+          battery.removeEventListener('levelchange', updateBatteryStatus);
+          battery.removeEventListener('chargingchange', updateBatteryStatus);
+        };
+      });
+    }
+  }, []);
+
   const geoIsOn = geolocationStatus === 'granted';
 
 
@@ -177,7 +197,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                   <span>System Settings</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setIsInfoOpen(true)}>
-                  <Image src="/unseen_logo.svg" alt="Unseen Logo" width={16} height={16} className="mr-2 h-4 w-4" />
+                  <Info className="mr-2 h-4 w-4" />
                   <span>About Ward</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -201,6 +221,11 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
 
                     <div className="font-semibold text-foreground/80">AI Model:</div>
                     <div className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? 'Gemini (Online)' : 'Gemma (Offline)'}</div>
+
+                     <div className="font-semibold text-foreground/80">Device Power:</div>
+                    <div className={cn("font-bold", batteryStatus.charging ? "text-primary" : "text-foreground/90")}>
+                        {Math.round(batteryStatus.level * 100)}% {batteryStatus.charging ? '(Charging)' : ''}
+                    </div>
                 </div>
                  <DialogFooter>
                       <Button onClick={() => setIsStatusOpen(false)}>Close</Button>
@@ -226,11 +251,11 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                         <div className="p-4 rounded-lg bg-input/80 border border-border">
                              <h3 className="font-headline text-accent text-lg flex items-center gap-2 mb-2">
                                 <span>Powered by</span>
-                                <Image src="/unseen_logo.svg" alt="UNSEEN ENGINE Logo" width={16} height={16} />
+                                <Image src="/unseen_logo.svg" alt="UNSEEN ENGINE Logo" width={16} height={16} data-ai-hint="logo"/>
                                 <span className="font-bold">UNSEEN ENGINE</span>
                             </h3>
                              <p className="text-xs text-muted-foreground">
-                                UNSEEN ENGINE provides custom neural networks and synthetic data for mission-critical computer vision.
+                               UNSEEN ENGINE provides mission-critical computer vision solutions.
                             </p>
                         </div>
 
@@ -239,11 +264,11 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                         </p>
                         <div className="text-foreground/80 text-xs space-y-2">
                             <div className="flex items-center gap-2">
-                                 <Image src="/google-gemini-icon.svg" alt="Gemini Logo" width={16} height={16} />
+                                 <Image src="/google-gemini-icon.svg" alt="Gemini Logo" width={16} height={16} data-ai-hint="logo"/>
                                  <span><span className="font-semibold text-primary">Online:</span> Google Gemini for SOTA analysis.</span>
                             </div>
                              <div className="flex items-center gap-2">
-                                 <Image src="/gemma-color.svg" alt="Gemma Logo" width={16} height={16} />
+                                 <Image src="/gemma-color.svg" alt="Gemma Logo" width={16} height={16} data-ai-hint="logo"/>
                                  <span><span className="font-semibold text-destructive">Offline:</span> Google Gemma for on-device analysis.</span>
                             </div>
                         </div>
@@ -301,7 +326,8 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
 
                             <div className="space-y-2 pt-4 border-t border-border">
                                <h3 className="text-lg font-headline text-accent">Trusted Contacts ({trustedContacts.length}/5)</h3>
-                                <div className="space-y-2 max-h-48 overflow-y-auto pr-2">
+                                <ScrollArea className="max-h-48 pr-2">
+                                <div className="space-y-2">
                                     {trustedContacts.length > 0 ? trustedContacts.map(contact => (
                                         <div key={contact.id} className="flex items-center justify-between bg-input p-2 rounded-md">
                                             <div className="flex items-center gap-2">
@@ -333,13 +359,12 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                                         </div>
                                     )) : <p className="text-sm text-muted-foreground text-center py-2">No contacts added.</p>}
                                 </div>
+                                </ScrollArea>
 
                                  <Dialog open={isAddContactOpen} onOpenChange={setIsAddContactOpen}>
-                                    <DialogTrigger asChild>
-                                        <Button variant="default" className="w-full" disabled={trustedContacts.length >= 5}>
-                                            <UserPlus className="mr-2" /> Add Trusted Contact
-                                        </Button>
-                                    </DialogTrigger>
+                                    <Button onClick={() => setIsAddContactOpen(true)} variant="default" className="w-full" disabled={trustedContacts.length >= 5}>
+                                        <UserPlus className="mr-2" /> Add Trusted Contact
+                                    </Button>
                                     <DialogContent className="hud-border">
                                         <DialogHeader>
                                             <DialogTitle className="font-headline text-xl text-primary">Add New Contact</DialogTitle>
@@ -361,7 +386,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                                     </DialogContent>
                                  </Dialog>
                             </div>
-                            <div className="space-y-2 pt-4">
+                            <div className="space-y-2 pt-4 border-t border-border">
                                 <h3 className="font-headline text-lg text-destructive">Danger Zone</h3>
                                 <AlertDialog>
                                     <AlertDialogTrigger asChild>
@@ -390,7 +415,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                             </div>
                         </div>
                     </ScrollArea>
-                    <div className="flex-shrink-0 border-t border-border mt-auto pt-4">
+                    <div className="flex-shrink-0 mt-auto pt-4">
                       <Button onClick={() => setIsSettingsOpen(false)} className="w-full">Close</Button>
                     </div>
                 </DialogContent>
