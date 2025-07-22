@@ -29,6 +29,14 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  webpack(config) {
+    config.module.rules.push({
+      test: /\.svg$/,
+      use: ['@svgr/webpack'],
+    });
+
+    return config;
+  },
   devIndicators: {
     buildActivity: false,
   },
@@ -36,3 +44,5 @@ const nextConfig: NextConfig = {
 
 
 export default withPWA(nextConfig);
+
+    

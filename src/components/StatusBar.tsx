@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { Settings, Info, Activity, BrainCircuit, Globe, MapPin, Smartphone, User, UserPlus, Trash2, Wifi, WifiOff, Loader2 } from 'lucide-react';
+import { Settings, Info, Activity, BrainCircuit, Globe, MapPin, Wifi, WifiOff, Loader2, User, UserPlus, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 import {
@@ -115,10 +115,6 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                 <span className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "ON" : "OFF"}</span>
              </div>
              <div className="flex items-center gap-1">
-                <Smartphone className="h-4 w-4" />
-                <span className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "ON" : "OFF"}</span>
-             </div>
-             <div className="flex items-center gap-1">
                 <MapPin className="h-4 w-4" />
                 <span className={cn("font-bold", geoIsOn ? "text-primary" : "text-destructive")}>{geoIsOn ? "ON" : "OFF"}</span>
              </div>
@@ -192,9 +188,6 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                       <div className="font-semibold text-foreground/80">Internet:</div>
                       <div className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "Connected" : "Disconnected"}</div>
                       
-                      <div className="font-semibold text-foreground/80">Mobile Network:</div>
-                      <div className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "Connected" : "Disconnected"}</div>
-
                       <div className="font-semibold text-foreground/80">Geolocation:</div>
                       <div className={cn("font-bold", geoIsOn ? "text-primary" : "text-destructive")}>{geolocationStatus}</div>
 
@@ -224,10 +217,8 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                         </p>
                         
                         <div className="p-4 rounded-lg bg-input/80 border border-border">
-                             <h3 className="font-headline text-accent text-lg flex items-center gap-2 mb-2">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="inline-block">
-                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-12h2v2h-2zm0 4h2v6h-2z" fill="hsl(var(--accent))"/>
-                                </svg>
+                            <h3 className="font-headline text-accent text-lg flex items-center gap-2 mb-2">
+                                <Image src="/Unseen_logo.svg" alt="Unseen Logo" width={20} height={20} data-ai-hint="logo" />
                                 <span className="font-bold">Powered by UNSEEN ENGINE</span>
                             </h3>
                              <p className="text-xs text-muted-foreground">
