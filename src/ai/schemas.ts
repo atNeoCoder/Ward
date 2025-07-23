@@ -11,37 +11,6 @@ import { z } from 'genkit';
 import type { SimulationResults } from '@/services/simulation';
 
 
-// Schemas for the distress signal service
-export const DistressSignalInputSchema = z.object({
-  photoDataUri: z
-    .string()
-    .optional()
-    .describe(
-      "A photo of the surroundings, as a data URI."
-    ),
-  videoDataUri: z
-    .string()
-    .optional()
-    .describe('A video of the surroundings as a data URI.'),
-  voiceDataUri: z
-    .string()
-    .optional()
-    .describe('A voice memo as a data URI.'),
-  textDescription: z
-    .string()
-    .optional()
-    .describe('A text description.'),
-});
-export type DistressSignalInput = z.infer<typeof DistressSignalInputSchema>;
-
-export const DistressSignalOutputSchema = z.object({
-  success: z.boolean(),
-  confirmationId: z.string(),
-  message: z.string(),
-});
-export type DistressSignalOutput = z.infer<typeof DistressSignalOutputSchema>;
-
-
 const PhotoSchema = z.object({
   uri: z.string().describe("A photo as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
   mimeType: z.string().describe("The MIME type of the photo (e.g., 'image/jpeg')."),
@@ -112,27 +81,3 @@ export const FinalReportOutputSchema = z.object({
     })).max(5).describe("A prioritized list of up to 5 survival recommendations."),
 });
 export type FinalReportOutput = z.infer<typeof FinalReportOutputSchema>;
-
-
-// Legacy Schemas (kept for reference or other flows)
-export const SurvivalReportInputSchema = z.object({
-  photos: z.array(PhotoSchema).optional().describe("An array of photo objects, each with a URI and MIME type."),
-  videoDataUris: z
-    .array(z.string())
-    .optional()
-    .describe(
-      "An array of videos of the surroundings, as data URIs that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
-    ),
-  voiceMemos: z.array(z.string()).optional().describe('An array of transcribed voice memos.'),
-  textDescriptions: z.array(z.string()).optional().describe('An array of text descriptions of the surroundings.'),
-});
-export type SurvivalReportInput = z.infer<typeof SurvivalReportInputSchema>;
-
-export const SurvivalReportOutputSchema = z.object({
-  resourceForecasts: z.string().optional().describe('Forecasts of available resources.'),
-  environmentalRiskAssessments: z.string().optional().describe('Assessments of environmental risks.'),
-  survivalRecommendations: z.string().optional().describe('Actionable survival recommendations.'),
-  distressSignalBroadcasted: z.string().optional().describe('A confirmation message if the short-range distress signal was activated.'),
-  dashboard: FinalReportOutputSchema.optional(),
-});
-export type SurvivalReportOutput = z.infer<typeof SurvivalReportOutputSchema>;

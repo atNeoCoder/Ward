@@ -4,7 +4,6 @@
 import { useToast } from '@/hooks/use-toast';
 import type { DataItem } from './Feed';
 import { MediaCaptureDialog } from './MediaCaptureDialog';
-import { sendDistressSignal } from '@/services/rescue';
 import { generateAnalysisReport } from '@/ai/flows/extract-facts-from-data';
 import { runSimulation } from '@/services/simulation';
 
@@ -20,6 +19,8 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading, onAnaly
   const { toast } = useToast();
 
   const handleVideoCaptured = async (videoDataUri: string | null) => {
+    onComplete(); // Close the dialog immediately
+    
     if (!videoDataUri) {
       console.log('SOS flow cancelled by user.');
       return;
@@ -33,53 +34,36 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading, onAnaly
         content: videoDataUri,
         name: `SOS Scan Video - ${new Date().toLocaleString()}`,
       });
+      
+      await addDataItem({ type: 'hint', name: 'Analysis Update', content: `<span class="font-semibold text-primary">SOS Received. Analyzing video feed, running simulations, and generating report...</span>`});
+      
+      // Run simulation with dummy data as AI will extract real facts
+      const simulationResults = runSimulation({ facts: {} });
+      
+      const finalReport = await generateAnalysisReport({ 
+          videoDataUris: [videoDataUri],
+          simulation: simulationResults,
+      });
 
-      const rescueResponse = await sendDistressSignal({ videoDataUri });
+      const resultItem = await addDataItem({
+        type: 'result',
+        content: 'Emergency Assessment Complete. Dashboard generated.',
+        name: `SOS Analysis - ${new Date().toLocaleString()}`,
+        resultData: finalReport,
+      });
+
+      onAnalysisComplete(resultItem);
+
+    } catch (analysisError: any) {
+      console.error('AI Analysis in SOS Flow failed:', analysisError);
       await addDataItem({
         type: 'hint',
-        content: `<span class="text-destructive font-semibold">DISTRESS SIGNAL SENT</span>. Confirmation ID: ${rescueResponse.confirmationId}. Awaiting analysis.`,
-        name: 'Distress Signal Confirmation'
+        content: `<span class="text-destructive font-semibold">AI ANALYSIS FAILED</span>. Video was saved. AI models are unreachable.`,
+        name: 'Analysis Failure'
       });
-      
-      try {
-        await addDataItem({ type: 'hint', name: 'Analysis Update', content: `<span class="font-semibold text-primary">SOS Received. Running simulations and generating report...</span>`});
-        
-        // Run simulation with dummy data as AI will extract real facts
-        const simulationResults = runSimulation({ facts: {} });
-        
-        const finalReport = await generateAnalysisReport({ 
-            videoDataUris: [videoDataUri],
-            simulation: simulationResults,
-        });
-
-        const resultItem = await addDataItem({
-          type: 'result',
-          content: 'Emergency Assessment Complete. Dashboard generated.',
-          name: `SOS Analysis - ${new Date().toLocaleString()}`,
-          resultData: finalReport,
-        });
-
-        onAnalysisComplete(resultItem);
-
-      } catch (analysisError: any) {
-        console.error('AI Analysis in SOS Flow failed:', analysisError);
-        await addDataItem({
-          type: 'hint',
-          content: `<span class="text-destructive font-semibold">AI ANALYSIS FAILED</span>. Distress signal sent, but AI models are unreachable.`,
-          name: 'Analysis Failure'
-        });
-        toast({
-          title: 'AI Analysis Failed',
-          description: 'Could not generate report, but the distress signal was sent and video was saved. You can try running a manual analysis later.',
-          variant: 'destructive',
-        });
-      }
-      
-    } catch (error: any) {
-      console.error('SOS Flow failed:', error);
       toast({
-        title: 'SOS Flow Failed',
-        description: 'Could not complete the emergency protocol. Please check your connection and try again.',
+        title: 'AI Analysis Failed',
+        description: 'Could not generate report. You can try running a manual analysis later.',
         variant: 'destructive',
       });
     } finally {
