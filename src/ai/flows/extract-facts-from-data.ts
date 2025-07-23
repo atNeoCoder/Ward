@@ -82,7 +82,7 @@ This data provides a forecast of resource longevity.
     *   If no clear zones can be identified, omit these zone fields.
 
 4.  **Create the 'actionPlan'**:
-    *   Synthesize everything—your analysis of the raw data AND the simulation results—to generate a prioritized list of 3-5 of the MOST IMPORTANT survival actions.
+    *   Synthesize everything—your analysis of the raw data AND the simulation results—to generate a prioritized list of up to 5 of the MOST IMPORTANT survival actions.
     *   Prioritize immediate threats from the raw data, the \`simulation.mostCriticalResource\`, and any injuries.
     *   For each action, select the most appropriate 'icon' from the provided enum.
     *   Recommendations must be concise and direct.
@@ -106,7 +106,7 @@ const unifiedAnalysisFlow = ai.defineFlow(
         throw new Error("AI model failed to return a valid report structure.");
       }
       
-      // Defensive coding: Ensure referencePhoto is set if photos were provided, as the model might forget.
+      // Defensive coding: Ensure referencePhoto is set if the model forgets, using the original input.
       if (!output.environmentAnalysis.referencePhoto && promptInput.photos && promptInput.photos.length > 0) {
           output.environmentAnalysis.referencePhoto = promptInput.photos[0];
       }
