@@ -5,9 +5,6 @@
  * to forecast resource longevity and identify critical needs.
  */
 
-// This import was causing a type conflict and was no longer needed.
-// import type { ExtractedFacts } from "@/ai/flows/extract-facts-from-data";
-
 const SIMULATION_ITERATIONS = 1000;
 const SIMULATION_DURATION_HOURS = 72;
 
@@ -23,7 +20,8 @@ export interface SimulationInput {
 }
 
 interface ResourceDepletionResult {
-    depletionHours: number[]; // Array of depletion times from each simulation run
+    // This large array was causing serialization issues. It's not needed by the AI or UI.
+    // depletionHours: number[]; 
     medianHours: number;
     percentage: number; // The original percentage from facts
 }
@@ -147,11 +145,11 @@ export function runSimulation(input: SimulationInput): SimulationResults {
 
   // Final Calculations
   const calculateResults = (arr: number[], initialPercent: number): ResourceDepletionResult => {
-    if (arr.length === 0) return { depletionHours: [], medianHours: SIMULATION_DURATION_HOURS, percentage: initialPercent };
+    if (arr.length === 0) return { medianHours: SIMULATION_DURATION_HOURS, percentage: initialPercent };
     arr.sort((a, b) => a - b);
     const mid = Math.floor(arr.length / 2);
     const medianHours = arr.length % 2 !== 0 ? arr[mid] : Math.round((arr[mid - 1] + arr[mid]) / 2);
-    return { depletionHours: arr, medianHours, percentage: initialPercent };
+    return { medianHours, percentage: initialPercent };
   };
 
   const waterResults = hasWater ? calculateResults(depletionTimes.water, 100) : undefined;
