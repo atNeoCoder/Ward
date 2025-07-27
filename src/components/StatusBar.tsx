@@ -397,3 +397,5 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
     </>
   );
 }
+
+    

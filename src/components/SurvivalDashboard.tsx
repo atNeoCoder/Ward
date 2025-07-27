@@ -67,7 +67,7 @@ export function SurvivalDashboard({ report }: SurvivalDashboardProps) {
   return (
     <div className="space-y-4 p-1">
         <h3 className="font-headline text-2xl text-primary text-glow-primary">Resource Dashboard</h3>
-        <div className="flex flex-col md:flex-row gap-4">
+        <div className="flex flex-wrap md:flex-row gap-4">
             {renderResourceCard('Water', Droplets, resourceDashboard.water)}
             {renderResourceCard('Food', Utensils, resourceDashboard.food)}
             {renderResourceCard('Battery', Smartphone, resourceDashboard.deviceBattery)}
@@ -139,3 +139,5 @@ declare module 'react' {
     '--indicator-color'?: string;
   }
 }
+
+    
