@@ -5,6 +5,8 @@
  * to forecast resource longevity and identify critical needs.
  */
 
+import type { SimulationFacts } from '@/ai/schemas';
+
 const SIMULATION_ITERATIONS = 1000;
 const SIMULATION_DURATION_HOURS = 72;
 
@@ -14,14 +16,12 @@ const BASE_FOOD_CONSUMPTION_KCAL = 85; // Increased slightly for stress
 
 // Type definitions for simulation inputs and outputs
 export interface SimulationInput {
-  // The facts here are now just a placeholder and not strictly typed to the old schema.
-  // The simulation logic below is designed to be resilient to missing facts.
+  // This is a generic object representing potential user-provided facts,
+  // though the simulation is designed to be resilient to missing info.
   facts: any; 
 }
 
 interface ResourceDepletionResult {
-    // This large array was causing serialization issues. It's not needed by the AI or UI.
-    // depletionHours: number[]; 
     medianHours: number;
     percentage: number; // The original percentage from facts
 }

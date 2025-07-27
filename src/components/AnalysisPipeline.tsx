@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import type { DataItem } from './Feed';
-import type { AnalysisInput, FinalReportOutput, Photo } from '@/ai/schemas';
+import type { AnalysisInput, FinalReportOutput, Photo, SimulationFacts } from '@/ai/schemas';
 import { generateAnalysisReport } from '@/ai/flows/extract-facts-from-data';
 import { runSimulation, type SimulationResults } from '@/services/simulation';
 import { useToast } from '@/hooks/use-toast';
@@ -66,17 +66,26 @@ export function AnalysisPipeline({
       };
 
       try {
-        // Step 1: Run Simulation (this is fast and can be done first)
+        // Step 1: Run Simulation.
         await updateStatus('simulating');
-        // This is a placeholder for now, as we don't have facts yet.
-        // In the new flow, we'll need to decide how to handle this.
-        // Let's assume for now the simulation runs on *potential* resources,
-        // and the AI confirms/adjusts them.
-        const simulationResults: SimulationResults = runSimulation({ 
-            // The simulation now needs to run on some dummy data or be integrated differently.
-            // For now, let's run it with empty facts, the AI will do the heavy lifting.
-            facts: {} 
-        });
+        // The simulation runs on minimal initial data.
+        const simulationResults: SimulationResults = runSimulation({ facts: {} });
+
+        // Convert full simulation results to the simplified, robust SimulationFacts format.
+        const simulationFacts: SimulationFacts = {
+          water: {
+            forecastHours: simulationResults.resourceDepletion.water?.medianHours ?? 0,
+            percentage: simulationResults.resourceDepletion.water?.percentage ?? 0,
+          },
+          food: {
+            forecastHours: simulationResults.resourceDepletion.food?.medianHours ?? 0,
+            percentage: simulationResults.resourceDepletion.food?.percentage ?? 0,
+          },
+          deviceBattery: {
+            forecastHours: simulationResults.resourceDepletion.deviceBattery?.medianHours ?? 0,
+            percentage: simulationResults.resourceDepletion.deviceBattery?.percentage ?? 0,
+          },
+        };
 
         // Step 2: Generate Final Report in one go
         await updateStatus('generating_report');
@@ -89,7 +98,7 @@ export function AnalysisPipeline({
           photos: photos,
           videoDataUris: collectedData.filter(d => d.type === 'video').map(d => d.content),
           textDescriptions: collectedData.filter(d => d.type === 'text').map(d => d.content),
-          simulation: simulationResults, // Pass simulation results to the unified flow
+          simulation: simulationFacts, // Pass the simplified, safe simulation facts
         };
 
         const finalReport: FinalReportOutput = await generateAnalysisReport(input);

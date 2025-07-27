@@ -17,6 +17,24 @@ const PhotoSchema = z.object({
 });
 export type Photo = z.infer<typeof PhotoSchema>;
 
+// This is a new, simplified schema for simulation results to be passed to the AI.
+// It avoids complex objects and `undefined` values to ensure stable serialization.
+const SimulationFactsSchema = z.object({
+  water: z.object({ 
+    forecastHours: z.number().default(0), 
+    percentage: z.number().default(0) 
+  }),
+  food: z.object({ 
+    forecastHours: z.number().default(0), 
+    percentage: z.number().default(0) 
+  }),
+  deviceBattery: z.object({ 
+    forecastHours: z.number().default(0), 
+    percentage: z.number().default(0) 
+  }),
+});
+export type SimulationFacts = z.infer<typeof SimulationFactsSchema>;
+
 
 // This is the input for the new, unified analysis flow.
 export const AnalysisInputSchema = z.object({
@@ -28,7 +46,7 @@ export const AnalysisInputSchema = z.object({
       "An array of videos of the surroundings, as data URIs that must include a MIME type and use Base64 encoding."
     ),
   textDescriptions: z.array(z.string()).optional().describe('An array of text descriptions of the surroundings.'),
-  simulation: z.custom<SimulationResults>().describe("The pre-computed results from the Monte Carlo simulation engine."),
+  simulation: SimulationFactsSchema.describe("The pre-computed and simplified results from the Monte Carlo simulation engine."),
 });
 export type AnalysisInput = z.infer<typeof AnalysisInputSchema>;
 

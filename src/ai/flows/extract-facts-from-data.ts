@@ -13,7 +13,8 @@ import { AnalysisInputSchema, FinalReportOutputSchema } from '@/ai/schemas';
 import type { AnalysisInput, FinalReportOutput } from '@/ai/schemas';
 
 const PRIMARY_MODEL = 'googleai/gemini-1.5-flash-latest';
-const FALLBACK_MODEL = 'googleai/gemini-2.5-flash-lite-preview-06-17';
+const FALLBACK_MODEL = 'googleai/gemini-1.5-pro-latest';
+
 
 // Internal schema that includes the model name for the flow
 const FlowInputSchema = AnalysisInputSchema.extend({
@@ -64,9 +65,9 @@ This data provides a forecast of resource longevity.
 1.  **Analyze Raw Data:** First, internally analyze all the user-provided data to understand the environment, identify resources, count individuals, note injuries, and assess potential risks.
 
 2.  **Fill the 'resourceDashboard'**:
-    *   Use the \`simulation.resourceDepletion.water.medianHours\` and the original water percentage to fill the 'water' card.
+    *   Use the \`simulation.water.forecastHours\` and the original \`simulation.water.percentage\` to fill the 'water' card.
     *   Set the 'status' based on the percentage: >60% 'Sufficient', 20-60% 'Moderate', 1-19% 'Critical', 0% 'Depleted'.
-    *   Do the same for 'food' and 'deviceBattery' using the simulation data.
+    *   Do the same for 'food' and 'deviceBattery' using their respective simulation data.
 
 3.  **Fill the 'environmentAnalysis'**:
     *   Based on your analysis of the raw data, write a 1-2 sentence \`riskAssessment\`.
@@ -102,6 +103,7 @@ const unifiedAnalysisFlow = ai.defineFlow(
       
       // Defensive coding: Ensure referencePhoto is set if the model forgets, using the original input.
       if (!output.environmentAnalysis.referencePhoto && promptInput.photos && promptInput.photos.length > 0) {
+          console.warn("AI model did not return a referencePhoto. Manually setting it from input.");
           output.environmentAnalysis.referencePhoto = promptInput.photos[0];
       }
   
