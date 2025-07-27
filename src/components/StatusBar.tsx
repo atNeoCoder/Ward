@@ -219,11 +219,14 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                         </p>
                         
                         <div className="p-4 rounded-lg bg-input/80 border border-border">
-                            <h3 className="font-headline text-accent text-lg flex items-center gap-2 mb-2">
+                             <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">
+                                POWERED BY
+                            </p>
+                            <h3 className="font-headline text-accent text-lg flex items-center gap-2">
                                 <Image src="/Unseen_logo.svg" alt="Unseen Engine Logo" width={16} height={16} />
                                 <span className="font-bold">UNSEEN ENGINE</span>
                             </h3>
-                            <p className="text-sm text-muted-foreground">
+                            <p className="text-sm text-muted-foreground mt-1">
                                 Mission-critical computer vision solutions.
                             </p>
                         </div>
@@ -397,5 +400,3 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
     </>
   );
 }
-
-    
