@@ -88,7 +88,6 @@ export function AnalysisPipeline({
         const input: AnalysisInput = {
           photos: photos,
           videoDataUris: collectedData.filter(d => d.type === 'video').map(d => d.content),
-          voiceMemos: collectedData.filter(d => d.type === 'voice').map(d => "User provided a voice memo."),
           textDescriptions: collectedData.filter(d => d.type === 'text').map(d => d.content),
           simulation: simulationResults, // Pass simulation results to the unified flow
         };

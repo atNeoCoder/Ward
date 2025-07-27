@@ -27,7 +27,6 @@ export const AnalysisInputSchema = z.object({
     .describe(
       "An array of videos of the surroundings, as data URIs that must include a MIME type and use Base64 encoding."
     ),
-  voiceMemos: z.array(z.string()).optional().describe('An array of transcribed voice memos.'),
   textDescriptions: z.array(z.string()).optional().describe('An array of text descriptions of the surroundings.'),
   simulation: z.custom<SimulationResults>().describe("The pre-computed results from the Monte Carlo simulation engine."),
 });

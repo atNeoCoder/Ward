@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, FileText, Loader2, Mic, Upload, Video, Trash2, Siren, BotMessageSquare } from 'lucide-react';
+import { Camera, FileText, Upload, Video, Trash2 } from 'lucide-react';
 import type { DataItem } from './Feed';
 import { MediaCaptureDialog } from './MediaCaptureDialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
@@ -34,12 +34,11 @@ export function AnalysisFlow({
   const [currentText, setCurrentText] = useState('');
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isVideoOpen, setIsVideoOpen] = useState(false);
-  const [isMicOpen, setIsMicOpen] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const collectedDataForDisplay = allDataItems.filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type));
+  const collectedDataForDisplay = allDataItems.filter(item => ['photo', 'video', 'text'].includes(item.type));
 
   const handleAddItem = (type: DataItem['type'], content: string, name?: string) => {
     if (type === 'text' && !content.trim()) return;
@@ -78,13 +77,6 @@ export function AnalysisFlow({
         handleAddItem('video', videoDataUri, `Video Log - ${new Date().toLocaleString()}`);
     }
   }
-
-  const handleVoiceCaptured = (voiceDataUri: string | null) => {
-    setIsMicOpen(false);
-    if (voiceDataUri) {
-       handleAddItem('voice', voiceDataUri, `Voice Memo - ${new Date().toLocaleString()}`);
-    }
-  };
   
   const handleStartAnalysis = () => {
     if (collectedDataForDisplay.filter(d => d.type === 'photo').length === 0) {
@@ -136,18 +128,9 @@ export function AnalysisFlow({
                 title="Record Video"
             />
         )}
-         {isMicOpen && (
-          <MediaCaptureDialog
-            mode="voice"
-            open={isMicOpen}
-            onClose={() => setIsMicOpen(false)}
-            onCapture={handleVoiceCaptured}
-            title="Record Voice Memo"
-          />
-        )}
 
         <h2 className="font-headline text-3xl text-primary text-glow-primary pt-6">Data Collection</h2>
-        <p className="text-muted-foreground">Add photos, videos, voice memos, and text descriptions of your surroundings for analysis. <span className="text-primary font-semibold">At least one photo is required.</span></p>
+        <p className="text-muted-foreground">Add photos, videos, and text descriptions of your surroundings for analysis. <span className="text-primary font-semibold">At least one photo is required.</span></p>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
            <Card className="bg-transparent hud-border">
@@ -184,15 +167,12 @@ export function AnalysisFlow({
           </Card>
            <Card className="bg-transparent hud-border">
             <CardHeader>
-              <CardTitle className="font-headline text-xl flex items-center gap-2 text-accent text-glow-accent"><Video /> Add Media Recording</CardTitle>
-              <CardDescription className="text-muted-foreground">Record a video or a voice memo.</CardDescription>
+              <CardTitle className="font-headline text-xl flex items-center gap-2 text-accent text-glow-accent"><Video /> Add Video Recording</CardTitle>
+              <CardDescription className="text-muted-foreground">Record a short video of your surroundings.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
               <Button onClick={() => setIsVideoOpen(true)} className="w-full">
                 <Video className="mr-2" /> Record Video
-              </Button>
-               <Button onClick={() => setIsMicOpen(true)} className="w-full">
-                <Mic className="mr-2"/> Add Voice
               </Button>
             </CardContent>
           </Card>
@@ -212,7 +192,6 @@ export function AnalysisFlow({
                       <div className="flex-shrink-0 h-12 w-16 bg-black rounded-sm flex items-center justify-center">
                         {item.type === 'photo' && <img src={item.content} alt={item.name || 'Photo preview'} className="object-cover h-12 w-16 rounded-sm" />}
                         {item.type === 'video' && <Video className="h-6 w-6 text-accent" />}
-                        {item.type === 'voice' && <Mic className="h-6 w-6 text-accent" />}
                         {item.type === 'text' && <FileText className="h-6 w-6 text-accent" />}
                       </div>
                       <div className="flex-1 min-w-0 text-left">

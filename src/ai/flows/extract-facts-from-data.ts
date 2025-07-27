@@ -46,12 +46,6 @@ Videos:
 {{media url=this}}
 {{/each}}
 {{/if}}
-{{#if voiceMemos}}
-Transcribed Voice Memos:
-{{#each voiceMemos}}
-"{{{this}}}"
-{{/each}}
-{{/if}}
 {{#if textDescriptions}}
 Text Descriptions:
 {{#each textDescriptions}}
