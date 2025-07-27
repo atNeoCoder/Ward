@@ -96,67 +96,69 @@ export function CommandModule({
     );
   }
 
-  // Persistent small buttons for all other states (feed expanded or analysis flow active)
-  if (activeFlow === 'analysis') {
-    return (
-        <Button onClick={onCancel} variant="outline" size="lg" className="w-full font-headline text-xl">
-            <XCircle className="mr-2" />
-            Cancel Analysis
-        </Button>
-    )
-  }
+  // Persistent small buttons for other states (feed expanded, analysis flow active, sos active)
+  const showSmallButtons = isFeedExpanded || activeFlow === 'sos' || activeFlow === 'analysis';
+  
+  if (!showSmallButtons) return null;
 
   return (
       <div className="flex w-full gap-2 md:gap-4 animate-in fade-in duration-500">
-         <AlertDialog>
-            <AlertDialogTrigger asChild>
-                <button
-                    className={cn(
-                    'group flex-grow w-full rounded-lg flex items-center justify-center text-center p-2 transition-all duration-300 h-16',
-                    'bg-destructive/10 border border-destructive/50 hover:bg-destructive/20 hover:shadow-[0_0_20px_hsl(var(--destructive)/0.5)]',
-                    activeFlow === 'sos' && 'pointer-events-none opacity-50'
-                    )}
-                    disabled={activeFlow === 'sos'}
-                >
-                    <AlertTriangle className="h-6 w-6 text-destructive text-glow-destructive" />
-                    <h2 className="font-headline text-lg md:text-xl font-bold ml-3 text-destructive text-glow-destructive">
-                        SOS
-                    </h2>
-                </button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>Confirm SOS Signal?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        This will immediately start a video scan and send a distress signal to emergency services.
-                        Only proceed if you are in a genuine emergency.
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={onSosClick}>
-                        Confirm SOS
-                    </AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+        {activeFlow === 'analysis' ? (
+             <Button onClick={onCancel} variant="outline" size="lg" className="w-full font-headline text-xl">
+                <XCircle className="mr-2" />
+                Cancel Analysis
+            </Button>
+        ) : (
+           <>
+             <AlertDialog>
+                <AlertDialogTrigger asChild>
+                    <button
+                        className={cn(
+                        'group flex-grow w-full rounded-lg flex items-center justify-center text-center p-2 transition-all duration-300 h-16',
+                        'bg-destructive/10 border border-destructive/50 hover:bg-destructive/20 hover:shadow-[0_0_20px_hsl(var(--destructive)/0.5)]',
+                        activeFlow === 'sos' && 'pointer-events-none opacity-50'
+                        )}
+                        disabled={activeFlow === 'sos'}
+                    >
+                        <AlertTriangle className="h-6 w-6 text-destructive text-glow-destructive" />
+                        <h2 className="font-headline text-lg md:text-xl font-bold ml-3 text-destructive text-glow-destructive">
+                            SOS
+                        </h2>
+                    </button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Confirm SOS Signal?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This will immediately start a video scan and send a distress signal to emergency services.
+                            Only proceed if you are in a genuine emergency.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={onSosClick}>
+                            Confirm SOS
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
 
-        <button
-              onClick={onAnalysisClick}
-              className={cn(
-                'group flex-grow w-full rounded-lg flex items-center justify-center text-center p-2 transition-all duration-300 h-16',
-                'bg-primary/10 border border-primary/50 hover:bg-primary/20 hover:shadow-[0_0_20px_hsl(var(--primary)/0.5)]',
-                 activeFlow === 'analysis' && 'pointer-events-none opacity-50'
-              )}
-              disabled={activeFlow === 'analysis'}
-          >
-               <BotMessageSquare className="h-6 w-6 text-primary text-glow-primary" />
-               <h3 className="font-headline text-lg md:text-xl font-bold ml-3 text-primary text-glow-primary">
-                  SURVIVAL
-              </h3>
-          </button>
+            <button
+                onClick={onAnalysisClick}
+                className={cn(
+                    'group flex-grow w-full rounded-lg flex items-center justify-center text-center p-2 transition-all duration-300 h-16',
+                    'bg-primary/10 border border-primary/50 hover:bg-primary/20 hover:shadow-[0_0_20px_hsl(var(--primary)/0.5)]',
+                    activeFlow === 'analysis' && 'pointer-events-none opacity-50'
+                )}
+                disabled={activeFlow === 'analysis'}
+            >
+                <BotMessageSquare className="h-6 w-6 text-primary text-glow-primary" />
+                <h3 className="font-headline text-lg md:text-xl font-bold ml-3 text-primary text-glow-primary">
+                    SURVIVAL
+                </h3>
+            </button>
+           </>
+        )}
       </div>
   )
 }
-
-    
