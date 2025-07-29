@@ -2,7 +2,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { AlertTriangle, BotMessageSquare } from 'lucide-react';
+import { AlertTriangle, BotMessageSquare, XCircle } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,6 +19,7 @@ interface CommandModuleProps {
   isFeedExpanded: boolean;
   onSosClick: () => void;
   onAnalysisClick: () => void;
+  onCancelClick: () => void;
   activeFlow: 'ready' | 'sos' | 'analysis';
 }
 
@@ -26,8 +27,41 @@ export function CommandModule({
   isFeedExpanded,
   onSosClick,
   onAnalysisClick,
+  onCancelClick,
   activeFlow,
 }: CommandModuleProps) {
+
+  if (activeFlow === 'analysis') {
+    return (
+       <div className="flex w-full gap-2 md:gap-4 animate-in fade-in duration-500">
+         <button
+            className={cn(
+              'group flex-grow w-full rounded-lg flex items-center justify-center text-center p-2 transition-all duration-300 h-16',
+              'bg-destructive/10 border border-destructive/50',
+              'pointer-events-none opacity-50'
+            )}
+            disabled
+          >
+            <AlertTriangle className="h-6 w-6 text-destructive text-glow-destructive" />
+            <h2 className="font-headline text-lg md:text-xl font-bold ml-3 text-destructive text-glow-destructive">
+                SOS
+            </h2>
+          </button>
+          <button
+              onClick={onCancelClick}
+              className={cn(
+                'group flex-grow w-full rounded-lg flex items-center justify-center text-center p-2 transition-all duration-300 h-16',
+                'bg-yellow-500/10 border border-yellow-500/50 hover:bg-yellow-500/20 text-yellow-500',
+              )}
+          >
+               <XCircle className="h-6 w-6" />
+               <h3 className="font-headline text-lg md:text-xl font-bold ml-3">
+                  CANCEL ANALYSIS
+              </h3>
+          </button>
+      </div>
+    )
+  }
 
   // Collapsed view on main screen (large buttons)
   if (!isFeedExpanded && activeFlow === 'ready') {
@@ -93,7 +127,7 @@ export function CommandModule({
     );
   }
 
-  // Persistent small buttons for all other states (feed expanded or analysis flow active)
+  // Persistent small buttons for feed expanded or SOS flow active
   return (
       <div className="flex w-full gap-2 md:gap-4 animate-in fade-in duration-500">
          <AlertDialog>

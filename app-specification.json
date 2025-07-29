@@ -1,0 +1,248 @@
+
+
+{
+  "appName": "Ward: Survival AI",
+  "appConcept": "Мобильное приложение-ассистент для выживания, использующее ИИ для анализа ситуации в критических условиях. Приложение работает в двух режимах (онлайн/офлайн), собирает данные (фото, видео, текст) и предоставляет пользователю структурированный отчет с оценкой рисков, анализом ресурсов и планом действий. Важно: приложение работает в симуляционном режиме 'Safe Mode' и не отправляет реальных сигналов бедствия.",
+  "styleGuide": {
+    "colors": {
+      "background": "#080808 (почти черный)",
+      "primary": "#00FFFF (неоновый циан)",
+      "accent": "#FF9933 (неоновый оранжевый)",
+      "tertiaryAccent": "#FF00FF (неоновая маджента)"
+    },
+    "fonts": {
+      "headline": "Space Grotesk (или аналогичный технологичный гротеск)",
+      "body": "Inter (или аналогичный читабельный sans-serif)"
+    },
+    "visualEffects": {
+      "hudFeel": "Интерфейс должен напоминать футуристический 'Head-Up Display' (HUD). Элементы должны иметь четкие границы, возможно, с легким неоновым свечением.",
+      "glow": "Ключевые интерактивные элементы (кнопки, иконки, важные данные) должны иметь эффект свечения, соответствующий их цвету (например, text-glow-primary).",
+      "animations": "Все переходы между состояниями должны быть плавными. Особое внимание уделить 'резиновому' эффекту (rubber band effect), когда главный командный модуль сжимается, а лента данных расширяется."
+    }
+  },
+  "uiLayout": {
+    "initialState": "При запуске большую часть экрана (около 70%) занимает 'Командный модуль' с двумя большими кнопками. Вверху экрана расположена 'Лента данных' в свернутом виде.",
+    "postActionState": "После начала действия (SOS или Анализ) 'Командный модуль' сжимается в тонкую панель внизу экрана, а 'Лента данных' расширяется, занимая освободившееся пространство.",
+    "statusBar": {
+      "description": "Тонкая полоса в верхней части экрана, отображающая критически важную информацию о состоянии системы.",
+      "elements": [
+        { "name": "Название приложения", "text": "WARD" },
+        { "name": "Индикатор геолокации", "states": ["ON (цвет primary)", "OFF (цвет destructive)"] },
+        { "name": "Индикатор сети", "states": ["ON (online)", "OFF (offline)"] },
+        { "name": "Индикатор ИИ-модели", "text": "(Gemini/Gemma) - показывает, какая модель активна (онлайн/офлайн)" },
+        { "name": "Кнопка настроек", "icon": "Settings" }
+      ]
+    },
+    "feed": {
+      "description": "Область для отображения лога всех событий: добавленные данные, системные сообщения, статусы анализа. Может быть в свернутом или развернутом состоянии.",
+      "itemTypes": ["photo", "video", "text", "hint", "result"]
+    },
+    "commandModule": {
+      "description": "Основная интерактивная область. Меняет свой вид в зависимости от состояния приложения."
+    }
+  },
+  "components": {
+    "CommandModule": {
+      "states": [
+        {
+          "stateName": "Ready (Готовность)",
+          "layout": "Вертикально разделенный экран.",
+          "elements": [
+            {
+              "type": "Button",
+              "name": "Survival Analysis",
+              "text": "SURVIVAL ANALYSIS",
+              "subtext": "MANUAL DATA COLLECTION AND ASSESSMENT",
+              "icon": "BotMessageSquare",
+              "color": "primary",
+              "size": "65% высоты модуля"
+            },
+            {
+              "type": "Button",
+              "name": "SOS Signal",
+              "text": "SEND SOS SIGNAL",
+              "subtext": "IMMEDIATE EMERGENCY PROTOCOL",
+              "icon": "AlertTriangle",
+              "color": "destructive",
+              "size": "35% высоты модуля"
+            }
+          ]
+        },
+        {
+          "stateName": "Action (В действии)",
+          "layout": "Узкая панель внизу экрана.",
+          "elements": [
+            {
+              "type": "Button",
+              "name": "SOS (disabled)",
+              "text": "SOS",
+              "icon": "AlertTriangle",
+              "enabled": false
+            },
+            {
+              "type": "Button",
+              "name": "Cancel Analysis",
+              "text": "CANCEL ANALYSIS",
+              "icon": "XCircle",
+              "color": "amber",
+              "action": "Возвращает приложение в состояние 'Ready'"
+            }
+          ]
+        }
+      ]
+    },
+    "DataCollectionFlow": {
+      "trigger": "Нажатие кнопки 'SURVIVAL ANALYSIS'.",
+      "description": "Экран для сбора данных пользователем. Лента данных расширяется, а командный модуль сжимается.",
+      "title": "Data Collection",
+      "instructionText": "Add photos, videos, and text descriptions of your surroundings for analysis. At least one photo is required.",
+      "sections": [
+        {
+          "name": "Add Text",
+          "icon": "FileText",
+          "elements": [
+            { "type": "Textarea", "placeholder": "Type description..." },
+            { "type": "Button", "text": "Add Text", "action": "Добавляет введенный текст в ленту данных." }
+          ]
+        },
+        {
+          "name": "Add Photo",
+          "icon": "Camera",
+          "elements": [
+            { "type": "Button", "text": "Take Photo", "action": "Открывает диалог захвата фото с камеры." },
+            { "type": "Button", "text": "Upload from Disk", "action": "Открывает системный файловый диалог для выбора изображения." }
+          ]
+        },
+        {
+          "name": "Add Video Recording",
+          "icon": "Video",
+          "elements": [
+            { "type": "Button", "text": "Record Video", "action": "Открывает диалог записи видео." }
+          ]
+        }
+      ],
+      "collectedDataSection": {
+        "title": "Collected Data",
+        "description": "Список всех добавленных элементов (фото, видео, текст) с превью и возможностью удаления каждого элемента.",
+        "itemLayout": "Иконка типа, имя файла/превью текста, кнопка 'Удалить'."
+      },
+      "finalizeButton": {
+        "type": "Button",
+        "text": "Analyze Collected Data",
+        "state": "Активна, только если добавлено хотя бы одно фото.",
+        "action": "Запускает процесс 'AnalysisPipeline'."
+      }
+    },
+    "MediaCaptureDialog": {
+      "description": "Модальное окно для захвата медиа (фото или видео).",
+      "title": "Зависит от режима (e.g., 'EMERGENCY SOS SCAN', 'Take Photo').",
+      "elements": {
+        "videoPreview": "Окно предпросмотра с камеры.",
+        "countdownTimer": "Для видео, показывает оставшееся время записи (например, 10 секунд).",
+        "actionButton": "Для фото - 'Take Photo'. Для видео - 'Stop & Save' (если не скрыта).",
+        "cancelButton": "Кнопка отмены ('Cancel' или 'Cancel Scan').",
+        "switchCameraButton": "Иконка для переключения между фронтальной и основной камерой (если доступно)."
+      },
+      "flow": {
+        "photo": "Пользователь нажимает 'Take Photo', делается снимок, URI изображения передается обратно.",
+        "video": "Запись начинается автоматически. Длится N секунд, затем автоматически останавливается, либо пользователь нажимает 'Stop'. URI видео передается обратно."
+      }
+    },
+    "AnalysisPipeline": {
+      "description": "Процесс, запускаемый после сбора данных. Показывает пользователю статус анализа.",
+      "steps": [
+        { "name": "extracting_facts", "displayText": "Step 1/3: Analyzing situational data..." },
+        { "name": "simulating", "displayText": "Step 2/3: Running 1,000 survival simulations..." },
+        { "name": "generating_report", "displayText": "Step 3/3: Compiling all data and generating final report..." },
+        { "name": "complete", "displayText": "Analysis complete. Displaying survival dashboard." },
+        { "name": "failed", "displayText": "Analysis failed. Please review the log for details." }
+      ],
+      "visuals": "Иконка 'BotMessageSquare', анимированный загрузчик, текстовое описание текущего шага."
+    },
+    "SurvivalDashboard": {
+      "description": "Окно для просмотра сгенерированного ИИ отчета. Открывается в модальном окне с возможностью прокрутки.",
+      "sections": [
+        {
+          "name": "Resource Dashboard",
+          "layout": "Карточки для каждого типа ресурса.",
+          "cardFields": {
+            "title": "e.g., 'Water', 'Food', 'Battery'",
+            "icon": "Соответствующая иконка",
+            "percentage": "Оставшийся процент",
+            "forecastHours": "Прогноз в часах до истощения",
+            "status": "'Sufficient', 'Moderate', 'Critical', 'Depleted' (с цветовой индикацией)"
+          }
+        },
+        {
+          "name": "Environment Analysis",
+          "elements": [
+            { "name": "Risk Assessment", "type": "Text", "content": "Краткая оценка рисков (1-2 предложения)." },
+            { 
+              "name": "Reference Photo", 
+              "type": "Image", 
+              "content": "Изображение, использованное для анализа.",
+              "overlays": [
+                { "name": "highRiskZone", "reason": "e.g., 'Unstable Rubble'", "box": "Красная рамка, обводящая опасную зону." },
+                { "name": "safeZone", "reason": "e.g., 'Clear, Stable Ground'", "box": "Зеленая/циановая рамка, обводящая безопасную зону." }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Action Plan",
+          "layout": "Нумерованный список до 5 действий.",
+          "itemFields": {
+            "priority": "Номер по порядку (1, 2, 3...)",
+            "icon": "Иконка, соответствующая действию (e.g., 'ShieldCheck', 'Droplets', 'HeartPulse').",
+            "recommendation": "Краткая и четкая рекомендация."
+          }
+        }
+      ]
+    }
+  },
+  "aiLogic": {
+    "factExtraction": {
+      "description": "Первый этап ИИ-анализа. Принимает на вход сырые данные от пользователя и извлекает структурированные факты.",
+      "input": {
+        "photos": "Массив URI изображений.",
+        "videoDataUris": "Массив URI видео.",
+        "textDescriptions": "Массив текстовых описаний."
+      },
+      "outputSchema": {
+        "environmentalConditions": { "timeOfDay", "weather", "temperature", "terrain" },
+        "persons": { "count", "condition", "injuries" },
+        "availableResources": { "waterLiters", "foodCalories", "shelter", "tools", "deviceBatteryPercent" },
+        "potentialRisks": "Массив строк с описанием рисков.",
+        "summary": "Одно предложение, обобщающее ситуацию.",
+        "isUrgent": "boolean",
+        "referencePhoto": "URI наиболее информативного фото."
+      }
+    },
+    "simulation": {
+      "description": "Детерминированный сервис (не ИИ), который запускает симуляцию Монте-Карло на основе извлеченных фактов для прогнозирования расхода ресурсов.",
+      "input": "Объект 'ExtractedFacts' из предыдущего шага.",
+      "outputSchema": {
+        "survivalRate": "Процент успешных симуляций.",
+        "mostCriticalResource": "Какой ресурс закончится первым.",
+        "resourceDepletion": { "water": { "medianHours", "percentage" }, "food": { "..."}, "deviceBattery": { "..."} }
+      }
+    },
+    "finalReportGeneration": {
+      "description": "Второй этап ИИ-анализа. Синтезирует факты и результаты симуляции в финальный отчет для пользователя.",
+      "input": {
+        "facts": "Объект 'ExtractedFacts'.",
+        "simulation": "Объект 'SimulationResults'."
+      },
+      "outputSchema": "Соответствует структуре 'SurvivalDashboard' (resourceDashboard, environmentAnalysis, actionPlan)."
+    },
+    "tools": {
+      "distressSignal": {
+        "name": "broadcastShortRangeDistressSignal",
+        "description": "Инструмент, который ИИ МОЖЕТ использовать, если сочтет ситуацию критической. Симулирует отправку локального сигнала бедствия.",
+        "input": { "message": "Краткое сообщение о бедствии." }
+      }
+    }
+  }
+}
+
+    

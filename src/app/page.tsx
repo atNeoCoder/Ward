@@ -11,6 +11,12 @@ import { cn } from '@/lib/utils';
 import { Loader2, LocateOff } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { IncomingTransmissionDialog } from '@/components/IncomingTransmissionDialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import Image from 'next/image';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import type { SurvivalReportOutput } from '@/ai/schemas';
+import { Alert, AlertTitle as AlertTitleUi, AlertDescription as AlertDesc } from '@/components/ui/alert';
+import { AlertTriangle } from 'lucide-react';
 
 
 const RESCUE_MESSAGES = [
@@ -124,7 +130,7 @@ export default function Home() {
       // Show dialog
       setTransmission({ title, message: content });
 
-    }, 60000); // 60 seconds for testing, can be changed to 5-10 minutes
+    }, 180000); // 180 seconds (3 minutes)
 
     return () => clearInterval(interval);
   }, [addDataItem, activeFlow]);
@@ -135,9 +141,7 @@ export default function Home() {
 
   const handleFlowStart = (flow: 'sos' | 'analysis') => {
     setActiveFlow(flow);
-    if (flow === 'analysis') {
-      setIsFeedExpanded(false);
-    }
+    setIsFeedExpanded(false);
   };
   
   const resetFlow = useCallback(() => {
@@ -149,6 +153,37 @@ export default function Home() {
     setActiveFlow('ready');
     setIsFeedExpanded(false);
   }, [])
+
+  const renderResultViewerContent = (item: DataItem) => {
+    const result = item.resultData as SurvivalReportOutput;
+    return (
+        <ScrollArea className="h-full max-h-[70vh] p-4 bg-input rounded-md">
+            <div className="space-y-6 text-foreground/90">
+                {result.distressSignalBroadcasted && (
+                    <Alert variant="destructive" className="border-destructive/80 bg-destructive/10">
+                        <AlertTriangle className="h-5 w-5" />
+                        <AlertTitleUi className="font-headline text-lg text-destructive text-glow-destructive">Local Distress Beacon Status</AlertTitleUi>
+                        <AlertDesc className="text-destructive/80">
+                            {result.distressSignalBroadcasted}
+                        </AlertDesc>
+                    </Alert>
+                )}
+                <div>
+                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Resource Forecasts</h3>
+                    <p className="whitespace-pre-wrap">{result.resourceForecasts}</p>
+                </div>
+                <div>
+                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Environmental Risk Assessments</h3>
+                    <p className="whitespace-pre-wrap">{result.environmentalRiskAssessments}</p>
+                </div>
+                <div>
+                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Survival Recommendations</h3>
+                    <p className="whitespace-pre-wrap">{result.survivalRecommendations}</p>
+                </div>
+            </div>
+        </ScrollArea>
+    )
+  }
 
   const renderMainContent = () => {
     if (geolocationStatus === 'checking') {
@@ -179,7 +214,7 @@ export default function Home() {
          <div className="w-full h-full flex flex-col items-center justify-center bg-black/50 rounded-lg hud-border border-primary/50 animate-in fade-in p-4">
            <div className="flex flex-col items-center justify-center h-full text-center text-primary">
              <Loader2 className="h-16 w-16 animate-spin text-glow-primary" />
-             <p className="mt-4 font-headline text-2xl">PROCESSING...</p>
+             <p className="mt-4 font-headline text-2xl">ANALYZING DATA...</p>
              <p className="text-muted-foreground">The AI is analyzing collected data.</p>
              <p className="mt-2 text-sm text-foreground/50">Using model: {isOnline ? 'GEMINI' : 'GEMMA'}</p>
            </div>
@@ -204,6 +239,7 @@ export default function Home() {
           <CommandModule
             onSosClick={() => handleFlowStart('sos')}
             onAnalysisClick={() => handleFlowStart('analysis')}
+            onCancelClick={resetFlow}
             activeFlow={activeFlow}
             isFeedExpanded={isFeedExpanded}
           />
@@ -213,13 +249,12 @@ export default function Home() {
     if (activeFlow === 'analysis') {
       return (
         <AnalysisFlow
-          dataItems={dataItems.filter(i => ['photo', 'video', 'text', 'voice', 'result'].includes(i.type))}
+          dataItems={dataItems.filter(i => ['photo', 'video', 'text', 'voice'].includes(i.type))}
           addDataItem={addDataItem}
           deleteDataItem={handleDeleteItem}
           isOnline={isOnline}
           setLoading={setIsLoading}
           isLoading={isLoading}
-          viewingItem={viewingItem}
           onViewItem={handleViewItem}
         />
       );
@@ -238,6 +273,31 @@ export default function Home() {
             transmission={transmission}
             onClose={() => setTransmission(null)}
         />
+        <Dialog open={!!viewingItem} onOpenChange={(isOpen) => !isOpen && handleViewItem(null)}>
+          <DialogContent className="max-w-4xl w-full h-[90vh] flex flex-col hud-border">
+            <DialogHeader>
+              <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">{viewingItem?.name || 'Artifact Viewer'}</DialogTitle>
+               {viewingItem?.type === 'result' && <DialogDescription>This is a generated survival report.</DialogDescription>}
+            </DialogHeader>
+            <div className="mt-4 flex-1 min-h-0">
+              {viewingItem?.type === 'photo' && viewingItem.content && (
+                <Image src={viewingItem.content} alt={viewingItem.name || 'Photo'} width={1920} height={1080} className="rounded-md w-full h-full object-contain" />
+              )}
+              {viewingItem?.type === 'video' && viewingItem.content && (
+                <video src={viewingItem.content} controls autoPlay className="w-full h-full rounded-md" />
+              )}
+              {viewingItem?.type === 'voice' && viewingItem.content && (
+                  <audio src={viewingItem.content} controls autoPlay className="w-full" />
+              )}
+               {viewingItem?.type === 'text' && viewingItem.content && (
+                <ScrollArea className="h-full p-4 bg-input rounded-md">
+                   <p className="text-foreground/90 whitespace-pre-wrap">{viewingItem.content}</p>
+                </ScrollArea>
+              )}
+               {viewingItem?.type === 'result' && viewingItem && renderResultViewerContent(viewingItem)}
+            </div>
+          </DialogContent>
+        </Dialog>
         <div className={cn(
           "transition-all duration-500",
           isFeedExpanded ? "flex-1 min-h-0" : "flex-shrink-0"
@@ -272,6 +332,7 @@ export default function Home() {
           <CommandModule
             onSosClick={() => handleFlowStart('sos')}
             onAnalysisClick={() => handleFlowStart('analysis')}
+            onCancelClick={resetFlow}
             activeFlow={activeFlow}
             isFeedExpanded={isFeedExpanded}
           />

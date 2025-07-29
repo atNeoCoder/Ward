@@ -9,14 +9,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Video, Trash2, AlertTriangle, Wifi, Music, Siren, Eye } from 'lucide-react';
+import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Video, Trash2, Siren } from 'lucide-react';
 import type { DataItem } from './Feed';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
-import Image from 'next/image';
 import { MediaCaptureDialog } from './MediaCaptureDialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
 import { ScrollArea } from './ui/scroll-area';
-import { Alert, AlertDescription as AlertDesc, AlertTitle as AlertTitleUi } from './ui/alert';
+import Image from 'next/image';
 
 
 interface AnalysisFlowProps {
@@ -26,7 +24,6 @@ interface AnalysisFlowProps {
   isOnline: boolean;
   setLoading: (isLoading: boolean) => void;
   isLoading: boolean;
-  viewingItem: DataItem | null;
   onViewItem: (item: DataItem | null) => void;
 }
 
@@ -37,7 +34,6 @@ export function AnalysisFlow({
   isOnline, 
   setLoading, 
   isLoading,
-  viewingItem,
   onViewItem,
 }: AnalysisFlowProps) {
   const [currentText, setCurrentText] = useState('');
@@ -153,6 +149,15 @@ export function AnalysisFlow({
       return;
     }
 
+    if (!collectedData.some(d => d.type === 'photo')) {
+        toast({
+          title: 'Photo Required',
+          description: 'At least one photo is required for the environmental analysis.',
+          variant: 'destructive',
+        });
+        return;
+    }
+
     setLoading(true);
 
     const input: SurvivalReportInput = {
@@ -174,7 +179,6 @@ export function AnalysisFlow({
       onViewItem(newItem); // Automatically view the new analysis
     } catch (error: any) {
       console.error('Analysis failed:', error);
-      const errorMessage = error.message || 'An unknown error occurred.';
 
       const failureItem: Omit<DataItem, 'id', 'timestamp'> = {
         type: 'hint',
@@ -197,41 +201,9 @@ export function AnalysisFlow({
   const analysisResultsForDisplay = dataItems.filter(item => item.type === 'result');
   const collectedDataForDisplay = dataItems.filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type));
 
-  const renderResultViewerContent = (item: DataItem) => {
-    const result = item.resultData as SurvivalReportOutput;
-    return (
-        <ScrollArea className="h-full max-h-[70vh] p-4 bg-input rounded-md">
-            <div className="space-y-6 text-foreground/90">
-                {result.distressSignalBroadcasted && (
-                    <Alert variant="destructive" className="border-destructive/80 bg-destructive/10">
-                        <AlertTriangle className="h-5 w-5" />
-                        <AlertTitleUi className="font-headline text-lg text-destructive text-glow-destructive">Local Distress Beacon Status</AlertTitleUi>
-                        <AlertDesc className="text-destructive/80">
-                            {result.distressSignalBroadcasted}
-                        </AlertDesc>
-                    </Alert>
-                )}
-                <div>
-                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Resource Forecasts</h3>
-                    <p className="whitespace-pre-wrap">{result.resourceForecasts}</p>
-                </div>
-                <div>
-                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Environmental Risk Assessments</h3>
-                    <p className="whitespace-pre-wrap">{result.environmentalRiskAssessments}</p>
-                </div>
-                <div>
-                    <h3 className="font-headline text-xl text-accent text-glow-accent mb-2">Survival Recommendations</h3>
-                    <p className="whitespace-pre-wrap">{result.survivalRecommendations}</p>
-                </div>
-            </div>
-        </ScrollArea>
-    )
-  }
-
-
   return (
     <div className="flex flex-col h-full overflow-hidden animate-in fade-in">
-      <div className="flex-1 overflow-y-auto space-y-4 pr-2">
+      <ScrollArea className="flex-1 space-y-4 pr-2">
         {isCameraOpen && (
             <MediaCaptureDialog 
                 mode="photo"
@@ -261,7 +233,7 @@ export function AnalysisFlow({
         )}
 
         <h2 className="font-headline text-3xl text-primary text-glow-primary pt-6">Data Collection</h2>
-        <p className="text-muted-foreground">Add photos, videos, voice memos, and text descriptions of your surroundings for analysis.</p>
+        <p className="text-muted-foreground">Add photos, videos, voice memos, and text descriptions of your surroundings for analysis. At least one photo is required.</p>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
            <Card className="bg-transparent hud-border">
@@ -312,33 +284,6 @@ export function AnalysisFlow({
           </Card>
         </div>
         
-        <Dialog open={!!viewingItem} onOpenChange={(isOpen) => !isOpen && onViewItem(null)}>
-          <DialogContent className="max-w-4xl w-full hud-border">
-            <DialogHeader>
-              <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">{viewingItem?.name || 'Artifact Viewer'}</DialogTitle>
-               {viewingItem?.type === 'result' && <DialogDescription>This is a generated survival report.</DialogDescription>}
-            </DialogHeader>
-            <div className="mt-4 max-h-[80vh] overflow-auto">
-              {viewingItem?.type === 'photo' && viewingItem.content && (
-                <Image src={viewingItem.content} alt={viewingItem.name || 'Photo'} width={1920} height={1080} className="rounded-md w-full h-auto object-contain" />
-              )}
-              {viewingItem?.type === 'video' && viewingItem.content && (
-                <video src={viewingItem.content} controls autoPlay className="w-full rounded-md" />
-              )}
-              {viewingItem?.type === 'voice' && viewingItem.content && (
-                  <audio src={viewingItem.content} controls autoPlay className="w-full" />
-              )}
-               {viewingItem?.type === 'text' && viewingItem.content && (
-                <ScrollArea className="h-full max-h-[70vh] p-4 bg-input rounded-md">
-                   <p className="text-foreground/90 whitespace-pre-wrap">{viewingItem.content}</p>
-                </ScrollArea>
-              )}
-               {viewingItem?.type === 'result' && viewingItem && renderResultViewerContent(viewingItem)}
-            </div>
-          </DialogContent>
-        </Dialog>
-
-
         <Card className="bg-transparent hud-border">
           <CardHeader>
             <CardTitle className="font-headline text-xl text-primary text-glow-primary">Collected Data</CardTitle>
@@ -357,7 +302,7 @@ export function AnalysisFlow({
                       <div className="flex-shrink-0 h-12 w-16 bg-black rounded-sm flex items-center justify-center">
                         {item.type === 'photo' && <Image src={item.content} alt={item.name || 'Photo preview'} width={64} height={48} className="object-cover h-12 w-16 rounded-sm" />}
                         {item.type === 'video' && <Video className="h-6 w-6 text-accent" />}
-                        {item.type === 'voice' && <Music className="h-6 w-6 text-accent" />}
+                        {item.type === 'voice' && <Mic className="h-6 w-6 text-accent" />}
                         {item.type === 'text' && <FileText className="h-6 w-6 text-accent" />}
                       </div>
                       <div className="flex-1 min-w-0 text-left">
@@ -432,11 +377,6 @@ export function AnalysisFlow({
           </CardContent>
         </Card>
 
-        <div className="pt-4">
-            <Button onClick={handleAnalyze} size="lg" className="w-full font-headline text-xl" disabled={collectedDataForDisplay.length === 0 || isLoading}>
-            {isLoading ? <Loader2 className="animate-spin" /> : 'Analyze Collected Data'}
-            </Button>
-        </div>
         
         {analysisResultsForDisplay.length > 0 && (
            <Card className="bg-transparent hud-border mt-4">
@@ -524,8 +464,14 @@ export function AnalysisFlow({
               </CardContent>
             </Card>
         )}
-
+      </ScrollArea>
+      <div className="pt-4 flex-shrink-0">
+          <Button onClick={handleAnalyze} size="lg" className="w-full font-headline text-xl" disabled={collectedDataForDisplay.length === 0 || isLoading}>
+          {isLoading ? <Loader2 className="animate-spin" /> : 'Analyze Collected Data'}
+          </Button>
       </div>
     </div>
   );
 }
+
+    
