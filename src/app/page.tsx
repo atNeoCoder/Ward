@@ -256,6 +256,7 @@ export default function Home() {
           setLoading={setIsLoading}
           isLoading={isLoading}
           onViewItem={handleViewItem}
+          onCancel={resetFlow}
         />
       );
     }

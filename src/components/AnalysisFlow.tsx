@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Video, Trash2, Siren } from 'lucide-react';
+import { Camera, FileText, Loader2, Mic, BotMessageSquare, Upload, Video, Trash2, Siren, ArrowLeftCircle } from 'lucide-react';
 import type { DataItem } from './Feed';
 import { MediaCaptureDialog } from './MediaCaptureDialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
@@ -25,6 +25,7 @@ interface AnalysisFlowProps {
   setLoading: (isLoading: boolean) => void;
   isLoading: boolean;
   onViewItem: (item: DataItem | null) => void;
+  onCancel: () => void;
 }
 
 export function AnalysisFlow({ 
@@ -35,6 +36,7 @@ export function AnalysisFlow({
   setLoading, 
   isLoading,
   onViewItem,
+  onCancel
 }: AnalysisFlowProps) {
   const [currentText, setCurrentText] = useState('');
   const [isCameraOpen, setIsCameraOpen] = useState(false);
@@ -232,7 +234,13 @@ export function AnalysisFlow({
           />
         )}
 
-        <h2 className="font-headline text-3xl text-primary text-glow-primary pt-6">Data Collection</h2>
+        <div className="flex justify-between items-center pt-6">
+            <h2 className="font-headline text-3xl text-primary text-glow-primary">Data Collection</h2>
+             <Button variant="ghost" onClick={onCancel}>
+                <ArrowLeftCircle className="mr-2 h-5 w-5"/>
+                Back to Main Screen
+            </Button>
+        </div>
         <p className="text-muted-foreground">Add photos, videos, voice memos, and text descriptions of your surroundings for analysis. At least one photo is required.</p>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -473,5 +481,3 @@ export function AnalysisFlow({
     </div>
   );
 }
-
-    
