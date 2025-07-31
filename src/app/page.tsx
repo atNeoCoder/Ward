@@ -36,7 +36,7 @@ const ALL_MESSAGES = [...RESCUE_MESSAGES, ...CITY_ALERT_MESSAGES];
 
 
 export default function Home() {
-  const [activeFlow, setActiveFlow] = useState<'ready' | 'sos' | 'analysis'>('ready');
+  const [activeFlow, setActiveFlow] = useState<'ready' | 'sos' | 'analysis' | 'report'>('ready');
   const [dataItems, setDataItems] = useState<DataItem[]>([]);
   const [isOnline, setIsOnline] = useState(true);
   const [geolocationStatus, setGeolocationStatus] = useState<'checking' | 'granted' | 'denied'>('checking');
@@ -191,9 +191,9 @@ export default function Home() {
   }, [toast])
   
   const handleAnalysisComplete = useCallback((newItem: DataItem) => {
-    // When analysis completes, we want to pop up the dashboard immediately.
-    handleViewItem(newItem);
-  }, [handleViewItem]);
+    setViewingItem(newItem);
+    setActiveFlow('report');
+  }, []);
 
 
   const renderMainContent = () => {
@@ -243,6 +243,16 @@ export default function Home() {
        )
     }
 
+    if (activeFlow === 'report') {
+      return (
+        <div className="h-full overflow-y-auto">
+          {viewingItem?.type === 'result' && viewingItem.resultData && (
+            <SurvivalDashboard report={viewingItem.resultData} />
+          )}
+        </div>
+      );
+    }
+
     if (activeFlow === 'analysis') {
       return (
         <AnalysisFlow
@@ -265,19 +275,7 @@ export default function Home() {
     <div className="flex flex-col h-svh bg-background font-body text-foreground/90 overflow-hidden">
       <StatusBar onReset={handleReset} isOnline={isOnline} setIsOnline={setIsOnline} geolocationStatus={geolocationStatus} />
       
-       <Dialog open={!!viewingItem} onOpenChange={(isOpen) => !isOpen && setViewingItem(null)}>
-          <DialogContent className="max-w-4xl w-full hud-border max-h-[90vh]">
-            <DialogHeader>
-              <DialogTitle className="font-headline text-2xl text-primary text-glow-primary">{viewingItem?.name || 'Artifact Viewer'}</DialogTitle>
-               {viewingItem?.type === 'result' && <DialogDescription>This is a generated survival dashboard.</DialogDescription>}
-            </DialogHeader>
-            <div className="mt-4 overflow-y-auto">
-              {viewingItem?.type === 'result' && viewingItem.resultData && (
-                <SurvivalDashboard report={viewingItem.resultData} />
-              )}
-            </div>
-          </DialogContent>
-        </Dialog>
+       
 
 
       <main className="flex-1 flex flex-col overflow-hidden p-2 md:p-4 gap-2 md:gap-4">

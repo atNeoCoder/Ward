@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Camera, FileText, Loader2, Mic, Upload, Video, Trash2, Siren, BotMessageSquare } from 'lucide-react';
+import { Camera, FileText, Loader2, Mic, Upload, Video, Trash2, Siren, BotMessageSquare, XCircle } from 'lucide-react';
 import type { DataItem } from './Feed';
 import { MediaCaptureDialog } from './MediaCaptureDialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from './ui/alert-dialog';
@@ -146,7 +146,10 @@ export function AnalysisFlow({
           />
         )}
 
-        <h2 className="font-headline text-3xl text-primary text-glow-primary pt-6">Data Collection</h2>
+        <div className="flex justify-between items-center">
+          <h2 className="font-headline text-3xl text-primary text-glow-primary pt-6">Data Collection</h2>
+          <Button variant="ghost" onClick={onCancel}><XCircle className="mr-2" /> Cancel</Button>
+        </div>
         <p className="text-muted-foreground">Add photos, videos, voice memos, and text descriptions of your surroundings for analysis. <span className="text-primary font-semibold">At least one photo is required.</span></p>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
