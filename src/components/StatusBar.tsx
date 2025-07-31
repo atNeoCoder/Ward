@@ -188,17 +188,17 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                 </DialogHeader>
                 <ScrollArea className="max-h-[60vh] -mr-4 pr-4">
                   <div className="grid grid-cols-2 gap-4 text-sm my-4">
-                      <div className="font-semibold text-foreground/80">Internet:</div>
-                      <div className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "Connected" : "Disconnected"}</div>
-                      
                       <div className="font-semibold text-foreground/80">Geolocation:</div>
                       <div className={cn("font-bold", geoIsOn ? "text-primary" : "text-destructive")}>{geolocationStatus}</div>
 
-                      <div className="font-semibold text-foreground/80">AI Model:</div>
-                      <div className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? 'Gemini (Online)' : 'Gemma (Offline)'}</div>
+                      <div className="font-semibold text-foreground/80">Internet:</div>
+                      <div className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "Connected" : "Disconnected"}</div>
 
                       <div className="font-semibold text-foreground/80">Mobile Network:</div>
                       <div className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "Active" : "Inactive"}</div>
+
+                      <div className="font-semibold text-foreground/80">AI Model:</div>
+                      <div className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? 'Gemini (Online)' : 'Gemma (Offline)'}</div>
                   </div>
                 </ScrollArea>
                  <DialogFooter>

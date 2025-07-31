@@ -1,0 +1,5 @@
+feat(ui): Update status bar and summary dialog
+
+- Renamed 'System Status' to 'Situation Summary' for better clarity.
+- Removed the redundant mobile network indicator from the main status bar.
+- Added the mobile network status to the 'Situation Summary' dialog.
