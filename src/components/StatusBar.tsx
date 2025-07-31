@@ -117,10 +117,11 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                 <Globe className="h-4 w-4" />
                 <span className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "ON" : "OFF"}</span>
              </div>
-             <div className="flex items-center gap-1" title={'Mobile Network: Active'}>
+             <div className="flex items-center gap-1" title={'Phone Signal: Strong'}>
                 <Smartphone className="h-4 w-4" />
                 <span className="font-bold text-primary">ON</span>
              </div>
+             
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -166,7 +167,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
               <DropdownMenuContent className="w-56 hud-border">
                 <DropdownMenuItem onSelect={() => setIsStatusOpen(true)}>
                   <Activity className="mr-2 h-4 w-4" />
-                  <span>System Status</span>
+                  <span>Situation Summary</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setIsSettingsOpen(true)}>
                   <Settings className="mr-2 h-4 w-4" />
@@ -182,8 +183,8 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
             <Dialog open={isStatusOpen} onOpenChange={setIsStatusOpen}>
               <DialogContent className="hud-border border-primary max-w-lg">
                 <DialogHeader>
-                  <DialogTitle className="font-headline text-3xl text-primary text-glow-primary">System Status</DialogTitle>
-                  <DialogDescription>Overview of all system parameters.</DialogDescription>
+                  <DialogTitle className="font-headline text-3xl text-primary text-glow-primary">Situation Summary</DialogTitle>
+                  <DialogDescription>Overview of all external parameters.</DialogDescription>
                 </DialogHeader>
                 <ScrollArea className="max-h-[60vh] -mr-4 pr-4">
                   <div className="grid grid-cols-2 gap-4 text-sm my-4">
@@ -195,6 +196,9 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
 
                       <div className="font-semibold text-foreground/80">AI Model:</div>
                       <div className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? 'Gemini (Online)' : 'Gemma (Offline)'}</div>
+
+                      <div className="font-semibold text-foreground/80">Mobile Network:</div>
+                      <div className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "Active" : "Inactive"}</div>
                   </div>
                 </ScrollArea>
                  <DialogFooter>
