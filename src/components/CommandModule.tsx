@@ -21,7 +21,7 @@ interface CommandModuleProps {
   onSosClick: () => void;
   onAnalysisClick: () => void;
   onCancel: () => void;
-  activeFlow: 'ready' | 'sos' | 'analysis';
+  activeFlow: 'ready' | 'sos' | 'analysis' | 'report';
 }
 
 export function CommandModule({
@@ -102,6 +102,14 @@ export function CommandModule({
         <Button onClick={onCancel} variant="outline" size="lg" className="w-full font-headline text-xl">
             <XCircle className="mr-2" />
             Cancel Analysis
+        </Button>
+    )
+  }
+
+  if (activeFlow === 'report') {
+    return (
+        <Button onClick={onCancel} variant="default" size="lg" className="w-full font-headline text-xl">
+            New Analysis
         </Button>
     )
   }
