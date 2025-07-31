@@ -82,7 +82,7 @@ export function SurvivalDashboard({ report }: SurvivalDashboardProps) {
                 <p className="text-muted-foreground">{environmentAnalysis.riskAssessment}</p>
                  {photo?.uri && (
                     <div className="relative mt-4 rounded-lg overflow-hidden hud-border">
-                        <Image src={photo.uri} alt="Environment analysis" width={800} height={600} className="w-full h-auto" />
+                        <img src={photo.uri} alt="Environment analysis" className="w-full h-auto" />
                         {environmentAnalysis.highRiskZone && (
                             <div className="absolute border-2 border-destructive rounded-md animate-pulse"
                                  style={{
