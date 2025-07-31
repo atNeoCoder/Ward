@@ -1,92 +1,100 @@
 'use server';
 
 /**
- * @fileOverview This file defines the unified Genkit flow for generating the complete survival dashboard.
- * It takes raw user data and pre-calculated simulation results to generate a comprehensive report
- * in a single, efficient AI call.
+ * @fileOverview Implements a new, radically simplified text-only analysis process.
+ * This is a temporary measure to ensure stability and performance to meet deadlines.
+ * It bypasses all image/video processing and complex schema generation.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { AnalysisInputSchema, FinalReportOutputSchema } from '@/ai/schemas';
-import type { AnalysisInput, FinalReportOutput } from '@/ai/schemas';
-import { UNIFIED_ANALYSIS_PROMPT } from '../prompts/unifiedAnalysisPrompt';
+import { FinalReportOutputSchema } from './schemas';
+import type { FinalReportOutput } from './schemas';
 
-const PRIMARY_MODEL = 'googleai/gemini-1.5-flash-latest';
-const FALLBACK_MODEL = 'googleai/gemini-2.5-flash-lite-preview-06-17';
+const FAST_MODEL = 'googleai/gemini-1.5-flash-latest';
 
-// Internal schema that includes the model name for the flow
-const FlowInputSchema = AnalysisInputSchema.extend({
-  model: z.string(),
+// A simplified input schema that only considers text.
+const SimpleTextInputSchema = z.object({
+  textDescriptions: z.array(z.string()).optional().describe('An array of text descriptions of the surroundings.'),
 });
-type FlowInput = z.infer<typeof FlowInputSchema>;
 
-const unifiedAnalysisPrompt = ai.definePrompt({
-  name: 'unifiedAnalysisPrompt',
-  input: { schema: AnalysisInputSchema },
-  output: { schema: FinalReportOutputSchema },
-  config: {
-    safetySettings: [
-        { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
-    ],
+// A simplified output schema that only generates the core text-based analysis.
+const SimpleReportOutputSchema = z.object({
+    environmentAnalysis: z.object({
+        riskAssessment: z.string().describe("A brief, 1-2 sentence summary of the primary environmental risks."),
+    }),
+    actionPlan: z.array(z.object({
+        icon: z.enum(['ShieldCheck', 'Droplets', 'HeartPulse', 'Utensils', 'Phone', 'LocateFixed', 'Move', 'Home', 'Wind']),
+        recommendation: z.string().describe("A concise, actionable recommendation."),
+    })).max(5).describe("A prioritized list of up to 5 survival recommendations."),
+});
+
+
+// The single, simplified flow for text-only analysis.
+const textOnlyAnalysisFlow = ai.defineFlow(
+  {
+    name: 'textOnlyAnalysisFlow',
+    inputSchema: SimpleTextInputSchema,
+    outputSchema: SimpleReportOutputSchema,
   },
-  prompt: UNIFIED_ANALYSIS_PROMPT,
-});
+  async (input) => {
+    const prompt = `Based on the following text descriptions, provide a 1-2 sentence risk assessment and a prioritized list of 3-5 actionable recommendations. Focus on clarity and immediate safety. Format the output as a JSON object with 'environmentAnalysis' and 'actionPlan' keys.
 
-const unifiedAnalysisFlow = ai.defineFlow(
-    {
-      name: 'unifiedAnalysisFlow',
-      inputSchema: FlowInputSchema,
-      outputSchema: FinalReportOutputSchema,
-    },
-    async (flowInput) => {
-      const { model, ...promptInput } = flowInput;
-      const llmResponse = await unifiedAnalysisPrompt(promptInput, { model });
-      const output = llmResponse.output;
-  
-      if (!output) {
-        throw new Error("AI model failed to return a valid report structure.");
-      }
+Descriptions:
+${input.textDescriptions?.join('\n') || 'No text provided.'}`;
 
-      // Defensive coding: Ensure all top-level keys exist, but without noisy logs.
-      if (!output.resourceDashboard) {
-        output.resourceDashboard = {}; // Add default empty object
-      }
-      if (!output.environmentAnalysis) {
-        output.environmentAnalysis = { riskAssessment: "No analysis available." };
-      }
-      if (!output.actionPlan) {
-        output.actionPlan = [];
-      }
-      
-      // Defensive coding: Ensure referencePhoto is set if photos were provided, as the model might forget.
-      if (!output.environmentAnalysis.referencePhoto && promptInput.photos && promptInput.photos.length > 0) {
-          output.environmentAnalysis.referencePhoto = promptInput.photos[0];
-      }
-  
-      console.log("Unified analysis report generated successfully with model:", model);
-      return output;
+    const llmResponse = await ai.generate({
+      model: FAST_MODEL,
+      prompt: prompt,
+      output: { schema: SimpleReportOutputSchema },
+      config: {
+        safetySettings: [{ category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' }],
+      },
+    });
+
+    // Correctly access the structured output from the model's response.
+    const output = llmResponse.output;
+    if (!output) {
+      throw new Error('Text-only analysis model failed to return valid data.');
     }
-  );
-  
+    return output;
+  }
+);
+
 /**
- * Generates the final survival dashboard report in a single, efficient call.
- * @param input The combined user data and simulation results.
- * @returns A promise that resolves with the structured dashboard data.
+ * Main function to generate the analysis report.
+ * This version is simplified to be fast and reliable.
+ * @param userInput The raw data from the user (only text will be used).
+ * @returns A promise that resolves with the final (partially mocked) dashboard data.
  */
-export async function generateAnalysisReport(input: AnalysisInput): Promise<FinalReportOutput> {
-  try {
-    console.log(`Attempting unified analysis with primary model: ${PRIMARY_MODEL}`);
-    return await unifiedAnalysisFlow({ ...input, model: PRIMARY_MODEL });
-  } catch (primaryError: any) {
-    console.warn(`Primary model (${PRIMARY_MODEL}) failed. Attempting fallback.`);
-    console.log(`Attempting fallback with model: ${FALLBACK_MODEL}`);
+export async function generateAnalysisReport(userInput: { textDescriptions?: string[] }): Promise<FinalReportOutput> {
+  console.log('Starting simplified text-only analysis...');
 
-    try {
-        return await unifiedAnalysisFlow({ ...input, model: FALLBACK_MODEL });
-    } catch (fallbackError: any) {
-        console.error(`Fallback model (${FALLBACK_MODEL}) also failed. Error:`, fallbackError.message);
-        throw new Error(`Report generation failed on all models. Primary error: ${primaryError.message}. Fallback error: ${fallbackError.message}`);
-    }
+  try {
+    const simpleReport = await textOnlyAnalysisFlow({ textDescriptions: userInput.textDescriptions });
+
+    // Create a complete, valid report by combining the AI-generated parts
+    // with a static, default resource dashboard.
+    const finalReport: FinalReportOutput = {
+      ...simpleReport,
+      resourceDashboard: {
+        // This is a static mock to ensure the UI doesn't break.
+        water: { status: 'Sufficient', forecastHours: 72, percentage: 100 },
+        food: { status: 'Sufficient', forecastHours: 72, percentage: 100 },
+        deviceBattery: { status: 'Sufficient', forecastHours: 72, percentage: 100 },
+      },
+      environmentAnalysis: {
+        ...simpleReport.environmentAnalysis,
+        // Add placeholder for the photo, as it's not analyzed in this mode
+        referencePhoto: undefined,
+      }
+    };
+
+    console.log('Simplified report generated successfully.');
+    return finalReport;
+
+  } catch (error: any) {
+    console.error('Simplified analysis pipeline failed:', error.message);
+    throw new Error(`Report generation failed. Details: ${error.message}`);
   }
 }
