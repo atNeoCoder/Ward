@@ -1,4 +1,3 @@
-
 'use server';
 
 /**
@@ -11,6 +10,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { AnalysisInputSchema, FinalReportOutputSchema } from '@/ai/schemas';
 import type { AnalysisInput, FinalReportOutput } from '@/ai/schemas';
+import { UNIFIED_ANALYSIS_PROMPT } from '../prompts/unifiedAnalysisPrompt';
 
 const PRIMARY_MODEL = 'googleai/gemini-1.5-flash-latest';
 const FALLBACK_MODEL = 'googleai/gemini-2.5-flash-lite-preview-06-17';
@@ -30,65 +30,7 @@ const unifiedAnalysisPrompt = ai.definePrompt({
         { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_NONE' },
     ],
   },
-  prompt: `You are an expert survival strategist and data analyst. Your task is to synthesize two data sources: a package of multi-modal data from a user in a potential survival scenario, and the pre-computed results of a Monte Carlo simulation. Generate a structured JSON output for a "Survival Dashboard".
-
-**Data Source 1: User-Provided Raw Data (Chronological)**
-This data provides the ground truth of the user's situation.
-{{#if photos}}
-Photos:
-{{#each photos}}
-{{media url=this.uri contentType=this.mimeType}}
-{{/each}}
-{{/if}}
-{{#if videoDataUris}}
-Videos:
-{{#each videoDataUris}}
-{{media url=this}}
-{{/each}}
-{{/if}}
-{{#if voiceMemos}}
-Transcribed Voice Memos:
-{{#each voiceMemos}}
-"{{{this}}}"
-{{/each}}
-{{/if}}
-{{#if textDescriptions}}
-Text Descriptions:
-{{#each textDescriptions}}
-"{{{this}}}"
-{{/each}}
-{{/if}}
-
-**Data Source 2: Pre-Computed Simulation Results**
-This data provides a forecast of resource longevity.
-\`\`\`json
-{{{json simulation}}}
-\`\`\`
-
-**Your Comprehensive Task:**
-
-1.  **Analyze Raw Data:** First, internally analyze all the user-provided data to understand the environment, identify resources, count individuals, note injuries, and assess potential risks.
-
-2.  **Fill the 'resourceDashboard'**:
-    *   Use the \`simulation.resourceDepletion.water.medianHours\` and the original water percentage to fill the 'water' card.
-    *   Set the 'status' based on the percentage: >60% 'Sufficient', 20-60% 'Moderate', 1-19% 'Critical', 0% 'Depleted'.
-    *   Do the same for 'food' and 'deviceBattery' using the simulation data.
-
-3.  **Fill the 'environmentAnalysis'**:
-    *   Based on your analysis of the raw data, write a 1-2 sentence \`riskAssessment\`.
-    *   Set the \`referencePhoto\` to the **first** photo object provided in the input (\`photos[0]\`).
-    *   Using that first photo as a reference, identify the single MOST dangerous area. Create a 'highRiskZone' object with a normalized bounding box and a brief 'reason'.
-    *   Using that same photo, identify the single SAFEST area. Create a 'safeZone' object with a normalized bounding box and 'reason'.
-    *   If no clear zones can be identified, omit these zone fields.
-
-4.  **Create the 'actionPlan'**:
-    *   Synthesize everything—your analysis of the raw data AND the simulation results—to generate a prioritized list of 3-5 of the MOST IMPORTANT survival actions.
-    *   Prioritize immediate threats from the raw data, the \`simulation.mostCriticalResource\`, and any injuries.
-    *   For each action, select the most appropriate 'icon' from the provided enum.
-    *   Recommendations must be concise and direct.
-
-Generate the complete JSON output according to the schema.
-`,
+  prompt: UNIFIED_ANALYSIS_PROMPT,
 });
 
 const unifiedAnalysisFlow = ai.defineFlow(
@@ -104,6 +46,17 @@ const unifiedAnalysisFlow = ai.defineFlow(
   
       if (!output) {
         throw new Error("AI model failed to return a valid report structure.");
+      }
+
+      // Defensive coding: Ensure all top-level keys exist, but without noisy logs.
+      if (!output.resourceDashboard) {
+        output.resourceDashboard = {}; // Add default empty object
+      }
+      if (!output.environmentAnalysis) {
+        output.environmentAnalysis = { riskAssessment: "No analysis available." };
+      }
+      if (!output.actionPlan) {
+        output.actionPlan = [];
       }
       
       // Defensive coding: Ensure referencePhoto is set if photos were provided, as the model might forget.
@@ -126,7 +79,7 @@ export async function generateAnalysisReport(input: AnalysisInput): Promise<Fina
     console.log(`Attempting unified analysis with primary model: ${PRIMARY_MODEL}`);
     return await unifiedAnalysisFlow({ ...input, model: PRIMARY_MODEL });
   } catch (primaryError: any) {
-    console.warn(`Primary model (${PRIMARY_MODEL}) failed for unified analysis. Error:`, primaryError.message);
+    console.warn(`Primary model (${PRIMARY_MODEL}) failed. Attempting fallback.`);
     console.log(`Attempting fallback with model: ${FALLBACK_MODEL}`);
 
     try {

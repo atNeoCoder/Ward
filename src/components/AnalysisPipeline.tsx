@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import type { DataItem } from './Feed';
 import type { AnalysisInput, FinalReportOutput, Photo } from '@/ai/schemas';
 import { generateAnalysisReport } from '@/ai/flows/extract-facts-from-data';
+import { runOfflineAnalysis } from '@/ai/flows/offline-analysis';
 import { runSimulation, type SimulationResults } from '@/services/simulation';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, BotMessageSquare } from 'lucide-react';
@@ -93,7 +94,14 @@ export function AnalysisPipeline({
           simulation: simulationResults, // Pass simulation results to the unified flow
         };
 
-        const finalReport: FinalReportOutput = await generateAnalysisReport(input);
+        let finalReport: FinalReportOutput;
+        if (isOnline) {
+          finalReport = await generateAnalysisReport(input);
+        } else {
+          // Placeholder for offline analysis
+          await updateStatus('generating_report'); // You might want a different status for offline
+          finalReport = await runOfflineAnalysis(input);
+        }
 
         // Step 3: Finalize and complete
         await updateStatus('complete');
