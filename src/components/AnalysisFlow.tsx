@@ -20,6 +20,7 @@ interface AnalysisFlowProps {
   setLoading: (isLoading: boolean) => void;
   onAnalysisComplete: (newItem: DataItem) => void;
   onCancel: () => void;
+  onViewItem: (item: DataItem) => void;
 }
 
 export function AnalysisFlow({ 
@@ -30,6 +31,7 @@ export function AnalysisFlow({
   setLoading, 
   onAnalysisComplete,
   onCancel,
+  onViewItem,
 }: AnalysisFlowProps) {
   const [currentText, setCurrentText] = useState('');
   const [isCameraOpen, setIsCameraOpen] = useState(false);
@@ -40,6 +42,7 @@ export function AnalysisFlow({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const collectedDataForDisplay = allDataItems.filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type));
+  const reports = allDataItems.filter(item => item.type === 'result');
 
   const handleAddItem = (type: DataItem['type'], content: string, name?: string) => {
     if (type === 'text' && !content.trim()) return;
@@ -211,7 +214,7 @@ export function AnalysisFlow({
               <ul className="space-y-3 max-h-60 overflow-y-auto pr-2">
                 {collectedDataForDisplay.map((item) => (
                   <li key={item.id} className="flex items-center gap-3 bg-input/70 p-2 rounded-md group">
-                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <div className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer" onClick={() => onViewItem(item)}>
                       <div className="flex-shrink-0 h-12 w-16 bg-black rounded-sm flex items-center justify-center">
                         {item.type === 'photo' && <img src={item.content} alt={item.name || 'Photo preview'} className="object-cover h-12 w-16 rounded-sm" />}
                         {item.type === 'video' && <Video className="h-6 w-6 text-accent" />}
@@ -264,6 +267,64 @@ export function AnalysisFlow({
             <Button onClick={handleStartAnalysis} size="lg" className="w-full font-headline text-xl" disabled={collectedDataForDisplay.length === 0}>
                 Analyze Collected Data
             </Button>
+        </div>
+
+        <div className="pt-6">
+          <Card className="bg-transparent hud-border">
+            <CardHeader>
+              <CardTitle className="font-headline text-xl text-primary text-glow-primary">Analysis Results</CardTitle>
+              <CardDescription>{reports.length} result(s) available.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {reports.length > 0 ? (
+                <ul className="space-y-3 max-h-60 overflow-y-auto pr-2">
+                  {reports.map((item) => (
+                    <li key={item.id} className="flex items-center gap-3 bg-input/70 p-2 rounded-md group hover:bg-primary/10 cursor-pointer" onClick={() => onViewItem(item)}>
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                        <div className="flex-shrink-0 h-12 w-16 bg-black rounded-sm flex items-center justify-center">
+                          <BotMessageSquare className="h-6 w-6 text-accent" />
+                        </div>
+                        <div className="flex-1 min-w-0 text-left">
+                          <p className="truncate font-semibold text-sm">{item.name || 'Analysis Result'}</p>
+                          <p className="text-xs text-muted-foreground truncate">{new Date(item.timestamp).toLocaleString()}</p>
+                        </div>
+                      </div>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                            aria-label={`Delete ${item.name || 'result'}`}
+                            onClick={(e) => e.stopPropagation()} // Prevent click from bubbling to the li
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              This action cannot be undone. This will permanently delete the result: <br/>
+                              <span className="font-semibold italic mt-2 block">"{item.name || 'Analysis Result'}"</span>
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => deleteDataItem(item.id)}>
+                              Continue
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-muted-foreground text-center py-4">No analysis results yet.</p>
+              )}
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>

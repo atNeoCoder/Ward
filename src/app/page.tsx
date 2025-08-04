@@ -14,6 +14,7 @@ import { IncomingTransmissionDialog } from '@/components/IncomingTransmissionDia
 import { db } from '@/services/db';
 import { SurvivalDashboard } from '@/components/SurvivalDashboard';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { ContentViewerDialog } from '@/components/ContentViewerDialog';
 
 
 const RESCUE_MESSAGES = [
@@ -44,6 +45,7 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(true); // Start with loading true
   const [transmission, setTransmission] = useState<{ title: string; message: string } | null>(null);
   const [viewingItem, setViewingItem] = useState<DataItem | null>(null);
+  const [viewingContentItem, setViewingContentItem] = useState<DataItem | null>(null); // New state for content viewer
   const { toast } = useToast();
 
 
@@ -121,10 +123,22 @@ export default function Home() {
 
 
   const handleViewItem = useCallback((item: DataItem | null) => {
-    if (item && ['result'].includes(item.type)) {
+    if (!item) {
+      setViewingItem(null);
+      setViewingContentItem(null);
+      return;
+    }
+
+    if (item.type === 'result') {
       setViewingItem(item);
+      setViewingContentItem(null);
+      setActiveFlow('report'); // Set activeFlow to report when viewing a result
+    } else if (['photo', 'text', 'video', 'voice'].includes(item.type)) {
+      setViewingContentItem(item);
+      setViewingItem(null);
     } else {
       setViewingItem(null);
+      setViewingContentItem(null);
     }
   }, []);
   
@@ -263,6 +277,7 @@ export default function Home() {
           setLoading={setIsLoading}
           onAnalysisComplete={handleAnalysisComplete}
           onCancel={resetFlow}
+          onViewItem={handleViewItem}
         />
       );
     }
@@ -282,6 +297,11 @@ export default function Home() {
         <IncomingTransmissionDialog 
             transmission={transmission}
             onClose={() => setTransmission(null)}
+        />
+
+        <ContentViewerDialog
+          item={viewingContentItem}
+          onClose={() => setViewingContentItem(null)}
         />
         <div className={cn(
           "transition-all duration-500",
