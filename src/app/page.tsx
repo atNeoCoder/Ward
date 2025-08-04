@@ -61,14 +61,16 @@ export default function Home() {
     const loadData = async () => {
       try {
         const storedItems = await db.getAllItems();
+        // Defensive check: Only initialize with a hint if both the DB and the state are empty.
         if (storedItems.length > 0) {
           setDataItems(storedItems);
-        } else {
-          // If no data, add the initial hint and save it
+        } else if (dataItems.length === 0) {
+          // If no data in DB and no data in state, then it's a true first load.
           const initialHint = getInitialHint();
           await db.addItem(initialHint);
           setDataItems([initialHint]);
         }
+        // If storedItems is empty but dataItems is not, we do nothing to prevent accidental wipes.
       } catch (error) {
         console.error("Failed to load data from DB:", error);
         toast({
@@ -76,13 +78,13 @@ export default function Home() {
           title: 'Database Error',
           description: 'Could not load saved data. Some information might be missing.',
         });
-        setDataItems([getInitialHint()]);
+        // Don't reset to initial hint on error, to preserve existing state if possible
       } finally {
         setIsLoading(false); // Stop loading after data is loaded or failed
       }
     };
     loadData();
-  }, [toast]);
+  }, []); // <-- CRITICAL FIX: Dependency array changed to empty. Runs only once.
 
 
   useEffect(() => {
