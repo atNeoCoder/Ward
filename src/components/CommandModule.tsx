@@ -136,3 +136,4 @@ export function CommandModule(props: CommandModuleProps) {
   // The logic inside StandardFooter handles the different states ('analysis', 'report', 'sos', etc.)
   return <StandardFooter {...props} />;
 }
+
