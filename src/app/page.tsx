@@ -250,7 +250,7 @@ export default function Home() {
        return (
           <CommandModule
             onSosClick={() => handleFlowStart('sos')}
-            onAnalysisClick={() => handleFlowStart('analysis')}
+            onAnalysisClick={() => setActiveFlow('analysis')}
             activeFlow={activeFlow}
             isFeedExpanded={isFeedExpanded}
           />
@@ -336,7 +336,7 @@ export default function Home() {
         )}>
           <CommandModule
             onSosClick={() => handleFlowStart('sos')}
-            onAnalysisClick={() => handleFlowStart('analysis')}
+            onAnalysisClick={() => setActiveFlow('analysis')}
             onCancel={resetFlow}
             activeFlow={activeFlow}
             isFeedExpanded={isFeedExpanded}

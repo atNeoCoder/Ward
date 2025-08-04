@@ -57,7 +57,7 @@ const StandardFooter = ({ onSosClick, onAnalysisClick, onCancel, activeFlow }: O
     </AlertDialog>
 
     <button
-      onClick={activeFlow === 'report' ? onCancel : onAnalysisClick}
+      onClick={onAnalysisClick}
       className={cn(
         'group flex-grow w-full rounded-lg flex items-center justify-center text-center p-2 transition-all duration-300 h-16',
         'bg-primary/10 border border-primary/50 hover:bg-primary/20 hover:shadow-[0_0_20px_hsl(var(--primary)/0.5)]',
