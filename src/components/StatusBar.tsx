@@ -145,7 +145,18 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                          <p className="text-muted-foreground">Generating quote...</p>
                       )}
                     </div>
-                    <DialogFooter>
+                    <DialogFooter className="sm:justify-between">
+                        <Button 
+                            variant="ghost"
+                            onClick={() => {
+                                setIsQuoteDialogOpen(false);
+                                setIsSettingsOpen(true);
+                            }}
+                            className="text-muted-foreground hover:text-primary"
+                        >
+                            <Settings className="mr-2 h-4 w-4"/>
+                            Settings
+                        </Button>
                         <Button onClick={() => setIsQuoteDialogOpen(false)}>Close</Button>
                     </DialogFooter>
                 </DialogContent>
