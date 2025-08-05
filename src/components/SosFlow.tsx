@@ -48,7 +48,10 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading, onAnaly
         const simulationResults = runSimulation({ facts: {} });
         
         const finalReport = await generateAnalysisReport({ 
+            photos: [],
             videoDataUris: [videoDataUri],
+            voiceMemos: [],
+            textDescriptions: [],
             simulation: simulationResults,
         });
 
