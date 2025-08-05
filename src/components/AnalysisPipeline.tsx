@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import type { DataItem } from './Feed';
 import type { AnalysisInput, FinalReportOutput, Photo } from '@/ai/schemas';
-import { generateAnalysisReport } from '@/ai/flows/extract-facts-from-data';
+import { runOnlineAnalysisPlaceholder } from '@/ai/flows/online-analysis-placeholder';
 import { runOfflineAnalysis } from '@/ai/flows/offline-analysis';
 import { runSimulation, type SimulationResults } from '@/services/simulation';
 import { useToast } from '@/hooks/use-toast';
@@ -96,7 +96,7 @@ export function AnalysisPipeline({
 
         let finalReport: FinalReportOutput;
         if (isOnline) {
-          finalReport = await generateAnalysisReport(input);
+          finalReport = await runOnlineAnalysisPlaceholder(input);
         } else {
           // Placeholder for offline analysis
           await updateStatus('generating_report'); // You might want a different status for offline

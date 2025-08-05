@@ -5,7 +5,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { DataItem } from './Feed';
 import { MediaCaptureDialog } from './MediaCaptureDialog';
 import { sendDistressSignal } from '@/services/rescue';
-import { generateAnalysisReport } from '@/ai/flows/extract-facts-from-data';
+import { runOnlineAnalysisPlaceholder } from '@/ai/flows/online-analysis-placeholder';
 import { runSimulation } from '@/services/simulation';
 
 interface SosFlowProps {
@@ -47,7 +47,7 @@ export function SosFlow({ onComplete, addDataItem, isOnline, setLoading, onAnaly
         // Run simulation with dummy data as AI will extract real facts
         const simulationResults = runSimulation({ facts: {} });
         
-        const finalReport = await generateAnalysisReport({ 
+        const finalReport = await runOnlineAnalysisPlaceholder({ 
             photos: [],
             videoDataUris: [videoDataUri],
             voiceMemos: [],
