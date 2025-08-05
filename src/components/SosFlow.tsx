@@ -1,102 +1,90 @@
-
 'use client';
 
-import { useToast } from '@/hooks/use-toast';
+import { useState } from 'react';
 import type { DataItem } from './Feed';
 import { MediaCaptureDialog } from './MediaCaptureDialog';
 import { sendDistressSignal } from '@/services/rescue';
-import { runOnlineAnalysisPlaceholder } from '@/ai/flows/online-analysis-placeholder';
-import { runSimulation } from '@/services/simulation';
+import { AnalysisPipeline } from './AnalysisPipeline';
+import { useToast } from '@/hooks/use-toast';
 
 interface SosFlowProps {
   onComplete: () => void;
   addDataItem: (item: Omit<DataItem, 'id' | 'timestamp'>) => Promise<DataItem>;
   isOnline: boolean;
-  setLoading: (isLoading: boolean) => void;
   onAnalysisComplete: (item: DataItem) => void;
 }
 
-export function SosFlow({ onComplete, addDataItem, isOnline, setLoading, onAnalysisComplete }: SosFlowProps) {
+export function SosFlow({ onComplete, addDataItem, isOnline, onAnalysisComplete }: SosFlowProps) {
   const { toast } = useToast();
+  const [videoData, setVideoData] = useState<DataItem | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   const handleVideoCaptured = async (videoDataUri: string | null) => {
     if (!videoDataUri) {
       console.log('SOS flow cancelled by user.');
+      onComplete(); // Close the flow if user cancels capture
       return;
     }
 
-    setLoading(true);
-
     try {
-      await addDataItem({
+      // 1. Add video to the feed
+      const videoItem = await addDataItem({
         type: 'video',
         content: videoDataUri,
         name: `SOS Scan Video - ${new Date().toLocaleString()}`,
       });
+      setVideoData(videoItem);
 
-      const rescueResponse = await sendDistressSignal({ videoDataUri });
+      // 2. Send the distress signal in the background
+      await sendDistressSignal({ videoDataUri });
       await addDataItem({
         type: 'hint',
-        content: `<span class="text-destructive font-semibold">DISTRESS SIGNAL SENT</span>. Confirmation ID: ${rescueResponse.confirmationId}. Awaiting analysis.`,
+        content: `<span class="text-destructive font-semibold">DISTRESS SIGNAL SENT</span>. Confirmation ID received. Starting emergency analysis...`,
         name: 'Distress Signal Confirmation'
       });
-      
-      try {
-        await addDataItem({ type: 'hint', name: 'Analysis Update', content: `<span class="font-semibold text-primary">SOS Received. Running simulations and generating report...</span>`});
-        
-        // Run simulation with dummy data as AI will extract real facts
-        const simulationResults = runSimulation({ facts: {} });
-        
-        const finalReport = await runOnlineAnalysisPlaceholder({ 
-            photos: [],
-            videoDataUris: [videoDataUri],
-            voiceMemos: [],
-            textDescriptions: [],
-            simulation: simulationResults,
-        });
 
-        const resultItem = await addDataItem({
-          type: 'result',
-          content: 'Emergency Assessment Complete. Dashboard generated.',
-          name: `SOS Analysis - ${new Date().toLocaleString()}`,
-          resultData: finalReport,
-        });
+      // 3. Trigger the analysis pipeline
+      setIsAnalyzing(true);
 
-        onAnalysisComplete(resultItem);
-
-      } catch (analysisError: any) {
-        console.error('AI Analysis in SOS Flow failed:', analysisError);
-        await addDataItem({
-          type: 'hint',
-          content: `<span class="text-destructive font-semibold">AI ANALYSIS FAILED</span>. Distress signal sent, but AI models are unreachable.`,
-          name: 'Analysis Failure'
-        });
-        toast({
-          title: 'AI Analysis Failed',
-          description: 'Could not generate report, but the distress signal was sent and video was saved. You can try running a manual analysis later.',
-          variant: 'destructive',
-        });
-      }
-      
     } catch (error: any) {
-      console.error('SOS Flow failed:', error);
+      console.error('SOS Flow failed during signal sending:', error);
       toast({
-        title: 'SOS Flow Failed',
-        description: 'Could not complete the emergency protocol. Please check your connection and try again.',
+        title: 'SOS Signal Failed',
+        description: 'Could not send the distress signal. Please check connection.',
         variant: 'destructive',
       });
-    } finally {
-      setLoading(false);
+      onComplete(); // Abort flow on error
     }
   };
 
+  // If we are analyzing, show the pipeline
+  if (isAnalyzing && videoData) {
+    return (
+      <AnalysisPipeline
+        collectedData={[videoData]} // Pass only the SOS video as data
+        isOnline={isOnline}
+        onComplete={(newItem) => {
+          if (newItem) {
+            onAnalysisComplete(newItem);
+          } else {
+            // If analysis fails, onComplete in pipeline will show a toast.
+            // We just need to close the flow.
+            onComplete();
+          }
+        }}
+        addDataItem={addDataItem}
+      />
+    );
+  }
+
+  // Initially, show the video capture dialog
   return (
     <MediaCaptureDialog
       mode="video"
       open={true}
-      onClose={onComplete} 
+      onClose={onComplete}
       onCapture={handleVideoCaptured}
-      title="SOS Scan"
+      title="SOS Scan (Recording...)"
       hideStopButton={true}
     />
   );

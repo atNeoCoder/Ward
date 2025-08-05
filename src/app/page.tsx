@@ -242,7 +242,6 @@ export default function Home() {
           onComplete={resetFlow}
           addDataItem={addDataItem}
           isOnline={isOnline}
-          setLoading={setIsLoading}
           onAnalysisComplete={handleAnalysisComplete}
         />
       );

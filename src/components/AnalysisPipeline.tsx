@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -9,12 +8,12 @@ import { runOfflineAnalysis } from '@/ai/flows/offline-analysis';
 import { runSimulation, type SimulationResults } from '@/services/simulation';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, BotMessageSquare } from 'lucide-react';
+import { MonteCarloAnimation } from './MonteCarloAnimation';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 
 interface AnalysisPipelineProps {
   collectedData: DataItem[];
   isOnline: boolean;
-  setLoading: (loading: boolean) => void;
   onComplete: (newItem: DataItem | null) => void;
   addDataItem: (item: Omit<DataItem, 'id' | 'timestamp'>) => Promise<DataItem>;
 }
@@ -42,7 +41,6 @@ const extractMimeType = (dataUri: string): string => {
 export function AnalysisPipeline({ 
   collectedData, 
   isOnline, 
-  setLoading, 
   onComplete,
   addDataItem,
 }: AnalysisPipelineProps) {
@@ -52,35 +50,20 @@ export function AnalysisPipeline({
 
   useEffect(() => {
     const runPipeline = async () => {
-      setLoading(true);
+      // This component now manages its own visual state and does not affect the global loader.
 
-      const updateStatus = async (newStatus: PipelineStatus) => {
-        setStatus(newStatus);
-        const message = STATUS_MESSAGES[newStatus];
-        if (message) {
-          await addDataItem({
-            type: 'hint',
-            content: `<span class="font-semibold text-primary">${message}</span>`,
-            name: 'Analysis Update'
-          });
-        }
-      };
+      // --- STAGE 1: GUARANTEED ANIMATION ---
+      // Force the simulating status and wait for the animation to play.
+      setStatus('simulating');
+      await addDataItem({ type: 'hint', content: `<span class="font-semibold text-primary">${STATUS_MESSAGES['simulating']}</span>`, name: 'Analysis Update' });
+      await new Promise(resolve => setTimeout(resolve, 6000)); // Wait for 3 cycles of 2 seconds
 
+      // --- STAGE 2: REPORT GENERATION ---
       try {
-        // Step 1: Run Simulation (this is fast and can be done first)
-        await updateStatus('simulating');
-        // This is a placeholder for now, as we don't have facts yet.
-        // In the new flow, we'll need to decide how to handle this.
-        // Let's assume for now the simulation runs on *potential* resources,
-        // and the AI confirms/adjusts them.
-        const simulationResults: SimulationResults = runSimulation({ 
-            // The simulation now needs to run on some dummy data or be integrated differently.
-            // For now, let's run it with empty facts, the AI will do the heavy lifting.
-            facts: {} 
-        });
+        setStatus('generating_report');
+        await addDataItem({ type: 'hint', content: `<span class="font-semibold text-primary">${STATUS_MESSAGES['generating_report']}</span>`, name: 'Analysis Update' });
 
-        // Step 2: Generate Final Report in one go
-        await updateStatus('generating_report');
+        const simulationResults: SimulationResults = runSimulation({ facts: {} });
         
         const photos: Photo[] = collectedData
             .filter(d => d.type === 'photo')
@@ -91,20 +74,14 @@ export function AnalysisPipeline({
           videoDataUris: collectedData.filter(d => d.type === 'video').map(d => d.content),
           voiceMemos: collectedData.filter(d => d.type === 'voice').map(d => "User provided a voice memo."),
           textDescriptions: collectedData.filter(d => d.type === 'text').map(d => d.content),
-          simulation: simulationResults, // Pass simulation results to the unified flow
+          simulation: simulationResults,
         };
 
-        let finalReport: FinalReportOutput;
-        if (isOnline) {
-          finalReport = await runOnlineAnalysisPlaceholder(input);
-        } else {
-          // Placeholder for offline analysis
-          await updateStatus('generating_report'); // You might want a different status for offline
-          finalReport = await runOfflineAnalysis(input);
-        }
+        const finalReport: FinalReportOutput = isOnline
+          ? await runOnlineAnalysisPlaceholder(input)
+          : await runOfflineAnalysis(input);
 
-        // Step 3: Finalize and complete
-        await updateStatus('complete');
+        // --- STAGE 3: COMPLETION ---
         const resultItem: Omit<DataItem, 'id' | 'timestamp'> = {
           type: 'result',
           content: 'Survival Analysis Complete. Dashboard generated.',
@@ -112,7 +89,7 @@ export function AnalysisPipeline({
           resultData: finalReport,
         };
         const newItem = await addDataItem(resultItem);
-
+        setStatus('complete');
         onComplete(newItem);
 
       } catch (e: any) {
@@ -126,8 +103,6 @@ export function AnalysisPipeline({
           duration: 10000,
         });
         onComplete(null);
-      } finally {
-        setLoading(false);
       }
     };
 
@@ -148,13 +123,17 @@ export function AnalysisPipeline({
                 <p className="text-muted-foreground min-h-[40px]">
                     {STATUS_MESSAGES[status]}
                 </p>
-                {status !== 'failed' && <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" />}
-                {error && (
-                    <div className="text-destructive text-sm bg-destructive/10 p-3 rounded-md border border-destructive/50">
-                        <p className="font-bold">Error Details:</p>
-                        <p>{error}</p>
-                    </div>
-                )}
+                
+                <div className="min-h-[120px]">
+                    {status === 'simulating' && <MonteCarloAnimation />}
+                    {status === 'generating_report' && <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" />}
+                    {status === 'failed' && (
+                        <div className="text-destructive text-sm bg-destructive/10 p-3 rounded-md border border-destructive/50">
+                            <p className="font-bold">Error Details:</p>
+                            <p>{error}</p>
+                        </div>
+                    )}
+                </div>
             </CardContent>
         </Card>
     </div>
