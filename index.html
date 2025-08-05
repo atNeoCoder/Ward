@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Ward MediaPipe Test</title>
+    <!-- ШАГ 1: Подключаем MediaPipe. Это все, что нужно! -->
+    <script type="module" src="https://cdn.jsdelivr.net/npm/@google/generative-ai/dist/index.min.js"></script>
+</head>
+<body>
+    <h1>Тест модели Gemma с MediaPipe</h1>
+    <p id="status">Загрузка необходимых файлов и библиотек...</p>
+    <textarea id="userInput" rows="4" cols="50" placeholder="Введите ваш запрос..." disabled></textarea>
+    <br>
+    <button id="runButton" disabled>Запустить анализ</button>
+    <h2>Ответ модели:</h2>
+    <pre id="output"></pre>
+
+    <script type="module">
+        // ШАГ 2: Импортируем нужные классы из библиотеки MediaPipe
+        import { FilesetResolver, LanguageModel } from "https://cdn.jsdelivr.net/npm/@google/generative-ai/dist/index.min.js";
+
+        const runButton = document.getElementById('runButton');
+        const userInput = document.getElementById('userInput');
+        const outputDiv = document.getElementById('output');
+        const statusDiv = document.getElementById('status');
+
+        let languageModel;
+
+        async function main() {
+            try {
+                // ШАГ 3: Указываем MediaPipe, где лежат все наши файлы
+                const fileset = await FilesetResolver.forLanguageModel(
+                    "https://cdn.jsdelivr.net/npm/@google/generative-ai/models"
+                );
+
+                // ШАГ 4: Создаем инстанс модели, указывая путь к папке с нашими .bin файлами
+                // MediaPipe сам найдет нужные файлы внутри папки!
+                languageModel = await LanguageModel.create(
+                    "/model/", // <-- Путь к нашей папке в `public`
+                    fileset
+                );
+
+                statusDiv.textContent = "Модель готова. Введите запрос.";
+                runButton.disabled = false;
+                userInput.disabled = false;
+
+            } catch (error) {
+                statusDiv.textContent = "Ошибка загрузки модели. См. консоль.";
+                console.error(error);
+            }
+        }
+
+        runButton.addEventListener('click', async () => {
+            if (!languageModel) return;
+
+            const inputText = userInput.value;
+            outputDiv.textContent = "Модель думает...";
+            
+            try {
+                // ШАГ 5: Запускаем генерацию. Это все, что нужно!
+                // Никаких токенизаторов, никаких тензоров вручную.
+                const response = await languageModel.generateResponse(inputText);
+                outputDiv.textContent = response;
+            } catch (error) {
+                outputDiv.textContent = "Ошибка при генерации ответа.";
+                console.error(error);
+            }
+        });
+
+        main(); // Запускаем весь процесс
+    </script>
+</body>
+</html>

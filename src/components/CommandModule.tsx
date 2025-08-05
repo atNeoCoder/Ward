@@ -1,7 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { AlertTriangle, BotMessageSquare, XCircle } from 'lucide-react';
+import { LifeBuoy, BotMessageSquare } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,7 +13,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Button } from './ui/button';
+import { HudIcon } from './HudIcon'; // Import the new HUD icon
 
 interface CommandModuleProps {
   isFeedExpanded: boolean;
@@ -36,7 +36,7 @@ const StandardFooter = ({ onSosClick, onAnalysisClick, onCancel, activeFlow }: O
           )}
           disabled={activeFlow === 'sos'}
         >
-          <AlertTriangle className="h-6 w-6 text-destructive text-glow-destructive" />
+          <LifeBuoy className="h-6 w-6 text-destructive text-glow-destructive" />
           <h2 className="font-headline text-lg md:text-xl font-bold ml-3 text-destructive text-glow-destructive">
             SOS
           </h2>
@@ -88,13 +88,15 @@ export function CommandModule(props: CommandModuleProps) {
             'h-[65%]'
           )}
         >
-          <BotMessageSquare className="h-8 w-8 mx-auto text-primary text-glow-primary" />
-          <h3 className="font-headline text-xl md:text-2xl font-bold mt-2 text-primary text-glow-primary">
-            SURVIVAL ANALYSIS
-          </h3>
-          <p className="text-xs text-muted-foreground text-primary/80 mt-2">
-            MANUAL DATA COLLECTION AND ASSESSMENT
-          </p>
+          <HudIcon />
+          <div className="mt-4 text-center">
+            <h3 className="font-headline text-xl md:text-2xl font-bold text-primary text-glow-primary">
+              SURVIVAL ANALYSIS
+            </h3>
+            <p className="text-xs text-muted-foreground text-primary/80 mt-2">
+              MANUAL DATA COLLECTION AND ASSESSMENT
+            </p>
+          </div>
         </button>
 
         <AlertDialog>
@@ -106,7 +108,7 @@ export function CommandModule(props: CommandModuleProps) {
                 'h-[35%]'
               )}
             >
-              <AlertTriangle className="h-8 w-8 mx-auto text-destructive text-glow-destructive" />
+              <LifeBuoy className="h-8 w-8 mx-auto text-destructive text-glow-destructive" />
               <h2 className="font-headline text-xl md:text-2xl font-bold mt-4 text-destructive text-glow-destructive">
                 SEND SOS SIGNAL
               </h2>
@@ -133,7 +135,5 @@ export function CommandModule(props: CommandModuleProps) {
   }
 
   // For all other states, return the standard footer.
-  // The logic inside StandardFooter handles the different states ('analysis', 'report', 'sos', etc.)
   return <StandardFooter {...props} />;
 }
-
