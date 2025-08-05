@@ -59,18 +59,17 @@ export default function Home() {
   // Load data from IndexedDB on initial component mount
   useEffect(() => {
     const loadData = async () => {
+      setIsLoading(true);
       try {
         const storedItems = await db.getAllItems();
-        // Defensive check: Only initialize with a hint if both the DB and the state are empty.
         if (storedItems.length > 0) {
           setDataItems(storedItems);
-        } else if (dataItems.length === 0) {
-          // If no data in DB and no data in state, then it's a true first load.
+        } else {
+          // If DB is empty, create the first hint item.
           const initialHint = getInitialHint();
           await db.addItem(initialHint);
           setDataItems([initialHint]);
         }
-        // If storedItems is empty but dataItems is not, we do nothing to prevent accidental wipes.
       } catch (error) {
         console.error("Failed to load data from DB:", error);
         toast({
@@ -78,13 +77,13 @@ export default function Home() {
           title: 'Database Error',
           description: 'Could not load saved data. Some information might be missing.',
         });
-        // Don't reset to initial hint on error, to preserve existing state if possible
       } finally {
-        setIsLoading(false); // Stop loading after data is loaded or failed
+        setIsLoading(false);
       }
     };
     loadData();
-  }, []); // <-- CRITICAL FIX: Dependency array changed to empty. Runs only once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
 
   useEffect(() => {
@@ -112,16 +111,14 @@ export default function Home() {
 
     try {
       await db.addItem(newItem);
-      // This is a new item, so it should always be at the top.
-      // The feed component already expects data to be sorted, so we just prepend.
       setDataItems(prevItems => [newItem, ...prevItems]);
     } catch(error) {
       console.error("Failed to add item to DB:", error);
       toast({ variant: 'destructive', title: 'Save Failed', description: 'Could not save the new item.' });
     }
     
-    return newItem; // Return the newly created item
-  }, [toast]);
+    return newItem;
+  }, []);
 
 
   const handleViewItem = useCallback((item: DataItem | null) => {
@@ -179,7 +176,7 @@ export default function Home() {
        console.error("Failed to delete item from DB:", error);
        toast({ variant: 'destructive', title: 'Delete Failed', description: 'Could not delete the item.' });
     }
-  }, [toast]);
+  }, []);
 
   const handleFlowStart = (flow: 'sos' | 'analysis') => {
     setActiveFlow(flow);
@@ -204,7 +201,7 @@ export default function Home() {
       console.error("Failed to reset DB:", error);
       toast({ variant: 'destructive', title: 'Reset Failed', description: 'Could not reset the application data.' });
     }
-  }, [toast])
+  }, []);
   
   const handleAnalysisComplete = useCallback((newItem: DataItem) => {
     setViewingItem(newItem);

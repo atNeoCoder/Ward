@@ -18,7 +18,7 @@ export async function runOnlineAnalysisPlaceholder(input: AnalysisInput): Promis
     },
     environmentAnalysis: {
       riskAssessment: "[ONLINE ANALYSIS] Advanced satellite data suggests the primary exit to the north is blocked. Alternative route to the east is recommended.",
-      referencePhoto: input.photos[0] || undefined,
+      referencePhoto: input.photos && input.photos.length > 0 ? input.photos[0] : undefined,
       highRiskZone: {
         box: { x1: 0.2, y1: 0.5, x2: 0.8, y2: 0.7 },
         reason: 'Blocked Exit'

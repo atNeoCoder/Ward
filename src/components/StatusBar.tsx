@@ -117,9 +117,9 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                 <Globe className="h-4 w-4" />
                 <span className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "ON" : "OFF"}</span>
              </div>
-             <div className="flex items-center gap-1" title={'Phone Signal: Strong'}>
+             <div className="flex items-center gap-1" title={isOnline ? 'Mobile Network: Active' : 'Mobile Network: Inactive'}>
                 <Smartphone className="h-4 w-4" />
-                <span className="font-bold text-primary">ON</span>
+                <span className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "ON" : "OFF"}</span>
              </div>
              
           </div>
