@@ -108,7 +108,7 @@ export function CommandModule(props: CommandModuleProps) {
                 'h-[35%]'
               )}
             >
-              <LifeBuoy className="h-8 w-8 mx-auto text-destructive text-glow-destructive" />
+              <LifeBuoy className="h-16 w-16 mx-auto text-destructive text-glow-destructive drop-shadow-[0_0_8px_hsl(var(--destructive))]" />
               <h2 className="font-headline text-xl md:text-2xl font-bold mt-4 text-destructive text-glow-destructive">
                 SEND SOS SIGNAL
               </h2>

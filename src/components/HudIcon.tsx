@@ -6,6 +6,7 @@ export const HudIcon = () => {
   return (
     <div className="relative w-72 h-72 flex items-center justify-center">
       <Image
+        className="drop-shadow-[0_0_8px_hsl(var(--primary))]"
         src="/icons/Hud.svg"
         alt="HUD Icon"
         layout="fill"
