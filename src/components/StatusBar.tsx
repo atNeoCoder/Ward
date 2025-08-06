@@ -36,6 +36,7 @@ interface StatusBarProps {
   isOnline: boolean;
   setIsOnline: (isOnline: boolean) => void;
   onReset: () => void;
+  onComplete: () => void;
   geolocationStatus: 'checking' | 'granted' | 'denied';
 }
 
@@ -45,7 +46,7 @@ interface TrustedContact {
   contact: string;
 }
 
-export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }: StatusBarProps) {
+export function StatusBar({ isOnline, setIsOnline, onReset, onComplete, geolocationStatus }: StatusBarProps) {
   const [trustedContacts, setTrustedContacts] = useState<TrustedContact[]>([]);
   const [newContactName, setNewContactName] = useState('');
   const [newContactInfo, setNewContactInfo] = useState('');
@@ -102,7 +103,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
     <>
       <header className="flex items-center justify-between p-2 md:px-3 w-full h-14 flex-shrink-0 text-muted-foreground hud-border border-t-0 border-x-0">
         <div className="flex items-center gap-3">
-           <Button variant="ghost" onClick={onReset} className="p-0 h-auto hover:bg-transparent">
+           <Button variant="ghost" onClick={onComplete} className="p-0 h-auto hover:bg-transparent">
               <h1 className="font-headline text-lg text-glow-primary text-primary">WARD</h1>
             </Button>
 
@@ -209,7 +210,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                       <div className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? "Active" : "Inactive"}</div>
 
                       <div className="font-semibold text-foreground/80">AI Model:</div>
-                      <div className={cn("font-bold", isOnline ? "text-primary" : "text-destructive")}>{isOnline ? 'Gemini (Online)' : 'Gemma (Offline)'}</div>
+                      <div className={cn("font-bold", isOnline ? "text-primary" : "text-fuchsia-500")}>{isOnline ? 'Gemini (Online)' : 'Gemma (Offline)'}</div>
                   </div>
                 </ScrollArea>
                  <DialogFooter>
@@ -254,7 +255,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                             </div>
                              <div className="flex items-center gap-2">
                                  <Image src="/gemma-color.svg" alt="Gemma Logo" width={16} height={16} data-ai-hint="logo"/>
-                                 <span><span className="font-semibold text-destructive">Offline:</span> Google Gemma for on-device analysis.</span>
+                                 <span><span className="font-semibold text-fuchsia-500">Offline:</span> Google Gemma for on-device analysis.</span>
                             </div>
                         </div>
                     </div>
@@ -295,10 +296,10 @@ export function StatusBar({ isOnline, setIsOnline, onReset, geolocationStatus }:
                                             </span>
                                         </div>
                                     </Label>
-                                    <Label htmlFor="offline-mode" className="flex items-start gap-4 space-y-1 bg-input p-3 rounded-md cursor-pointer has-[[data-state=checked]]:border-destructive has-[[data-state=checked]]:ring-1 has-[[data-state=checked]]:ring-destructive border border-transparent">
+                                    <Label htmlFor="offline-mode" className="flex items-start gap-4 space-y-1 bg-input p-3 rounded-md cursor-pointer has-[[data-state=checked]]:border-fuchsia-500 has-[[data-state=checked]]:ring-1 has-[[data-state=checked]]:ring-fuchsia-500 border border-transparent">
                                         <RadioGroupItem value="offline" id="offline-mode" className="mt-1"/>
                                         <div className="grid gap-1.5 leading-none">
-                                             <span className="font-semibold text-destructive flex items-center gap-2">
+                                             <span className="font-semibold text-fuchsia-500 flex items-center gap-2">
                                                 <WifiOff className="h-4 w-4" /> Offline Mode (Gemma)
                                             </span>
                                             <span className="text-xs text-muted-foreground">

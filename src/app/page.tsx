@@ -286,7 +286,7 @@ export default function Home() {
 
   return (
     <div className="flex flex-col h-svh bg-background font-body text-foreground/90 overflow-hidden">
-      <StatusBar onReset={handleReset} isOnline={isOnline} setIsOnline={setIsOnline} geolocationStatus={geolocationStatus} />
+      <StatusBar onReset={handleReset} onComplete={resetFlow} isOnline={isOnline} setIsOnline={setIsOnline} geolocationStatus={geolocationStatus} />
       
        
 

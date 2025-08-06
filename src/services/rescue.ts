@@ -26,8 +26,7 @@ export async function sendDistressSignal(input: DistressSignalInput): Promise<Di
   
   console.log('SIMULATION: Pretending to upload artifact and notify emergency services...');
 
-  // Simulate a network delay to make it feel more realistic.
-  await new Promise(resolve => setTimeout(resolve, 1500));
+  
 
   // Generate a fake confirmation ID.
   const confirmationId = `SIM-RESCUE-${Date.now()}-${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
