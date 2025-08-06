@@ -1,1 +1,1 @@
-Fix: Remove onClick handler from logo to prevent data reset
+Refactor: Restore correct app logic for logo and analysis flows
