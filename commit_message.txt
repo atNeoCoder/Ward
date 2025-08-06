@@ -1,1 +1,1 @@
-Refactor: Restore correct app logic for logo and analysis flows
+Fix: Unify analysis button text and prevent state bleeding

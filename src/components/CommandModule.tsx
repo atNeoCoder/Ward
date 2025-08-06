@@ -67,7 +67,7 @@ const StandardFooter = ({ onSosClick, onAnalysisClick, onCancel, activeFlow }: O
     >
       <BotMessageSquare className="h-6 w-6 text-primary text-glow-primary" />
       <h3 className="font-headline text-lg md:text-xl font-bold ml-3 text-primary text-glow-primary">
-        SURVIVAL ANALYSIS
+        {activeFlow === 'ready' ? 'SURVIVAL ANALYSIS' : 'SURVIVAL'}
       </h3>
     </button>
   </div>
