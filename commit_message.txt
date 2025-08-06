@@ -1,1 +1,1 @@
-Final stable version before AI integration
+Fix: Correct SOS flow and prevent data reset on logo click
