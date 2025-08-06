@@ -1,1 +1,1 @@
-Fix: Correct SOS flow and prevent data reset on logo click
+Fix: Remove onClick handler from logo to prevent data reset

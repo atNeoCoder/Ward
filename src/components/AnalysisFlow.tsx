@@ -13,6 +13,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { AnalysisPipeline } from './AnalysisPipeline';
 
 interface AnalysisFlowProps {
+  isSosTriggered: boolean;
   allDataItems: DataItem[];
   addDataItem: (item: Omit<DataItem, 'id' | 'timestamp'>) => Promise<DataItem>;
   deleteDataItem: (id: string) => void;
@@ -24,6 +25,7 @@ interface AnalysisFlowProps {
 }
 
 export function AnalysisFlow({ 
+  isSosTriggered,
   allDataItems, 
   addDataItem, 
   deleteDataItem, 
@@ -42,11 +44,10 @@ export function AnalysisFlow({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const isSosFlow = allDataItems.some(item => item.name?.includes('SOS Scan Video'));
-    if (isSosFlow) {
+    if (isSosTriggered) {
       setIsAnalyzing(true);
     }
-  }, []);
+  }, [isSosTriggered]);
 
   const collectedDataForDisplay = allDataItems.filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type));
   const reports = allDataItems.filter(item => item.type === 'result');

@@ -46,6 +46,7 @@ export default function Home() {
   const [transmission, setTransmission] = useState<{ title: string; message: string } | null>(null);
   const [viewingItem, setViewingItem] = useState<DataItem | null>(null);
   const [viewingContentItem, setViewingContentItem] = useState<DataItem | null>(null); // New state for content viewer
+  const [isSosTriggered, setIsSosTriggered] = useState(false);
   const { toast } = useToast();
 
 
@@ -179,6 +180,9 @@ export default function Home() {
   }, []);
 
   const handleFlowStart = (flow: 'sos' | 'analysis') => {
+    if (flow === 'sos') {
+      setIsSosTriggered(true);
+    }
     setActiveFlow(flow);
     if (flow === 'analysis') {
       setIsFeedExpanded(false);
@@ -187,6 +191,7 @@ export default function Home() {
   
   const resetFlow = useCallback(() => {
     setActiveFlow('ready');
+    setIsSosTriggered(false);
   }, []);
 
   const handleReset = useCallback(async () => {
@@ -267,6 +272,7 @@ export default function Home() {
     if (activeFlow === 'analysis') {
       return (
         <AnalysisFlow
+          isSosTriggered={isSosTriggered}
           allDataItems={dataItems}
           addDataItem={addDataItem}
           deleteDataItem={handleDeleteItem}
