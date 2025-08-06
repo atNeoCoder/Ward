@@ -103,7 +103,7 @@ export function StatusBar({ isOnline, setIsOnline, onReset, onComplete, geolocat
     <>
       <header className="flex items-center justify-between p-2 md:px-3 w-full h-14 flex-shrink-0 text-muted-foreground hud-border border-t-0 border-x-0">
         <div className="flex items-center gap-3">
-           <Button variant="ghost" onClick={onComplete} className="p-0 h-auto hover:bg-transparent">
+           <Button variant="ghost" onClick={onReset} className="p-0 h-auto hover:bg-transparent">
               <h1 className="font-headline text-lg text-glow-primary text-primary">WARD</h1>
             </Button>
 

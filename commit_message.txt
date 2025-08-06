@@ -1,5 +1,1 @@
-fix: Finalize data persistence and SOS flow animation
-
-- Implements the definitive fix for the data persistence issue by correcting the useEffect logic in `page.tsx`.
-- Fully restores the SOS analysis flow. It now correctly displays the Monte Carlo animation followed by the report placeholder, unifying its behavior with the manual analysis flow.
-- Updates project documentation to reflect the current stable state.
+Final stable version before AI integration

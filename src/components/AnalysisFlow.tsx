@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
@@ -40,6 +40,13 @@ export function AnalysisFlow({
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const isSosFlow = allDataItems.some(item => item.name?.includes('SOS Scan Video'));
+    if (isSosFlow) {
+      setIsAnalyzing(true);
+    }
+  }, []);
 
   const collectedDataForDisplay = allDataItems.filter(item => ['photo', 'video', 'text', 'voice'].includes(item.type));
   const reports = allDataItems.filter(item => item.type === 'result');

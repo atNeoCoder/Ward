@@ -236,10 +236,9 @@ export default function Home() {
     if (activeFlow === 'sos') {
       return (
         <SosFlow
-          onComplete={resetFlow}
+          onComplete={() => setActiveFlow('analysis')} // Directly transition to analysis
           addDataItem={addDataItem}
           isOnline={isOnline}
-          onAnalysisComplete={handleAnalysisComplete}
         />
       );
     }
